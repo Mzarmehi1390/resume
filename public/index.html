@@ -8,9 +8,11 @@
     <meta property="og:title" content="آریا نادری — طراح محصول و مهندس فول‌استک" />
     <meta property="og:description" content="ایده‌های بزرگ، تجربه‌های ماندگار." />
     <meta property="og:type" content="website" />
+    <meta property="og:url" content="/" />
     <meta name="twitter:card" content="summary" />
     <meta name="twitter:title" content="آریا نادری — طراح محصول و مهندس فول‌استک" />
     <meta name="twitter:description" content="ایده‌های بزرگ، تجربه‌های ماندگار." />
+    <link rel="canonical" href="/" />
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
@@ -47,7 +49,7 @@
           <p class="hero-lede" id="bio">محصولات دیجیتال را از اولین اسکچ تا تجربه‌ای سریع، قابل اعتماد و دوست‌داشتنی می‌سازم.</p>
           <div class="hero-actions"><a class="button button-accent" href="#work">مشاهده پروژه‌ها <span>←</span></a><a class="text-link" href="#about">بیشتر درباره من <span>↓</span></a><button class="text-link print-button" id="print-resume" type="button">ذخیره رزومه <span>⌘P</span></button></div>
         </div>
-        <div class="hero-visual glass">
+        <div class="hero-visual glass" role="img" aria-label="تصویر انتزاعی از یک کره رنگارنگ">
           <div class="visual-top"><span class="mono-label">AVAILABLE / 2026</span><span class="spark">✦</span></div>
           <div class="orb"><div class="orb-core"></div></div>
           <div class="visual-caption"><span>طراحی با دقت</span><span>ساخت با هدف</span></div>
@@ -73,10 +75,10 @@
 
       <section class="contact-card glass" id="contact">
         <div><span class="kicker">04 / تماس</span><h2>بیایید چیزی<br /><em>خوب بسازیم.</em></h2><p>یک ایده، پروژه یا حتی یک سوال دارید؟ من با اشتیاق می‌شنوم.</p><div class="socials" id="socials"></div></div>
-        <form id="contact-form"><label>نام شما<input name="name" type="text" placeholder="مثلاً سارا احمدی" required /></label><label>ایمیل<input name="email" type="email" placeholder="you@example.com" required /></label><label>پیام شما<textarea name="message" rows="4" placeholder="درباره پروژه‌تان بنویسید..." required></textarea></label><button class="button button-accent" type="submit">ارسال پیام <span>↗</span></button><p class="form-status" role="status"></p></form>
+        <form id="contact-form"><div class="honeypot" aria-hidden="true"><label>وب‌سایت<input name="website" tabindex="-1" autocomplete="off"></label></div><label>نام شما<input name="name" type="text" autocomplete="name" placeholder="مثلاً سارا احمدی" required /></label><label>ایمیل<input name="email" type="email" autocomplete="email" placeholder="you@example.com" required /></label><label>پیام شما<textarea name="message" rows="4" placeholder="درباره پروژه‌تان بنویسید..." required></textarea></label><button class="button button-accent" type="submit">ارسال پیام <span>↗</span></button><p class="form-status" role="status" aria-live="polite"></p></form>
       </section>
     </main>
-    <footer><span>© ۲۰۲۶ آریا نادری</span><span class="mono-label">DESIGNED & BUILT WITH INTENTION</span></footer>
+    <footer><span>© ۲۰۲۶ آریا نادری</span><span><a href="/terms.html">شرایط استفاده</a> · <a href="/privacy.html">حریم خصوصی</a> · <span class="mono-label">DESIGNED & BUILT WITH INTENTION</span></span></footer>
     <script type="module" src="/app.js"></script>
   </body>
 </html>

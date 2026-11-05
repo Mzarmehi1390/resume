@@ -1,9 +1,9 @@
 import { createServer } from "node:http";
 import crypto from "node:crypto";
-import { existsSync, mkdirSync, readFile, appendFile, writeFile, stat } from "node:fs";
+import { existsSync, mkdirSync, readFile, appendFile, stat } from "node:fs";
 import { extname, join, normalize, relative } from "node:path";
 import { fileURLToPath } from "node:url";
-import { readFile as readFileAsync } from "node:fs/promises";
+import { chmod as chmodAsync, readFile as readFileAsync, rename as renameAsync, unlink as unlinkAsync, writeFile as writeFileAsync } from "node:fs/promises";
 
 const root = fileURLToPath(new URL(".", import.meta.url));
 const publicDir = join(root, "public");
@@ -13,17 +13,35 @@ const profileFile = join(dataDir, "profile.json");
 const siteFile = join(dataDir, "site.json");
 const logsFile = join(dataDir, "application.ndjson");
 const auditFile = join(dataDir, "audit.ndjson");
+const sessionsFile = join(dataDir, "sessions.json");
 const port = Number(process.env.PORT) || 3000;
 const host = process.env.HOST || "0.0.0.0";
 const siteUrl = (process.env.SITE_URL || "http://localhost:3000").replace(/\/$/, "");
 const startedAt = new Date().toISOString();
 const isProduction = process.env.NODE_ENV === "production";
+const trustProxy = process.env.TRUST_PROXY === "true";
 const adminPassword = process.env.ADMIN_PASSWORD || (isProduction ? "" : "change-me-now");
 const sessions = new Map();
+if (existsSync(sessionsFile)) {
+  try {
+    const savedSessions = JSON.parse(await readFileAsync(sessionsFile, "utf8"));
+    if (Array.isArray(savedSessions)) {
+      for (const [token, createdAt] of savedSessions) {
+        if (/^[0-9a-f-]{36}$/i.test(token) && Number.isFinite(createdAt)) sessions.set(token, createdAt);
+      }
+    }
+  } catch {
+    console.warn("Could not load saved admin sessions; starting with no active sessions.");
+  }
+}
 const requestIdHeader = "X-Request-ID";
 const recentRequests = new Map();
+const loginAttempts = new Map();
+const writeQueues = new Map();
+const metrics = { requests: 0, errors: 0 };
 const requestWindowMs = 60_000;
 const maxMessagesPerWindow = 5;
+const maxLoginAttempts = 10;
 const cleanupTimer = setInterval(() => {
   const cutoff = Date.now() - requestWindowMs;
   for (const [client, timestamps] of recentRequests) {
@@ -31,6 +49,20 @@ const cleanupTimer = setInterval(() => {
     if (active.length) recentRequests.set(client, active);
     else recentRequests.delete(client);
   }
+  for (const [client, timestamps] of loginAttempts) {
+    const active = timestamps.filter((time) => time > cutoff);
+    if (active.length) loginAttempts.set(client, active);
+    else loginAttempts.delete(client);
+  }
+  const sessionCutoff = Date.now() - 8 * 60 * 60 * 1000;
+  let sessionsChanged = false;
+  for (const [token, createdAt] of sessions) {
+    if (createdAt <= sessionCutoff) {
+      sessions.delete(token);
+      sessionsChanged = true;
+    }
+  }
+  if (sessionsChanged) persistSessions().catch((error) => console.error("Could not persist session cleanup", error));
 }, requestWindowMs);
 cleanupTimer.unref();
 
@@ -129,20 +161,139 @@ function audit(req, action, details = {}) {
 function readBody(req) {
   return new Promise((resolve, reject) => {
     let body = "";
+    let settled = false;
+    const declaredLength = Number(req.headers["content-length"]);
+    if (Number.isFinite(declaredLength) && declaredLength > 10_000) {
+      settled = true;
+      req.resume();
+      reject(new Error("body_too_large"));
+      return;
+    }
     req.on("data", (chunk) => {
+      if (settled) return;
       body += chunk;
-      if (body.length > 10_000) reject(new Error("body_too_large"));
+      if (body.length > 10_000) {
+        settled = true;
+        reject(new Error("body_too_large"));
+        req.resume();
+      }
     });
-    req.on("end", () => { try { resolve(JSON.parse(body || "{}")); } catch { reject(new Error("invalid_json")); } });
-    req.on("error", reject);
+    req.on("end", () => {
+      if (settled) return;
+      settled = true;
+      try { resolve(JSON.parse(body || "{}")); } catch { reject(new Error("invalid_json")); }
+    });
+    req.on("error", (error) => {
+      if (settled) return;
+      settled = true;
+      reject(error);
+    });
+  });
+}
+
+function isSafeHref(value) {
+  return typeof value === "string" && (value === "#" || value.startsWith("/") || /^https?:\/\//i.test(value) || /^mailto:/i.test(value));
+}
+
+function escapeXml(value) {
+  return String(value).replace(/[<>&'"]/g, (character) => ({
+    "<": "&lt;",
+    ">": "&gt;",
+    "&": "&amp;",
+    "'": "&apos;",
+    '"': "&quot;"
+  })[character]);
+}
+
+function secureStringEqual(left, right) {
+  const leftBuffer = Buffer.from(String(left));
+  const rightBuffer = Buffer.from(String(right));
+  if (leftBuffer.length !== rightBuffer.length) return false;
+  return crypto.timingSafeEqual(leftBuffer, rightBuffer);
+}
+
+function clientAddress(req) {
+  if (trustProxy && req.headers["x-forwarded-for"]) return String(req.headers["x-forwarded-for"]).split(",")[0].trim();
+  return req.socket.remoteAddress || "unknown";
+}
+
+function originAllowed(req) {
+  const origin = req.headers.origin;
+  if (!origin) return true;
+  try {
+    return new URL(origin).host === req.headers.host;
+  } catch {
+    return false;
+  }
+}
+
+function jsonRequestAllowed(req) {
+  return String(req.headers["content-type"] || "").toLowerCase().split(";")[0].trim() === "application/json";
+}
+
+function requestId(req) {
+  const candidate = String(req.headers["x-request-id"] || "");
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(candidate)
+    ? candidate
+    : crypto.randomUUID();
+}
+
+function isStringArray(value, maxItems = 50, maxLength = 500) {
+  return Array.isArray(value) && value.length <= maxItems && value.every((item) => typeof item === "string" && item.trim() && item.length <= maxLength);
+}
+
+function validProfile(value) {
+  return value && typeof value === "object"
+    && ["name", "role", "location", "availability", "bio"].every((key) => typeof value[key] === "string" && value[key].length <= 2_000)
+    && isStringArray(value.skills, 30, 100)
+    && Array.isArray(value.stats) && value.stats.length <= 20 && value.stats.every((item) => item && typeof item.value === "string" && typeof item.label === "string")
+    && Array.isArray(value.projects) && value.projects.length <= 50 && value.projects.every((item) => item && ["title", "type", "description", "tag", "accent"].every((key) => typeof item[key] === "string" && item[key].length <= 500))
+    && Array.isArray(value.experience) && value.experience.length <= 50 && value.experience.every((item) => item && ["period", "company", "role", "description"].every((key) => typeof item[key] === "string" && item[key].length <= 500))
+    && Array.isArray(value.socials) && value.socials.length <= 20 && value.socials.every((item) => item && typeof item.label === "string" && isSafeHref(item.href));
+}
+
+function validSite(value) {
+  return value && typeof value === "object"
+    && value.settings && typeof value.settings === "object"
+    && ["siteName", "tagline", "description", "defaultTheme"].every((key) => typeof value.settings[key] === "string" && value.settings[key].length <= 500)
+    && typeof value.settings.accent === "string" && /^#[0-9a-f]{6}$/i.test(value.settings.accent)
+    && ["dark", "light"].includes(value.settings.defaultTheme)
+    && typeof value.settings.showAvailability === "boolean"
+    && Array.isArray(value.navigation) && value.navigation.length <= 20 && value.navigation.every((item) => item && typeof item.label === "string" && isSafeHref(item.href))
+    && isStringArray(value.services, 30, 300)
+    && Array.isArray(value.posts) && value.posts.length <= 100 && value.posts.every((item) => item && ["slug", "title", "excerpt", "content", "date", "readTime"].every((key) => typeof item[key] === "string" && item[key].length <= 10_000) && /^[a-z0-9-]+$/i.test(item.slug));
+}
+
+function atomicWrite(file, content) {
+  const previous = writeQueues.get(file) || Promise.resolve();
+  const next = previous.catch(() => {}).then(async () => {
+    const temporaryFile = `${file}.${process.pid}.${crypto.randomUUID()}.tmp`;
+    try {
+      await writeFileAsync(temporaryFile, content, "utf8");
+      await renameAsync(temporaryFile, file);
+    } catch (error) {
+      await unlinkAsync(temporaryFile).catch(() => {});
+      throw error;
+    }
+  });
+  writeQueues.set(file, next);
+  return next.finally(() => {
+    if (writeQueues.get(file) === next) writeQueues.delete(file);
   });
 }
 
 function cookies(req) {
-  return Object.fromEntries((req.headers.cookie || "").split(";").filter(Boolean).map((part) => {
+  const parsed = {};
+  for (const part of (req.headers.cookie || "").split(";").filter(Boolean)) {
     const [key, ...value] = part.trim().split("=");
-    return [key, decodeURIComponent(value.join("="))];
-  }));
+    if (!key) continue;
+    try {
+      parsed[key] = decodeURIComponent(value.join("="));
+    } catch {
+      parsed[key] = "";
+    }
+  }
+  return parsed;
 }
 
 function isAdmin(req) {
@@ -154,13 +305,18 @@ function isAdmin(req) {
 function saveProfile(nextProfile) {
   profile = { ...defaultProfile, ...nextProfile };
   mkdirSync(dataDir, { recursive: true });
-  return new Promise((resolve, reject) => writeFile(profileFile, JSON.stringify(profile, null, 2), reject, resolve));
+  return atomicWrite(profileFile, JSON.stringify(profile, null, 2));
 }
 
 function saveSite(nextSite) {
   site = { ...defaultSite, ...nextSite };
   mkdirSync(dataDir, { recursive: true });
-  return new Promise((resolve, reject) => writeFile(siteFile, JSON.stringify(site, null, 2), reject, resolve));
+  return atomicWrite(siteFile, JSON.stringify(site, null, 2));
+}
+
+function persistSessions() {
+  mkdirSync(dataDir, { recursive: true });
+  return atomicWrite(sessionsFile, JSON.stringify([...sessions.entries()], null, 2)).then(() => chmodAsync(sessionsFile, 0o600));
 }
 
 async function readMessages() {
@@ -171,7 +327,7 @@ async function readMessages() {
 
 async function writeMessages(messages) {
   mkdirSync(dataDir, { recursive: true });
-  await new Promise((resolve, reject) => writeFile(messagesFile, messages.map((message) => JSON.stringify(message)).join("\n") + (messages.length ? "\n" : ""), reject, resolve));
+  await atomicWrite(messagesFile, messages.map((message) => JSON.stringify(message)).join("\n") + (messages.length ? "\n" : ""));
 }
 
 async function readNdjson(file, limit = 100) {
@@ -182,9 +338,10 @@ async function readNdjson(file, limit = 100) {
 
 async function handle(req, res) {
   const url = new URL(req.url, `http://${req.headers.host || "localhost"}`);
-  req.requestId = req.headers["x-request-id"] || crypto.randomUUID();
+  req.requestId = requestId(req);
   res.setHeader(requestIdHeader, req.requestId);
   const requestStarted = Date.now();
+  metrics.requests += 1;
   const headers = {
     "X-Content-Type-Options": "nosniff",
     "X-Frame-Options": "DENY",
@@ -192,44 +349,88 @@ async function handle(req, res) {
     "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
     "Content-Security-Policy": "default-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self' 'sha256-cXfVi7CtKK3vj9PAQ1oB5SZ6Hs8QCHTdLxH3qvThsDw='; img-src 'self' data:; connect-src 'self'; base-uri 'self'; form-action 'self'"
   };
+  if (isProduction) headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains";
+  headers["Cross-Origin-Opener-Policy"] = "same-origin";
+  headers["Cross-Origin-Resource-Policy"] = "same-origin";
+  headers["X-Permitted-Cross-Domain-Policies"] = "none";
+  headers["Origin-Agent-Cluster"] = "?1";
   for (const [name, value] of Object.entries(headers)) res.setHeader(name, value);
-  res.once("finish", () => log("info", "http.request", { requestId: req.requestId, method: req.method, path: url.pathname, status: res.statusCode, durationMs: Date.now() - requestStarted }));
+  res.once("finish", () => {
+    if (res.statusCode >= 500) metrics.errors += 1;
+    log("info", "http.request", { requestId: req.requestId, method: req.method, path: url.pathname, status: res.statusCode, durationMs: Date.now() - requestStarted });
+  });
   if (url.pathname === "/healthz" && req.method === "GET") {
     return sendJson(res, 200, { status: "ok", service: "portfolio", startedAt });
   }
   if (url.pathname === "/readyz" && req.method === "GET") {
     try {
-      await new Promise((resolve, reject) => stat(dataDir, (error) => error && error.code !== "ENOENT" ? reject(error) : resolve()));
-      return sendJson(res, 200, { status: "ready", service: "portfolio" });
-    } catch { return sendJson(res, 503, { status: "not_ready", service: "portfolio" }); }
+      mkdirSync(dataDir, { recursive: true });
+      await new Promise((resolve, reject) => stat(dataDir, (error) => error ? reject(error) : resolve()));
+      if (!profile || !site) throw new Error("configuration_unavailable");
+      return sendJson(res, 200, { status: "ready", service: "portfolio", checks: { storage: "ok", configuration: "ok" } });
+    } catch (error) {
+      log("error", "readiness.failed", { requestId: req.requestId, error: error.message });
+      return sendJson(res, 503, { status: "not_ready", service: "portfolio", checks: { storage: "failed", configuration: "failed" } });
+    }
+  }
+  if (url.pathname === "/metrics" && req.method === "GET") {
+    if (!isAdmin(req)) return sendJson(res, 401, { error: "نیاز به ورود ادمین است." });
+    return sendJson(res, 200, { uptimeSeconds: Math.round(process.uptime()), requests: metrics.requests, errors: metrics.errors });
   }
   if (url.pathname === "/sitemap.xml" && req.method === "GET") {
-    const sitemap = `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>${siteUrl}/</loc></url></urlset>`;
+    const sitemapPaths = ["/", "/work.html", "/about.html", "/journal.html", "/contact.html", "/privacy.html", "/terms.html", ...site.posts.map((post) => `/post.html?slug=${encodeURIComponent(post.slug)}`)];
+    const sitemap = `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${sitemapPaths.map((path) => `<url><loc>${escapeXml(`${siteUrl}${path}`)}</loc></url>`).join("")}</urlset>`;
     res.writeHead(200, { ...headers, "Content-Type": "application/xml; charset=utf-8", "Cache-Control": "public, max-age=3600" });
     return res.end(sitemap);
   }
   if (url.pathname === "/robots.txt" && req.method === "GET") {
-    const robots = `User-agent: *\nAllow: /\n\nSitemap: ${siteUrl}/sitemap.xml\n`;
+    const robots = `User-agent: *\nAllow: /\nDisallow: /admin.html\nDisallow: /api/\nDisallow: /metrics\n\nSitemap: ${siteUrl}/sitemap.xml\n`;
     res.writeHead(200, { ...headers, "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "public, max-age=3600" });
     return res.end(robots);
   }
   if (url.pathname === "/api/profile" && req.method === "GET") return sendJson(res, 200, profile);
   if (url.pathname === "/api/site" && req.method === "GET") return sendJson(res, 200, { ...site, profile });
   if (url.pathname === "/api/admin/login" && req.method === "POST") {
+    if (!jsonRequestAllowed(req)) return sendJson(res, 415, { error: "نوع محتوای درخواست باید JSON باشد." });
+    if (!originAllowed(req)) return sendJson(res, 403, { error: "مبدأ درخواست معتبر نیست." });
     try {
+      const client = clientAddress(req);
+      const now = Date.now();
+      const attempts = (loginAttempts.get(client) || []).filter((time) => now - time < requestWindowMs);
+      if (attempts.length >= maxLoginAttempts) return sendJson(res, 429, { error: "تلاش‌های ورود بیش از حد مجاز است. لطفاً کمی بعد دوباره تلاش کنید." });
       const body = await readBody(req);
       if (!adminPassword) return sendJson(res, 503, { error: "ورود ادمین هنوز در محیط production تنظیم نشده است." });
-      if (String(body.password || "") !== adminPassword) return sendJson(res, 401, { error: "رمز عبور نادرست است." });
+      if (!secureStringEqual(body.password || "", adminPassword)) {
+        loginAttempts.set(client, [...attempts, now]);
+        return sendJson(res, 401, { error: "رمز عبور نادرست است." });
+      }
+      loginAttempts.delete(client);
       const token = crypto.randomUUID();
       sessions.set(token, Date.now());
+      try {
+        await persistSessions();
+      } catch (error) {
+        sessions.delete(token);
+        log("error", "session.persist_failed", { requestId: req.requestId, error: error.message });
+        return sendJson(res, 503, { error: "ورود موقتاً ممکن نیست. دوباره تلاش کنید." });
+      }
       res.setHeader("Set-Cookie", `admin_session=${encodeURIComponent(token)}; HttpOnly; SameSite=Strict; Path=/; Max-Age=28800${isProduction ? "; Secure" : ""}`);
       return sendJson(res, 200, { message: "ورود موفق بود." });
-    } catch { return sendJson(res, 400, { error: "اطلاعات ورود معتبر نیست." }); }
+    } catch (error) { return sendJson(res, error.message === "body_too_large" ? 413 : 400, { error: "اطلاعات ورود معتبر نیست." }); }
   }
   if (url.pathname === "/api/admin/logout" && req.method === "POST") {
+    if (!originAllowed(req)) return sendJson(res, 403, { error: "مبدأ درخواست معتبر نیست." });
     const token = cookies(req).admin_session;
     if (token) sessions.delete(token);
-    res.setHeader("Set-Cookie", "admin_session=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0");
+    if (token) {
+      try {
+        await persistSessions();
+      } catch (error) {
+        log("error", "session.logout_persist_failed", { requestId: req.requestId, error: error.message });
+        return sendJson(res, 503, { error: "خروج موقتاً ممکن نیست. دوباره تلاش کنید." });
+      }
+    }
+    res.setHeader("Set-Cookie", `admin_session=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0${isProduction ? "; Secure" : ""}`);
     return sendJson(res, 200, { message: "خروج انجام شد." });
   }
   if (url.pathname === "/api/admin/profile" && req.method === "GET") {
@@ -237,10 +438,12 @@ async function handle(req, res) {
     return sendJson(res, 200, profile);
   }
   if (url.pathname === "/api/admin/profile" && req.method === "PUT") {
+    if (!jsonRequestAllowed(req)) return sendJson(res, 415, { error: "نوع محتوای درخواست باید JSON باشد." });
+    if (!originAllowed(req)) return sendJson(res, 403, { error: "مبدأ درخواست معتبر نیست." });
     if (!isAdmin(req)) return sendJson(res, 401, { error: "نیاز به ورود ادمین است." });
     try {
       const nextProfile = await readBody(req);
-      if (typeof nextProfile.bio !== "string" || !Array.isArray(nextProfile.projects) || !Array.isArray(nextProfile.experience)) return sendJson(res, 400, { error: "ساختار پروفایل معتبر نیست." });
+      if (!validProfile(nextProfile)) return sendJson(res, 400, { error: "ساختار پروفایل معتبر نیست." });
       await saveProfile(nextProfile);
       audit(req, "profile.updated");
       return sendJson(res, 200, { message: "پروفایل ذخیره شد.", profile });
@@ -253,10 +456,12 @@ async function handle(req, res) {
     return sendJson(res, 200, { ...site, profile });
   }
   if (url.pathname === "/api/admin/site" && req.method === "PUT") {
+    if (!jsonRequestAllowed(req)) return sendJson(res, 415, { error: "نوع محتوای درخواست باید JSON باشد." });
+    if (!originAllowed(req)) return sendJson(res, 403, { error: "مبدأ درخواست معتبر نیست." });
     if (!isAdmin(req)) return sendJson(res, 401, { error: "نیاز به ورود ادمین است." });
     try {
       const nextSite = await readBody(req);
-      if (!nextSite.settings || !Array.isArray(nextSite.navigation) || !Array.isArray(nextSite.posts)) return sendJson(res, 400, { error: "ساختار محتوای سایت معتبر نیست." });
+      if (!validSite(nextSite) || (nextSite.profile && !validProfile(nextSite.profile))) return sendJson(res, 400, { error: "ساختار محتوای سایت معتبر نیست." });
       await saveSite(nextSite);
       if (nextSite.profile) await saveProfile(nextSite.profile);
       audit(req, "site.updated", { sections: Object.keys(nextSite) });
@@ -285,6 +490,8 @@ async function handle(req, res) {
     } catch { return sendJson(res, 500, { error: "خروجی‌گیری ممکن نشد." }); }
   }
   if (url.pathname.startsWith("/api/admin/messages/") && req.method === "PATCH") {
+    if (!jsonRequestAllowed(req)) return sendJson(res, 415, { error: "نوع محتوای درخواست باید JSON باشد." });
+    if (!originAllowed(req)) return sendJson(res, 403, { error: "مبدأ درخواست معتبر نیست." });
     if (!isAdmin(req)) return sendJson(res, 401, { error: "نیاز به ورود ادمین است." });
     const messageIndex = Number(url.pathname.split("/").pop());
     try {
@@ -296,16 +503,19 @@ async function handle(req, res) {
       await writeMessages(messages.reverse());
       audit(req, "message.status_updated", { status: body.status });
       return sendJson(res, 200, { message: "وضعیت پیام به‌روزرسانی شد." });
-    } catch { return sendJson(res, 400, { error: "به‌روزرسانی پیام ممکن نشد." }); }
+    } catch (error) { return sendJson(res, error.message === "body_too_large" ? 413 : 400, { error: "به‌روزرسانی پیام ممکن نشد." }); }
   }
   if (url.pathname === "/api/contact" && req.method === "POST") {
+    if (!jsonRequestAllowed(req)) return sendJson(res, 415, { error: "نوع محتوای درخواست باید JSON باشد." });
+    if (!originAllowed(req)) return sendJson(res, 403, { error: "مبدأ درخواست معتبر نیست." });
     try {
-      const client = req.headers["x-forwarded-for"] || req.socket.remoteAddress || "unknown";
+      const client = clientAddress(req);
       const now = Date.now();
       const recent = (recentRequests.get(client) || []).filter((time) => now - time < requestWindowMs);
       if (recent.length >= maxMessagesPerWindow) return sendJson(res, 429, { error: "تعداد درخواست‌ها زیاد است. لطفاً کمی بعد دوباره تلاش کنید." });
       recentRequests.set(client, [...recent, now]);
       const body = await readBody(req);
+      if (String(body.website || "").trim()) return sendJson(res, 400, { error: "درخواست معتبر نیست." });
       const name = String(body.name || "").trim();
       const email = String(body.email || "").trim();
       const message = String(body.message || "").trim();
@@ -324,6 +534,7 @@ async function handle(req, res) {
     }
   }
   if (!["GET", "HEAD"].includes(req.method)) return sendJson(res, 405, { error: "Method not allowed" });
+  if (url.pathname.startsWith("/api/")) return sendJson(res, 404, { error: "مسیر API پیدا نشد." });
   const requested = url.pathname === "/" ? "/index.html" : url.pathname;
   const filePath = normalize(join(publicDir, requested));
   if (relative(publicDir, filePath).startsWith("..") || !existsSync(filePath)) {
@@ -333,15 +544,23 @@ async function handle(req, res) {
   }
   readFile(filePath, (error, content) => {
     if (error) return sendJson(res, 500, { error: "Could not read file" });
-    const cacheControl = extname(filePath) === ".html" ? "no-cache" : "public, max-age=86400";
+    const cacheControl = url.pathname.startsWith("/admin") ? "no-store" : extname(filePath) === ".html" ? "no-cache" : "public, max-age=86400";
     res.writeHead(200, { ...headers, "Content-Type": contentTypes[extname(filePath)] || "application/octet-stream", "Cache-Control": cacheControl });
     res.end(req.method === "HEAD" ? undefined : content);
   });
 }
 
-const server = createServer(handle);
+const server = createServer((req, res) => {
+  handle(req, res).catch((error) => {
+    log("error", "request.unhandled_error", { error: error.message });
+    if (!res.headersSent) sendJson(res, 500, { error: "خطای داخلی سرور." });
+    else res.destroy();
+  });
+});
 server.keepAliveTimeout = 5_000;
 server.headersTimeout = 10_000;
+server.requestTimeout = 15_000;
+server.maxRequestsPerSocket = 100;
 server.listen(port, host, () => console.log(`Portfolio running on ${host}:${port}`));
 
 function shutdown(signal) {
