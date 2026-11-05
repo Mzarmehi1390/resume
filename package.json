@@ -1,0 +1,14 @@
+{
+  "name": "liquid-glass-portfolio",
+  "version": "1.0.0",
+  "description": "A modular full-stack portfolio starter with a Liquid Glass interface.",
+  "type": "module",
+  "scripts": {
+    "dev": "node --watch server.js",
+    "start": "node server.js",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
