@@ -26,6 +26,7 @@ import { createSecurityHeaders } from "./src/http/security-headers.js";
 import { beginRequestContext } from "./src/http/request-context.js";
 import { handlePublicMetadataRoute } from "./src/http/routes/public-metadata-routes.js";
 import { handleSystemRoute } from "./src/http/routes/system-routes.js";
+import { handlePublicContentRoute } from "./src/http/routes/public-content-routes.js";
 import { appendFile as appendFileAsync, chmod as chmodAsync, readFile as readFileAsync, rename as renameAsync, unlink as unlinkAsync, writeFile as writeFileAsync } from "node:fs/promises";
 
 const root = fileURLToPath(new URL(".", import.meta.url));
@@ -170,8 +171,9 @@ async function handle(req, res) {
   if (handlePublicMetadataRoute(req, res, url, {
     siteUrl, headers, escapeXml, getSite: () => site
   })) return;
-  if (url.pathname === "/api/profile" && req.method === "GET") return sendJson(res, 200, profile);
-  if (url.pathname === "/api/site" && req.method === "GET") return sendJson(res, 200, { ...site, profile });
+  if (handlePublicContentRoute(req, res, url, {
+    sendJson, getProfile: () => profile, getSite: () => site
+  })) return;
   if (await handleAdminAuthRoute(req, res, url, {
     sendJson, readBody, jsonRequestAllowed, originAllowed,
     clientAddress: (request) => clientAddress(request, trustProxy),
