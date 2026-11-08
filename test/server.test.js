@@ -22,7 +22,7 @@ test.before(async () => {
   });
   for (let attempt = 0; attempt < 20; attempt += 1) {
     try {
-      const response = await fetch(`http://localhost:${port}/healthz`);
+      const response = await fetch(`http://127.0.0.1:${port}/healthz`);
       if (response.ok) return;
     } catch {}
     await new Promise((resolve) => setTimeout(resolve, 50));
@@ -39,40 +39,40 @@ test.after(async () => {
 });
 
 test("serves the portfolio shell and security headers", async () => {
-  const response = await fetch(`http://localhost:${port}/`);
+  const response = await fetch(`http://127.0.0.1:${port}/`);
   assert.equal(response.status, 200);
   assert.match(response.headers.get("x-request-id"), /^[0-9a-f-]{36}$/);
-  const suppliedId = await fetch(`http://localhost:${port}/healthz`, { headers: { "x-request-id": "not-a-uuid" } });
+  const suppliedId = await fetch(`http://127.0.0.1:${port}/healthz`, { headers: { "x-request-id": "not-a-uuid" } });
   assert.match(suppliedId.headers.get("x-request-id"), /^[0-9a-f-]{36}$/);
   assert.match(response.headers.get("content-security-policy"), /default-src 'self'/);
   assert.match(response.headers.get("content-security-policy"), /sha256-cXfVi7CtKK3vj9PAQ1oB5SZ6Hs8QCHTdLxH3qvThsDw=/);
   assert.equal(response.headers.get("cross-origin-opener-policy"), "same-origin");
   assert.match(await response.text(), /آریا نادری/);
-  const appScript = await (await fetch(`http://localhost:${port}/app.js`)).text();
+  const appScript = await (await fetch(`http://127.0.0.1:${port}/app.js`)).text();
   assert.match(appScript, /لینک هنوز تنظیم نشده/);
-  const pageScript = await (await fetch(`http://localhost:${port}/page.js`)).text();
+  const pageScript = await (await fetch(`http://127.0.0.1:${port}/page.js`)).text();
   assert.match(pageScript, /canonicalUrl.*post.*post\.slug/);
   assert.match(pageScript, /meta\[name="theme-color"\].*site\.settings\.accent/);
 });
 
 test("returns profile data and health status", async () => {
-  const health = await fetch(`http://localhost:${port}/healthz`);
+  const health = await fetch(`http://127.0.0.1:${port}/healthz`);
   assert.deepEqual((await health.json()).status, "ok");
   assert.equal(health.headers.get("x-content-type-options"), "nosniff");
-  const ready = await fetch(`http://localhost:${port}/readyz`);
+  const ready = await fetch(`http://127.0.0.1:${port}/readyz`);
   assert.equal(ready.status, 200);
   assert.deepEqual((await ready.json()).checks.storage, "ok");
-  assert.deepEqual((await (await fetch(`http://localhost:${port}/readyz`)).json()).checks.configuration, "ok");
-  const profile = await fetch(`http://localhost:${port}/api/profile`);
+  assert.deepEqual((await (await fetch(`http://127.0.0.1:${port}/readyz`)).json()).checks.configuration, "ok");
+  const profile = await fetch(`http://127.0.0.1:${port}/api/profile`);
   assert.equal(profile.status, 200);
   assert.equal(profile.headers.get("x-frame-options"), "DENY");
   assert.match(profile.headers.get("content-security-policy"), /default-src 'none'/);
   assert.equal((await profile.json()).projects.length, 3);
-  const site = await fetch(`http://localhost:${port}/api/site`);
+  const site = await fetch(`http://127.0.0.1:${port}/api/site`);
   assert.equal(site.status, 200);
   assert.equal((await site.json()).navigation.length, 5);
   for (const pathname of ["/about.html", "/work.html", "/journal.html", "/contact.html", "/privacy.html", "/terms.html", "/post.html?slug=designing-for-clarity", "/admin.html"]) {
-    const page = await fetch(`http://localhost:${port}${pathname}`);
+    const page = await fetch(`http://127.0.0.1:${port}${pathname}`);
     assert.equal(page.status, 200);
     if (pathname === "/admin.html") assert.equal(page.headers.get("cache-control"), "no-store");
     if (pathname === "/privacy.html" || pathname === "/terms.html") {
@@ -81,9 +81,9 @@ test("returns profile data and health status", async () => {
       assert.match(body, /sw-register\.js/);
     }
   }
-  const manifest = await fetch(`http://localhost:${port}/manifest.webmanifest`);
+  const manifest = await fetch(`http://127.0.0.1:${port}/manifest.webmanifest`);
   assert.equal(manifest.status, 200);
-  const serviceWorker = await fetch(`http://localhost:${port}/sw.js`);
+  const serviceWorker = await fetch(`http://127.0.0.1:${port}/sw.js`);
   assert.equal(serviceWorker.status, 200);
   const serviceWorkerBody = await serviceWorker.text();
   assert.match(serviceWorkerBody, /portfolio-shell-v4/);
@@ -104,7 +104,7 @@ test("returns profile data and health status", async () => {
 });
 
 test("serves an absolute sitemap and branded 404 page", async () => {
-  const sitemap = await fetch(`http://localhost:${port}/sitemap.xml`);
+  const sitemap = await fetch(`http://127.0.0.1:${port}/sitemap.xml`);
   assert.equal(sitemap.status, 200);
   const sitemapBody = await sitemap.text();
   assert.match(sitemapBody, /http:\/\/localhost:3000\//);
@@ -112,28 +112,28 @@ test("serves an absolute sitemap and branded 404 page", async () => {
   assert.match(sitemapBody, /http:\/\/localhost:3000\/privacy\.html/);
   assert.match(sitemapBody, /http:\/\/localhost:3000\/terms\.html/);
   assert.match(sitemapBody, /post\.html\?slug=designing-for-clarity/);
-  const robots = await fetch(`http://localhost:${port}/robots.txt`);
+  const robots = await fetch(`http://127.0.0.1:${port}/robots.txt`);
   assert.equal(robots.status, 200);
   const robotsBody = await robots.text();
   assert.match(robotsBody, /Disallow: \/admin\.html/);
   assert.match(robotsBody, /Disallow: \/api\//);
   assert.match(robotsBody, /Disallow: \/metrics/);
   assert.match(robotsBody, /Sitemap: http:\/\/localhost:3000\/sitemap.xml/);
-  const missing = await fetch(`http://localhost:${port}/missing-page`);
+  const missing = await fetch(`http://127.0.0.1:${port}/missing-page`);
   assert.equal(missing.status, 404);
   assert.match(await missing.text(), /این صفحه/);
-  const notFoundPage = await (await fetch(`http://localhost:${port}/404.html`)).text();
+  const notFoundPage = await (await fetch(`http://127.0.0.1:${port}/404.html`)).text();
   assert.match(notFoundPage, /noindex, nofollow, noarchive/);
   assert.match(notFoundPage, /manifest\.webmanifest/);
   assert.match(notFoundPage, /sw-register\.js/);
   assert.match(notFoundPage, /tabindex="-1"/);
   assert.match(notFoundPage, /skip-link/);
-  const adminPage = await (await fetch(`http://localhost:${port}/admin.html`)).text();
+  const adminPage = await (await fetch(`http://127.0.0.1:${port}/admin.html`)).text();
   assert.match(adminPage, /skip-link/);
   assert.match(adminPage, /id="admin-main"/);
   assert.match(adminPage, /role="tablist"/);
   assert.match(adminPage, /aria-selected="true"/);
-  const adminScript = await (await fetch(`http://localhost:${port}/admin.js`)).text();
+  const adminScript = await (await fetch(`http://127.0.0.1:${port}/admin.js`)).text();
   assert.match(adminScript, /ArrowLeft/);
   assert.match(adminScript, /event\.key === "Home"/);
   assert.match(adminScript, /dashboard\.focus\(\)/);
@@ -141,50 +141,50 @@ test("serves an absolute sitemap and branded 404 page", async () => {
   assert.match(adminScript, /new AbortController/);
   assert.match(adminScript, /پاسخ‌گویی سرور طول کشید/);
   for (const pathname of ["/privacy.html", "/terms.html"]) {
-    const body = await (await fetch(`http://localhost:${port}${pathname}`)).text();
+    const body = await (await fetch(`http://127.0.0.1:${port}${pathname}`)).text();
     assert.match(body, /skip-link/);
     assert.match(body, /id="main-content"/);
   }
-  const pageScript = await (await fetch(`http://localhost:${port}/page.js`)).text();
+  const pageScript = await (await fetch(`http://127.0.0.1:${port}/page.js`)).text();
   assert.match(pageScript, /skipLink\.className = "skip-link"/);
   assert.match(pageScript, /aria-current="page"/);
-  const missingApi = await fetch(`http://localhost:${port}/api/not-found`);
+  const missingApi = await fetch(`http://127.0.0.1:${port}/api/not-found`);
   assert.equal(missingApi.status, 404);
   assert.equal(missingApi.headers.get("content-type"), "application/json; charset=utf-8");
 });
 
 test("rejects invalid contact payloads", async () => {
-  const wrongContentType = await fetch(`http://localhost:${port}/api/contact`, {
+  const wrongContentType = await fetch(`http://127.0.0.1:${port}/api/contact`, {
     method: "POST",
     headers: { "content-type": "text/plain" },
     body: "name=test"
   });
   assert.equal(wrongContentType.status, 415);
-  const response = await fetch(`http://localhost:${port}/api/contact`, {
+  const response = await fetch(`http://127.0.0.1:${port}/api/contact`, {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ name: "test", email: "not-an-email", message: "" })
   });
   assert.equal(response.status, 400);
-  const spam = await fetch(`http://localhost:${port}/api/contact`, {
+  const spam = await fetch(`http://127.0.0.1:${port}/api/contact`, {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ website: "https://spam.example", name: "test", email: "test@example.com", message: "hello" })
   });
   assert.equal(spam.status, 400);
-  const crossOrigin = await fetch(`http://localhost:${port}/api/contact`, {
+  const crossOrigin = await fetch(`http://127.0.0.1:${port}/api/contact`, {
     method: "POST",
     headers: { "content-type": "application/json", origin: "https://evil.example" },
     body: JSON.stringify({ name: "test", email: "test@example.com", message: "hello" })
   });
   assert.equal(crossOrigin.status, 403);
-  const wrongPort = await fetch(`http://localhost:${port}/api/contact`, {
+  const wrongPort = await fetch(`http://127.0.0.1:${port}/api/contact`, {
     method: "POST",
     headers: { "content-type": "application/json", origin: "http://localhost:3198" },
     body: JSON.stringify({ name: "test", email: "test@example.com", message: "hello" })
   });
   assert.equal(wrongPort.status, 403);
-  const oversized = await fetch(`http://localhost:${port}/api/contact`, {
+  const oversized = await fetch(`http://127.0.0.1:${port}/api/contact`, {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ name: "test", email: "test@example.com", message: "x".repeat(10_001) })
@@ -196,7 +196,7 @@ test("rate limits repeated contact submissions", async () => {
   const payload = JSON.stringify({ name: "test", email: "test@example.com", message: "hello" });
   let lastStatus = 0;
   for (let attempt = 0; attempt < 6; attempt += 1) {
-    const response = await fetch(`http://localhost:${port}/api/contact`, {
+    const response = await fetch(`http://127.0.0.1:${port}/api/contact`, {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: payload
@@ -207,25 +207,25 @@ test("rate limits repeated contact submissions", async () => {
 });
 
 test("protects and authenticates the admin CMS", async () => {
-  const denied = await fetch(`http://localhost:${port}/api/admin/profile`);
+  const denied = await fetch(`http://127.0.0.1:${port}/api/admin/profile`);
   assert.equal(denied.status, 401);
-  const malformedCookie = await fetch(`http://localhost:${port}/api/admin/profile`, {
+  const malformedCookie = await fetch(`http://127.0.0.1:${port}/api/admin/profile`, {
     headers: { cookie: "admin_session=%E0%A4%A" }
   });
   assert.equal(malformedCookie.status, 401);
-  const oversizedLogin = await fetch(`http://localhost:${port}/api/admin/login`, {
+  const oversizedLogin = await fetch(`http://127.0.0.1:${port}/api/admin/login`, {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ password: "x".repeat(10_001) })
   });
   assert.equal(oversizedLogin.status, 413);
-  const login = await fetch(`http://localhost:${port}/api/admin/login`, {
+  const login = await fetch(`http://127.0.0.1:${port}/api/admin/login`, {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ password: "change-me-now" })
   });
   assert.equal(login.status, 200);
-  const secondLogin = await fetch(`http://localhost:${port}/api/admin/login`, {
+  const secondLogin = await fetch(`http://127.0.0.1:${port}/api/admin/login`, {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ password: "change-me-now" })
@@ -236,52 +236,52 @@ test("protects and authenticates the admin CMS", async () => {
   assert.match(loginCookie, /SameSite=Strict/);
   assert.match(loginCookie, /Max-Age=28800/);
   const cookie = loginCookie.split(";")[0];
-  const authenticated = await fetch(`http://localhost:${port}/api/admin/profile`, { headers: { cookie } });
+  const authenticated = await fetch(`http://127.0.0.1:${port}/api/admin/profile`, { headers: { cookie } });
   assert.equal(authenticated.status, 200);
   const sessionStats = await stat(join(dataDir, "sessions.json"));
   assert.equal(sessionStats.mode & 0o777, 0o600);
-  const site = await fetch(`http://localhost:${port}/api/admin/site`, { headers: { cookie } });
+  const site = await fetch(`http://127.0.0.1:${port}/api/admin/site`, { headers: { cookie } });
   assert.equal(site.status, 200);
   assert.equal((await site.json()).posts.length, 2);
-  const stats = await fetch(`http://localhost:${port}/api/admin/stats`, { headers: { cookie } });
+  const stats = await fetch(`http://127.0.0.1:${port}/api/admin/stats`, { headers: { cookie } });
   assert.equal(stats.status, 200);
-  const metrics = await fetch(`http://localhost:${port}/metrics`);
+  const metrics = await fetch(`http://127.0.0.1:${port}/metrics`);
   assert.equal(metrics.status, 401);
-  const privateMetrics = await fetch(`http://localhost:${port}/metrics`, { headers: { cookie } });
+  const privateMetrics = await fetch(`http://127.0.0.1:${port}/metrics`, { headers: { cookie } });
   assert.equal(privateMetrics.status, 200);
   const metricsBody = await privateMetrics.json();
   assert.ok(metricsBody.requests > 0);
   assert.ok(metricsBody.errors >= 0);
-  const backup = await fetch(`http://localhost:${port}/api/admin/export`, { headers: { cookie } });
+  const backup = await fetch(`http://127.0.0.1:${port}/api/admin/export`, { headers: { cookie } });
   assert.equal(backup.status, 200);
   assert.ok((await backup.json()).exportedAt);
-  const currentSite = await (await fetch(`http://localhost:${port}/api/admin/site`, { headers: { cookie } })).json();
-  const updated = await fetch(`http://localhost:${port}/api/admin/site`, {
+  const currentSite = await (await fetch(`http://127.0.0.1:${port}/api/admin/site`, { headers: { cookie } })).json();
+  const updated = await fetch(`http://127.0.0.1:${port}/api/admin/site`, {
     method: "PUT",
     headers: { cookie, "content-type": "application/json" },
     body: JSON.stringify({ ...currentSite, settings: { ...currentSite.settings, tagline: "چشم‌انداز تازه" } })
   });
   assert.equal(updated.status, 200);
-  assert.equal((await (await fetch(`http://localhost:${port}/api/site`)).json()).settings.tagline, "چشم‌انداز تازه");
-  const invalid = await fetch(`http://localhost:${port}/api/admin/site`, {
+  assert.equal((await (await fetch(`http://127.0.0.1:${port}/api/site`)).json()).settings.tagline, "چشم‌انداز تازه");
+  const invalid = await fetch(`http://127.0.0.1:${port}/api/admin/site`, {
     method: "PUT",
     headers: { cookie, "content-type": "application/json" },
     body: JSON.stringify({ ...currentSite, navigation: [{ label: "bad", href: "javascript:alert(1)" }] })
   });
   assert.equal(invalid.status, 400);
-  const invalidProfile = await fetch(`http://localhost:${port}/api/admin/profile`, {
+  const invalidProfile = await fetch(`http://127.0.0.1:${port}/api/admin/profile`, {
     method: "PUT",
     headers: { cookie, "content-type": "application/json" },
     body: JSON.stringify({ bio: "invalid" })
   });
   assert.equal(invalidProfile.status, 400);
-  const crossOriginUpdate = await fetch(`http://localhost:${port}/api/admin/site`, {
+  const crossOriginUpdate = await fetch(`http://127.0.0.1:${port}/api/admin/site`, {
     method: "PUT",
     headers: { cookie, "content-type": "application/json", origin: "https://evil.example" },
     body: JSON.stringify(currentSite)
   });
   assert.equal(crossOriginUpdate.status, 403);
-  const logout = await fetch(`http://localhost:${port}/api/admin/logout`, { method: "POST", headers: { cookie } });
+  const logout = await fetch(`http://127.0.0.1:${port}/api/admin/logout`, { method: "POST", headers: { cookie } });
   assert.equal(logout.status, 200);
   assert.match(logout.headers.get("set-cookie"), /Max-Age=0/);
 });
