@@ -40,14 +40,24 @@ test("does not migrate a file containing only hashed session keys", async () => 
   assert.equal(sessions.get(hash), 123);
 });
 
-test("ignores malformed records and reports malformed JSON without crashing", async () => {
+test("fails closed on malformed session files without partially loading records", async () => {
   const malformed = harness("{");
-  assert.deepEqual(await malformed.store.load(), { migrated: false });
+  await assert.rejects(malformed.store.load(), SyntaxError);
+  assert.equal(malformed.sessions.size, 0);
   assert.equal(malformed.calls[0][0], "log");
 
-  const mixed = harness(JSON.stringify([["x", 1], ["c".repeat(64), "bad"], ["d".repeat(64), 0]]));
-  await mixed.store.load();
-  assert.deepEqual([...mixed.sessions.entries()], [["d".repeat(64), 0]]);
+  const mixed = harness(JSON.stringify([["c".repeat(64), 0], ["d".repeat(64), "bad"]]));
+  await assert.rejects(mixed.store.load(), /invalid values/);
+  assert.equal(mixed.sessions.size, 0);
+});
+
+test("rejects duplicate token hashes and oversized session files", async () => {
+  const duplicate = harness(JSON.stringify([["f".repeat(64), 1], ["f".repeat(64), 2]]));
+  await assert.rejects(duplicate.store.load(), /duplicate token hashes/);
+  assert.equal(duplicate.sessions.size, 0);
+
+  const oversized = harness(JSON.stringify(Array.from({ length: 10_001 }, (_, index) => ["a".repeat(64 - String(index).length) + index, index])));
+  await assert.rejects(oversized.store.load(), /session limit/);
 });
 
 test("persists only current session hashes with restrictive file permissions", async () => {
