@@ -20,7 +20,7 @@ The container expects `/app/data` to be mounted as a persistent writable volume.
 - `src/http/security-headers.js`: immutable shared response security policy, including production-only HSTS.
 - `src/http/request-context.js`: request ID assignment, baseline header application, request metrics, and completion logging.
 - `src/application/content-service.js`: owns the in-memory profile/site snapshot, coordinates repository writes with optimistic revisions, and refreshes after backup restoration.
-- `src/application/rate-limit-service.js`: reusable in-memory sliding-window limiter with explicit record, clear, prune, and query operations; login and contact traffic use separate instances.
+- `src/application/rate-limit-service.js`: reusable in-memory sliding-window limiter with validated timestamps and keys, bounded client/event capacity, least-recently-used eviction, and explicit record, clear, prune, and query operations; login and contact traffic use separate instances.
 - `src/application/auth-service.js`: application boundary for session creation, revocation, and authentication checks; serializes concurrent session mutations, rejects duplicate generated tokens, and rolls back in-memory changes when persistence fails.
 - `src/application/message-service.js`: application boundary for message listing, status updates, contact submissions, and message-backup workflows; HTTP routes depend on this service rather than persistence adapters.
 - `src/http/create-http-handler.js`: composition root for request context, ordered route dispatch, and static-file fallback; route and infrastructure dependencies are injected.
