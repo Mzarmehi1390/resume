@@ -1,0 +1,72 @@
+# Current architecture and target boundaries
+
+## Current runtime
+
+The application currently runs as a Node.js HTTP server with no runtime package dependencies. The server serves static files from `public/`, exposes public profile/site APIs, and provides authenticated admin APIs. Browser code is split across the public homepage, secondary pages, and the CMS.
+
+Persistent data is file-backed under `data/`:
+- `profile.json` and `site.json`: editable public content.
+- `messages.ndjson`: contact submissions.
+- `sessions.json`: admin sessions.
+- `application.ndjson` and `audit.ndjson`: operational and audit events.
+
+The container expects `/app/data` to be mounted as a persistent writable volume. A single server process is the supported topology today; in-memory rate limits and session state are not a multi-replica solution.
+
+## Current source boundaries
+
+- `server.js`: HTTP lifecycle, route dispatch, session orchestration, persistence wiring, and static serving.
+- `src/http/http-utils.js`: reusable HTTP boundary helpers for JSON responses, bounded body parsing, request IDs, origin/content-type checks, cookies, client address resolution, XML escaping, and constant-time string comparison.
+- `src/domain/validation.js`: content invariants and safe-link validation.
+- `src/infrastructure/security/session-tokens.js`: SHA-256 session-token key derivation; legacy plaintext session records are migrated at startup.
+- `src/infrastructure/persistence/file-content-repository.js`: validated profile/site state with one atomic, schema-versioned canonical snapshot and monotonically increasing revisions; admin writes require the revision they read, and legacy JSON files are imported on first startup.
+- `src/infrastructure/persistence/file-content-backup.js`: immutable, SHA-256-checksummed content snapshots, integrity listing, dry-run restore previews, and revision-guarded restore.
+- `src/infrastructure/persistence/file-message-repository.js`: serialized NDJSON message storage, legacy-ID migration, stable message IDs, filtered pagination, atomic status updates, and checksum-guarded full replacement.
+- `src/infrastructure/persistence/file-message-backup.js`: checksummed message-only snapshots, integrity listing, dry-run previews, and conflict-safe restore guarded by a fingerprint of the current message set.
+- `public/app.js`: homepage rendering and contact/theme interactions.
+- `public/page.js`: secondary page rendering and page-level interactions.
+- `public/admin.js`: CMS interactions.
+- `test/`: server integration and domain validation tests.
+
+## Target structure
+
+```text
+src/
+  domain/
+    validation.js
+    entities/
+    policies/
+  application/
+    profile-service.js
+    content-service.js
+    message-service.js
+  infrastructure/
+    config/
+    persistence/
+    logging/
+    security/
+  http/
+    routes/
+    middleware/
+    server.js
+public/
+  assets/
+  scripts/
+  styles/
+test/
+  unit/
+  integration/
+  browser/
+docs/
+```
+
+The target structure is a direction, not a claim that every module already exists. Migration should happen one boundary at a time, keeping public API contracts stable until replacement behavior is covered by tests.
+
+## Design constraints
+
+1. Domain modules must not import HTTP, filesystem, or browser APIs.
+2. Application services coordinate use cases and depend on repository interfaces.
+3. Infrastructure owns filesystem/database, environment, logging, and security adapters.
+4. HTTP handlers translate requests/responses and delegate business rules.
+5. Browser modules must not duplicate server-side validation as the source of truth.
+6. Persistent writes need atomicity and explicit concurrency semantics.
+7. Tests must use isolated data stores and must never depend on a developer's real content.
