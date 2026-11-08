@@ -36,11 +36,11 @@ This document defines the quality gates for evolving the portfolio from a single
 ### Phase 2 — Persistence and content management
 
 - Define versioned schemas and migrations for profile, site content, and messages.
-- Add explicit backup restore with validation and a dry-run preview.
+- Add explicit content and message backup/restore flows with checksums, complete snapshot validation, dry-run previews, and concurrency guards.
 - Add pagination, filtering, archive, and deletion policies for contact messages.
 - Add optimistic concurrency/version checks to prevent silent overwrites in simultaneous admin sessions. (Initial revision preconditions are implemented for the admin CMS.)
 
-**Exit criteria:** backup/restore round-trips are tested; concurrent updates cannot silently overwrite newer content.
+**Exit criteria:** content and message backup/restore round-trips are tested; corrupt or unsupported snapshots are rejected; concurrent content or message updates cannot be silently overwritten during restore.
 
 ### Phase 3 — Authentication and security
 
