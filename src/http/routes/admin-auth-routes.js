@@ -1,5 +1,3 @@
-import { hashSessionToken } from "../../infrastructure/security/session-tokens.js";
-
 export async function handleAdminAuthRoute(req, res, url, {
   sendJson,
   readBody,
@@ -8,13 +6,11 @@ export async function handleAdminAuthRoute(req, res, url, {
   clientAddress,
   secureStringEqual,
   cookies,
-  sessions,
+  authService,
   loginAttempts,
   requestWindowMs,
   maxLoginAttempts,
   adminPassword,
-  persistSessions,
-  createToken,
   isProduction,
   log
 }) {
@@ -49,10 +45,9 @@ export async function handleAdminAuthRoute(req, res, url, {
       }
 
       loginAttempts.delete(client);
-      const token = createToken();
-      sessions.set(hashSessionToken(token), Date.now());
+      let token;
       try {
-        await persistSessions();
+        token = await authService.createSession();
       } catch (error) {
         sessions.delete(hashSessionToken(token));
         log("error", "session.persist_failed", { requestId: req.requestId, error: error.message });
@@ -76,10 +71,9 @@ export async function handleAdminAuthRoute(req, res, url, {
     }
 
     const token = cookies(req).admin_session;
-    if (token) sessions.delete(hashSessionToken(token));
     if (token) {
       try {
-        await persistSessions();
+        await authService.revokeSession(token);
       } catch (error) {
         log("error", "session.logout_persist_failed", { requestId: req.requestId, error: error.message });
         sendJson(res, 503, { error: "خروج موقتاً ممکن نیست. دوباره تلاش کنید." });
