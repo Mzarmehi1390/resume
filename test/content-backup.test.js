@@ -62,6 +62,8 @@ test("rejects tampered backups and refuses to restore future schema versions", a
     const future = { ...original, schemaVersion: 999 };
     await writeFile(backupPath, JSON.stringify(future));
     assert.deepEqual(await manager.list(), [{ id: backup.id, valid: false }]);
+    await writeFile(backupPath, "{ malformed json");
+    await assert.rejects(manager.restore(backup.id, { dryRun: true }), (error) => error.code === "BACKUP_INVALID");
   } finally {
     await rm(directory, { recursive: true, force: true });
   }
