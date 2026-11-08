@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createFileMessageRepository } from "../src/infrastructure/persistence/file-message-repository.js";
@@ -45,6 +45,40 @@ test("serializes concurrent appends and validates message updates", async () => 
     assert.equal(await repository.updateStatusAtRecentIndex(40, "read"), null);
     await assert.rejects(repository.updateStatusAtRecentIndex(0, "deleted"), /Invalid message update/);
     assert.throws(() => repository.listRecent(0), /limit/);
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
+test("migrates legacy messages and supports stable-ID filtering and pagination", async () => {
+  const directory = await mkdtemp(join(tmpdir(), "portfolio-message-migration-"));
+  try {
+    const filePath = join(directory, "messages.ndjson");
+    await writeFile(filePath, [
+      JSON.stringify({ name: "Legacy unread", status: "unread" }),
+      JSON.stringify({ name: "Legacy read", status: "read" }),
+      JSON.stringify({ id: "known-id", name: "Known unread", status: "unread" })
+    ].join("\\n") + "\\n");
+    const repository = createFileMessageRepository({ filePath });
+
+    const firstPage = await repository.listPage({ limit: 1, offset: 0, status: "unread" });
+    assert.equal(firstPage.total, 2);
+    assert.equal(firstPage.items.length, 1);
+    assert.equal(firstPage.items[0].id, "known-id");
+
+    const secondPage = await repository.listPage({ limit: 1, offset: 1, status: "unread" });
+    assert.equal(secondPage.total, 2);
+    assert.ok(secondPage.items[0].id);
+    assert.notEqual(secondPage.items[0].id, "known-id");
+
+    const legacyId = secondPage.items[0].id;
+    assert.equal((await repository.listPage({ limit: 10, status: "all" })).items.length, 3);
+    assert.equal((await repository.listPage({ limit: 10, status: "read" })).total, 1);
+    assert.equal((await repository.updateStatus(legacyId, "archived")).status, "archived");
+    assert.equal((await repository.listPage({ limit: 10, status: "archived" })).total, 1);
+    assert.equal(await repository.updateStatus("missing-id", "read"), null);
+    assert.throws(() => repository.listPage({ limit: 101 }), /limit/);
+    assert.throws(() => repository.listPage({ status: "invalid" }), /filter/);
   } finally {
     await rm(directory, { recursive: true, force: true });
   }
