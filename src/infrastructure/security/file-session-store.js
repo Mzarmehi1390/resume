@@ -18,8 +18,10 @@ export function createFileSessionStore({
 }) {
   if (!filePath || typeof exists !== "function" || typeof readFile !== "function" ||
       typeof mkdir !== "function" || typeof atomicWrite !== "function" ||
-      typeof chmod !== "function") {
-    throw new TypeError("Session store requires a file path and filesystem operations");
+      typeof chmod !== "function" || !(sessions instanceof Map) ||
+      typeof hashToken !== "function" || typeof now !== "function" ||
+      typeof log !== "function" || !Number.isSafeInteger(ttlMs) || ttlMs <= 0) {
+    throw new TypeError("Session store requires valid storage operations, a session map, clock, hash function, and positive lifetime");
   }
 
   async function load() {
@@ -48,6 +50,9 @@ export function createFileSessionStore({
           : isLegacyToken ? hashToken(storedKey) : null;
         // Unknown legacy formats are ignored for backwards compatibility.
         if (!key) continue;
+        if (typeof key !== "string" || !HASHED_TOKEN_PATTERN.test(key)) {
+          throw new Error("Session hash function returned an invalid key");
+        }
         if (loaded.has(key)) throw new Error("Persisted session store contains duplicate token hashes");
         loaded.set(key, createdAt);
         if (isLegacyToken) migrated = true;
@@ -62,12 +67,22 @@ export function createFileSessionStore({
   }
 
   async function persist() {
+    if (sessions.size > 10_000) throw new Error("Session store exceeds the session limit");
+    const entries = [];
+    for (const [key, createdAt] of sessions) {
+      if (typeof key !== "string" || !HASHED_TOKEN_PATTERN.test(key) ||
+          !Number.isSafeInteger(createdAt) || createdAt < 0) {
+        throw new Error("Session store contains an invalid record");
+      }
+      entries.push([key, createdAt]);
+    }
     await mkdir();
-    await atomicWrite(filePath, JSON.stringify([...sessions.entries()], null, 2));
+    await atomicWrite(filePath, JSON.stringify(entries, null, 2));
     await chmod(filePath, 0o600);
   }
 
   function pruneExpired(at = now()) {
+    if (!Number.isSafeInteger(at) || at < 0) throw new TypeError("Session cleanup time must be a valid timestamp");
     const cutoff = at - ttlMs;
     let changed = false;
     for (const [tokenHash, createdAt] of sessions) {
@@ -80,8 +95,10 @@ export function createFileSessionStore({
   }
 
   function hasValidToken(token, at = now()) {
-    if (typeof token !== "string" || !token) return false;
-    const createdAt = sessions.get(hashToken(token));
+    if (typeof token !== "string" || !token || !Number.isSafeInteger(at) || at < 0) return false;
+    const key = hashToken(token);
+    if (typeof key !== "string" || !HASHED_TOKEN_PATTERN.test(key)) return false;
+    const createdAt = sessions.get(key);
     return Number.isFinite(createdAt) && at - createdAt < ttlMs && at >= createdAt;
   }
 
