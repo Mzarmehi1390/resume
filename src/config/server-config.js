@@ -1,0 +1,51 @@
+import { isAbsolute, resolve } from "node:path";
+
+const DEFAULT_PORT = 3000;
+const DEFAULT_HOST = "0.0.0.0";
+const DEFAULT_SITE_URL = "http://localhost:3000";
+
+function parsePort(value) {
+  if (value === undefined || value === null || value === "") return DEFAULT_PORT;
+  const port = Number(value);
+  if (!Number.isInteger(port) || port < 1 || port > 65535) {
+    throw new TypeError("PORT must be an integer between 1 and 65535.");
+  }
+  return port;
+}
+
+function parseSiteUrl(value) {
+  const raw = value || DEFAULT_SITE_URL;
+  let parsed;
+  try {
+    parsed = new URL(raw);
+  } catch {
+    throw new TypeError("SITE_URL must be a valid absolute URL.");
+  }
+  if (!["http:", "https:"].includes(parsed.protocol) || parsed.username || parsed.password) {
+    throw new TypeError("SITE_URL must use HTTP or HTTPS and must not contain credentials.");
+  }
+  return raw.replace(/\/$/, "");
+}
+
+/**
+ * Resolve and validate the process environment once, at startup.
+ * The returned object is immutable so runtime modules share one configuration.
+ */
+export function createServerConfig(env = process.env, rootDirectory = process.cwd()) {
+  const isProduction = env.NODE_ENV === "production";
+  const configuredDataDir = env.DATA_DIR;
+  const dataDir = configuredDataDir
+    ? (isAbsolute(configuredDataDir) ? resolve(configuredDataDir) : resolve(rootDirectory, configuredDataDir))
+    : resolve(rootDirectory, "data");
+
+  return Object.freeze({
+    rootDirectory: resolve(rootDirectory),
+    dataDir,
+    port: parsePort(env.PORT),
+    host: env.HOST || DEFAULT_HOST,
+    siteUrl: parseSiteUrl(env.SITE_URL),
+    isProduction,
+    trustProxy: env.TRUST_PROXY === "true",
+    adminPassword: env.ADMIN_PASSWORD || (isProduction ? "" : "change-me-now")
+  });
+}
