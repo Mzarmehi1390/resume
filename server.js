@@ -23,6 +23,7 @@ import { handleContactRoute } from "./src/http/routes/contact-routes.js";
 import { configureHttpServer, createGracefulShutdown } from "./src/http/server-lifecycle.js";
 import { handleStaticFile } from "./src/http/static-file-handler.js";
 import { createSecurityHeaders } from "./src/http/security-headers.js";
+import { beginRequestContext } from "./src/http/request-context.js";
 import { appendFile as appendFileAsync, chmod as chmodAsync, readFile as readFileAsync, rename as renameAsync, unlink as unlinkAsync, writeFile as writeFileAsync } from "node:fs/promises";
 
 const root = fileURLToPath(new URL(".", import.meta.url));
@@ -155,16 +156,9 @@ async function readNdjson(file, limit = 100) {
 }
 
 async function handle(req, res) {
-  const url = new URL(req.url, `http://${req.headers.host || "localhost"}`);
-  req.requestId = requestId(req);
-  res.setHeader(requestIdHeader, req.requestId);
-  const requestStarted = Date.now();
-  metrics.requests += 1;
   const headers = createSecurityHeaders({ isProduction });
-  for (const [name, value] of Object.entries(headers)) res.setHeader(name, value);
-  res.once("finish", () => {
-    if (res.statusCode >= 500) metrics.errors += 1;
-    log("info", "http.request", { requestId: req.requestId, method: req.method, path: url.pathname, status: res.statusCode, durationMs: Date.now() - requestStarted });
+  const { url } = beginRequestContext(req, res, {
+    createRequestId: requestId, requestIdHeader, headers, metrics, log
   });
   if (url.pathname === "/healthz" && req.method === "GET") {
     return sendJson(res, 200, { status: "ok", service: "portfolio", startedAt });
