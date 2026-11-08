@@ -532,7 +532,15 @@ async function handle(req, res) {
   }
   if (url.pathname === "/api/admin/messages" && req.method === "GET") {
     if (!isAdmin(req)) return sendJson(res, 401, { error: "نیاز به ورود ادمین است." });
-    try { return sendJson(res, 200, await messageRepository.listRecent()); } catch { return sendJson(res, 500, { error: "خواندن پیام‌ها ممکن نشد." }); }
+    try {
+      const limit = Number(url.searchParams.get("limit") || 20);
+      const offset = Number(url.searchParams.get("offset") || 0);
+      const status = url.searchParams.get("status") || "all";
+      if (!Number.isInteger(limit) || limit < 1 || limit > 100 || !Number.isInteger(offset) || offset < 0 || !["all", "unread", "read", "archived"].includes(status)) {
+        return sendJson(res, 400, { error: "فیلتر یا صفحه‌بندی پیام‌ها معتبر نیست." });
+      }
+      return sendJson(res, 200, await messageRepository.listPage({ limit, offset, status }));
+    } catch { return sendJson(res, 500, { error: "خواندن پیام‌ها ممکن نشد." }); }
   }
   if (url.pathname === "/api/admin/stats" && req.method === "GET") {
     if (!isAdmin(req)) return sendJson(res, 401, { error: "نیاز به ورود ادمین است." });
@@ -553,14 +561,15 @@ async function handle(req, res) {
     if (!jsonRequestAllowed(req)) return sendJson(res, 415, { error: "نوع محتوای درخواست باید JSON باشد." });
     if (!originAllowed(req)) return sendJson(res, 403, { error: "مبدأ درخواست معتبر نیست." });
     if (!isAdmin(req)) return sendJson(res, 401, { error: "نیاز به ورود ادمین است." });
-    const messageIndex = Number(url.pathname.split("/").pop());
+    let messageId;
+    try { messageId = decodeURIComponent(url.pathname.slice("/api/admin/messages/".length)); } catch { return sendJson(res, 400, { error: "شناسه پیام معتبر نیست." }); }
     try {
       const body = await readBody(req);
-      if (!["read", "archived"].includes(body.status)) return sendJson(res, 400, { error: "وضعیت پیام معتبر نیست." });
-      const updatedMessage = await messageRepository.updateStatusAtRecentIndex(messageIndex, body.status);
+      if (!["read", "archived", "unread"].includes(body.status)) return sendJson(res, 400, { error: "وضعیت پیام معتبر نیست." });
+      const updatedMessage = await messageRepository.updateStatus(messageId, body.status);
       if (!updatedMessage) return sendJson(res, 404, { error: "پیام پیدا نشد." });
-      audit(req, "message.status_updated", { status: body.status });
-      return sendJson(res, 200, { message: "وضعیت پیام به‌روزرسانی شد." });
+      audit(req, "message.status_updated", { messageId, status: body.status });
+      return sendJson(res, 200, { message: "وضعیت پیام به‌روزرسانی شد.", item: updatedMessage });
     } catch (error) { return sendJson(res, error.message === "body_too_large" ? 413 : 400, { error: "به‌روزرسانی پیام ممکن نشد." }); }
   }
   if (url.pathname === "/api/contact" && req.method === "POST") {
