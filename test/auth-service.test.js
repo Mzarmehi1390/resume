@@ -212,3 +212,80 @@ test("restores all sessions when expiry cleanup persistence fails", async () => 
   await assert.rejects(service.pruneExpiredSessions(), /disk unavailable/);
   assert.equal(sessions.get(key), 100);
 });
+
+
+test("enforces the active-session ceiling by revoking the oldest session", async () => {
+  let currentTime = 100;
+  let tokenCount = 0;
+  const sessions = new Map();
+  const sessionStore = {
+    sessions,
+    hasValidToken(token, at = currentTime) {
+      const createdAt = sessions.get(hashSessionToken(token));
+      return Number.isSafeInteger(createdAt) && at >= createdAt && at - createdAt < 1000;
+    },
+    pruneExpired(at = currentTime) {
+      let changed = false;
+      for (const [key, createdAt] of sessions) {
+        if (createdAt <= at - 1000) { sessions.delete(key); changed = true; }
+      }
+      return changed;
+    }
+  };
+  const service = createAuthService({
+    sessionStore,
+    persistSessions: async () => {},
+    createToken: () => `session-token-number-${++tokenCount}-with-sufficient-length`,
+    now: () => currentTime,
+    maxSessions: 2
+  });
+
+  const first = await service.createSession();
+  currentTime += 1;
+  const second = await service.createSession();
+  currentTime += 1;
+  const third = await service.createSession();
+
+  assert.equal(service.isAuthenticated(first), false);
+  assert.equal(service.isAuthenticated(second), true);
+  assert.equal(service.isAuthenticated(third), true);
+  assert.equal(sessions.size, 2);
+});
+
+test("restores sessions evicted by the active-session ceiling when persistence fails", async () => {
+  let currentTime = 100;
+  let tokenCount = 0;
+  let shouldFail = false;
+  const sessions = new Map();
+  const sessionStore = {
+    sessions,
+    hasValidToken(token, at = currentTime) {
+      const createdAt = sessions.get(hashSessionToken(token));
+      return Number.isSafeInteger(createdAt) && at >= createdAt && at - createdAt < 1000;
+    },
+    pruneExpired() { return false; }
+  };
+  const service = createAuthService({
+    sessionStore,
+    persistSessions: async () => { if (shouldFail) throw new Error("disk unavailable"); },
+    createToken: () => `rollback-session-token-${++tokenCount}-sufficient-length`,
+    now: () => currentTime,
+    maxSessions: 1
+  });
+  const original = await service.createSession();
+  currentTime += 1;
+  shouldFail = true;
+  await assert.rejects(service.createSession(), /disk unavailable/);
+  assert.equal(service.isAuthenticated(original), true);
+  assert.equal(sessions.size, 1);
+});
+
+test("rejects invalid active-session limits", () => {
+  const h = fixture();
+  assert.throws(() => createAuthService({
+    sessionStore: { sessions: new Map(), hasValidToken() {}, pruneExpired() {} },
+    persistSessions: async () => {},
+    createToken: () => "valid-session-token-with-more-than-32-chars",
+    maxSessions: 0
+  }), /session store, persistence/);
+});
