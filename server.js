@@ -8,7 +8,7 @@ import { createFileMessageRepository } from "./src/infrastructure/persistence/fi
 import { createFileContentRepository } from "./src/infrastructure/persistence/file-content-repository.js";
 import { createFileContentBackupManager } from "./src/infrastructure/persistence/file-content-backup.js";
 import { createFileMessageBackupManager } from "./src/infrastructure/persistence/file-message-backup.js";
-import { hashSessionToken } from "./src/infrastructure/security/session-tokens.js";
+import { createFileSessionStore } from "./src/infrastructure/security/file-session-store.js";
 import { defaultProfile, defaultSite } from "./src/config/default-content.js";
 import {
   sendJson, readBody, escapeXml, secureStringEqual, clientAddress,
@@ -38,26 +38,6 @@ const isProduction = process.env.NODE_ENV === "production";
 const trustProxy = process.env.TRUST_PROXY === "true";
 const adminPassword = process.env.ADMIN_PASSWORD || (isProduction ? "" : "change-me-now");
 const sessions = new Map();
-let legacySessionsNeedMigration = false;
-if (existsSync(sessionsFile)) {
-  try {
-    const savedSessions = JSON.parse(await readFileAsync(sessionsFile, "utf8"));
-    if (Array.isArray(savedSessions)) {
-      for (const [storedKey, createdAt] of savedSessions) {
-        const isLegacyToken = /^[0-9a-f-]{36}$/i.test(storedKey);
-        const key = /^[0-9a-f]{64}$/i.test(storedKey)
-          ? storedKey
-          : isLegacyToken ? hashSessionToken(storedKey) : null;
-        if (key && Number.isFinite(createdAt)) {
-          sessions.set(key, createdAt);
-          if (isLegacyToken) legacySessionsNeedMigration = true;
-        }
-      }
-    }
-  } catch {
-    console.warn("Could not load saved admin sessions; starting with no active sessions.");
-  }
-}
 const requestIdHeader = "X-Request-ID";
 const recentRequests = new Map();
 const loginAttempts = new Map();
@@ -78,15 +58,9 @@ const cleanupTimer = setInterval(() => {
     if (active.length) loginAttempts.set(client, active);
     else loginAttempts.delete(client);
   }
-  const sessionCutoff = Date.now() - 8 * 60 * 60 * 1000;
-  let sessionsChanged = false;
-  for (const [token, createdAt] of sessions) {
-    if (createdAt <= sessionCutoff) {
-      sessions.delete(token);
-      sessionsChanged = true;
-    }
+  if (sessionStore.pruneExpired()) {
+    persistSessions().catch((error) => console.error("Could not persist session cleanup", error));
   }
-  if (sessionsChanged) persistSessions().catch((error) => console.error("Could not persist session cleanup", error));
 }, requestWindowMs);
 cleanupTimer.unref();
 
@@ -138,9 +112,7 @@ function atomicWrite(file, content) {
 }
 
 function isAdmin(req) {
-  const token = cookies(req).admin_session;
-  const createdAt = token && sessions.get(hashSessionToken(token));
-  return Boolean(createdAt && Date.now() - createdAt < 8 * 60 * 60 * 1000);
+  return sessionStore.hasValidToken(cookies(req).admin_session);
 }
 
 async function saveProfile(nextProfile, expectedRevision) {
@@ -155,9 +127,19 @@ async function saveSite(nextSite, expectedRevision) {
   return saved;
 }
 
+const sessionStore = createFileSessionStore({
+  filePath: sessionsFile,
+  sessions,
+  exists: existsSync,
+  readFile: readFileAsync,
+  mkdir: () => mkdirSync(dataDir, { recursive: true }),
+  atomicWrite,
+  chmod: chmodAsync,
+  log
+});
+const { migrated: legacySessionsNeedMigration } = await sessionStore.load();
 function persistSessions() {
-  mkdirSync(dataDir, { recursive: true });
-  return atomicWrite(sessionsFile, JSON.stringify([...sessions.entries()], null, 2)).then(() => chmodAsync(sessionsFile, 0o600));
+  return sessionStore.persist();
 }
 if (legacySessionsNeedMigration) await persistSessions();
 
