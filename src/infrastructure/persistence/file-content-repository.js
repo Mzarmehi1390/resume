@@ -11,7 +11,7 @@ export function createFileContentRepository({ stateFile, profileFile, siteFile, 
     throw new TypeError("Default content does not satisfy the domain schema");
   }
 
-  let state = { profile: structuredClone(defaultProfile), site: structuredClone(defaultSite) };
+  let state = { revision: 1, profile: structuredClone(defaultProfile), site: structuredClone(defaultSite) };
   let queue = Promise.resolve();
 
   function serialize(operation) {
@@ -45,15 +45,16 @@ export function createFileContentRepository({ stateFile, profileFile, siteFile, 
     load: () => serialize(async () => {
       const savedState = await readJson(stateFile);
       if (savedState !== null) {
-        if (!savedState || !validProfile(savedState.profile) || !validSite(savedState.site)) {
+        if (!savedState || !Number.isSafeInteger(savedState.revision) || savedState.revision < 1 || !validProfile(savedState.profile) || !validSite(savedState.site)) {
           throw new Error("Persisted content state is invalid; refusing to overwrite it");
         }
-        state = { profile: savedState.profile, site: savedState.site };
+        state = { revision: savedState.revision, profile: savedState.profile, site: savedState.site };
         return structuredClone(state);
       }
 
       const [legacyProfile, legacySite] = await Promise.all([readJson(profileFile), readJson(siteFile)]);
       state = {
+        revision: 1,
         profile: validProfile(legacyProfile) ? legacyProfile : structuredClone(defaultProfile),
         site: validSite(legacySite) ? legacySite : structuredClone(defaultSite)
       };
@@ -61,20 +62,23 @@ export function createFileContentRepository({ stateFile, profileFile, siteFile, 
       return structuredClone(state);
     }),
     get: () => structuredClone(state),
-    saveProfile: (nextProfile) => serialize(async () => {
+    saveProfile: (nextProfile, expectedRevision) => serialize(async () => {
+      if (expectedRevision !== state.revision) throw Object.assign(new Error("Content revision conflict"), { code: "REVISION_CONFLICT", currentRevision: state.revision });
       if (!validProfile(nextProfile)) throw new TypeError("Invalid profile content");
-      const nextState = { ...state, profile: structuredClone(nextProfile) };
+      const nextState = { ...state, revision: state.revision + 1, profile: structuredClone(nextProfile) };
       await persist(nextState);
       state = nextState;
       return structuredClone(state.profile);
     }),
-    saveSite: (nextSite) => serialize(async () => {
+    saveSite: (nextSite, expectedRevision) => serialize(async () => {
+      if (expectedRevision !== state.revision) throw Object.assign(new Error("Content revision conflict"), { code: "REVISION_CONFLICT", currentRevision: state.revision });
       if (!nextSite || typeof nextSite !== "object" || Array.isArray(nextSite)) throw new TypeError("Invalid site content");
-      const { profile: nextProfile, ...siteContent } = nextSite;
+      const { profile: nextProfile, revision: _revision, ...siteContent } = nextSite;
       if (!validSite(siteContent) || (nextProfile !== undefined && !validProfile(nextProfile))) {
         throw new TypeError("Invalid site content");
       }
       const nextState = {
+        revision: state.revision + 1,
         profile: nextProfile === undefined ? state.profile : structuredClone(nextProfile),
         site: structuredClone(siteContent)
       };
