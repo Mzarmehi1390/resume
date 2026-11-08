@@ -16,6 +16,7 @@ import {
 } from "./src/http/http-utils.js";
 import { handleAdminMessageRoutes } from "./src/http/routes/admin-message-routes.js";
 import { handleAdminContentRoutes } from "./src/http/routes/admin-content-routes.js";
+import { handleContactRoute } from "./src/http/routes/contact-routes.js";
 import { chmod as chmodAsync, readFile as readFileAsync, rename as renameAsync, unlink as unlinkAsync, writeFile as writeFileAsync } from "node:fs/promises";
 
 const root = fileURLToPath(new URL(".", import.meta.url));
@@ -272,33 +273,11 @@ async function handle(req, res) {
     messageRepository, messageBackupManager, audit, log, readNdjson,
     getProfile: () => profile, getSite: () => site
   })) return;
-  if (url.pathname === "/api/contact" && req.method === "POST") {
-    if (!jsonRequestAllowed(req)) return sendJson(res, 415, { error: "نوع محتوای درخواست باید JSON باشد." });
-    if (!originAllowed(req)) return sendJson(res, 403, { error: "مبدأ درخواست معتبر نیست." });
-    try {
-      const client = clientAddress(req);
-      const now = Date.now();
-      const recent = (recentRequests.get(client) || []).filter((time) => now - time < requestWindowMs);
-      if (recent.length >= maxMessagesPerWindow) return sendJson(res, 429, { error: "تعداد درخواست‌ها زیاد است. لطفاً کمی بعد دوباره تلاش کنید." });
-      recentRequests.set(client, [...recent, now]);
-      const body = await readBody(req);
-      if (String(body.website || "").trim()) return sendJson(res, 400, { error: "درخواست معتبر نیست." });
-      const name = String(body.name || "").trim();
-      const email = String(body.email || "").trim();
-      const message = String(body.message || "").trim();
-      const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-      if (!name || !emailPattern.test(email) || !message || name.length > 120 || email.length > 254 || message.length > 4_000) {
-        return sendJson(res, 400, { error: "لطفاً نام، ایمیل معتبر و پیام خود را وارد کنید." });
-      }
-      await messageRepository.append({ id: crypto.randomUUID(), name, email, message, createdAt: new Date().toISOString(), status: "unread" });
-      log("info", "contact.created", { requestId: req.requestId });
-      return sendJson(res, 201, { message: "پیام شما با موفقیت ارسال شد." });
-    } catch (error) {
-      if (error.message === "body_too_large") return sendJson(res, 413, { error: "حجم اطلاعات ارسالی زیاد است." });
-      if (error.message === "invalid_json") return sendJson(res, 400, { error: "اطلاعات ارسالی معتبر نیست." });
-      return sendJson(res, 500, { error: "ارسال پیام ممکن نشد. دوباره تلاش کنید." });
-    }
-  }
+  if (await handleContactRoute(req, res, url, {
+    sendJson, readBody, jsonRequestAllowed, originAllowed, clientAddress,
+    messageRepository, recentRequests, requestWindowMs, maxMessagesPerWindow,
+    createId: () => crypto.randomUUID(), log
+  })) return;
   if (!["GET", "HEAD"].includes(req.method)) return sendJson(res, 405, { error: "Method not allowed" });
   if (url.pathname.startsWith("/api/")) return sendJson(res, 404, { error: "مسیر API پیدا نشد." });
   const requested = url.pathname === "/" ? "/index.html" : url.pathname;
