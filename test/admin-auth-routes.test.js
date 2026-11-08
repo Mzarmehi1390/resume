@@ -29,7 +29,7 @@ function harness(overrides = {}) {
     ...overrides
   };
   const response = { setHeader(name, value) { headers[name] = value; } };
-  return { calls, headers, sessions, loginAttempts, dependencies, get persistCount() { return persistCount; } };
+  return { calls, headers, response, sessions, loginAttempts, dependencies, get persistCount() { return persistCount; } };
 }
 
 const login = new URL("http://localhost/api/admin/login");
