@@ -161,10 +161,10 @@ const handle = createHttpHandler({
       getProfile: contentService.getProfile, getSite: contentService.getSite, log
     }),
     (req, res, url, headers) => handlePublicMetadataRoute(req, res, url, {
-      siteUrl, headers, escapeXml, getSite: () => site
+      siteUrl, headers, escapeXml, getSite: contentService.getSite
     }),
     (req, res, url) => handlePublicContentRoute(req, res, url, {
-      sendJson, getProfile: () => profile, getSite: () => site
+      sendJson, getProfile: contentService.getProfile, getSite: contentService.getSite
     }),
     (req, res, url) => handleAdminAuthRoute(req, res, url, {
       sendJson, readBody, jsonRequestAllowed, originAllowed,
@@ -176,7 +176,7 @@ const handle = createHttpHandler({
     (req, res, url) => handleAdminContentRoutes(req, res, url, {
       sendJson, readBody, jsonRequestAllowed, originAllowed, isAdmin,
       validProfile, validSite, contentRepository, saveProfile: contentService.saveProfile, saveSite: contentService.saveSite,
-      contentBackupManager, audit, log, getProfile: () => profile, getSite: () => site
+      contentBackupManager, audit, log, getProfile: contentService.getProfile, getSite: contentService.getSite
     }),
     (req, res, url) => handleAdminMessageRoutes(req, res, url, {
       sendJson, readBody, jsonRequestAllowed, originAllowed, isAdmin,
