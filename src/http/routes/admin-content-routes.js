@@ -9,7 +9,7 @@ export async function handleAdminContentRoutes(req, res, url, dependencies) {
   const {
     sendJson, readBody, jsonRequestAllowed, originAllowed, isAdmin,
     validProfile, validSite, contentRepository, saveProfile, saveSite,
-    contentBackupManager, audit, log, getProfile, getSite
+    contentBackupManager, audit, log, getProfile, getSite, refreshContent = () => {}
   } = dependencies;
   if (url.pathname === "/api/admin/profile" && req.method === "GET") {
     if (!isAdmin(req)) return respond(sendJson, res, 401, { error: "نیاز به ورود ادمین است." });
@@ -82,7 +82,10 @@ export async function handleAdminContentRoutes(req, res, url, dependencies) {
       }
       const backupId = decodeURIComponent(url.pathname.slice("/api/admin/backups/".length, -"/restore".length));
       const result = await contentBackupManager.restore(backupId, { dryRun: body.dryRun, expectedRevision: body.expectedRevision });
-      if (!body.dryRun) audit(req, "content.backup.restored", { backupId, revision: result.currentRevision });
+      if (!body.dryRun) {
+        refreshContent();
+        audit(req, "content.backup.restored", { backupId, revision: result.currentRevision });
+      }
       return respond(sendJson, res, 200, result);
     } catch (error) {
       if (error.code === "BACKUP_NOT_FOUND") return respond(sendJson, res, 404, { error: "نسخهٔ پشتیبان پیدا نشد." });
