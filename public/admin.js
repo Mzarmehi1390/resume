@@ -74,9 +74,40 @@ async function refreshBackups() {
 }
 let restorePreview = null;
 async function loadDashboard() {
-  try { const site = await request("/api/admin/site"); fillSite(site); loginView.hidden = true; dashboard.hidden = false; dashboard.focus(); await loadMessages(); await loadStats(); await refreshBackups(); await refreshMessageBackups(); }
+  try { const site = await request("/api/admin/site"); fillSite(site); loginView.hidden = true; dashboard.hidden = false; dashboard.focus(); await loadMessages(); await loadStats(); await refreshBackups(); await refreshMessageBackups(); await loadSessions(); }
   catch (error) { loginView.hidden = false; dashboard.hidden = true; status($("#login-status"), error.status === 401 ? "نشست مدیریت معتبر نیست. دوباره وارد شوید." : error.message || "بارگذاری پنل مدیریت ممکن نشد.", true); }
 }
+async function loadSessions() {
+  const result = await request("/api/admin/sessions");
+  const container = $("#active-sessions");
+  container.replaceChildren();
+  if (!result.items.length) {
+    container.textContent = "نشست فعالی پیدا نشد.";
+    return;
+  }
+  for (const session of result.items) {
+    const row = document.createElement("article");
+    row.className = "message";
+    const detail = document.createElement("p");
+    detail.textContent = new Date(session.createdAt).toLocaleString("fa-IR") + (session.current ? " — این مرورگر" : " — مرورگر دیگر");
+    const revoke = document.createElement("button");
+    revoke.className = "ghost";
+    revoke.textContent = session.current ? "خروج از این نشست" : "ابطال این نشست";
+    revoke.addEventListener("click", async () => {
+      if (!window.confirm(session.current ? "از نشست فعلی خارج شوید؟" : "این نشست از دسترس خارج شود؟")) return;
+      revoke.disabled = true;
+      try {
+        await request("/api/admin/sessions/" + encodeURIComponent(session.id), { method: "DELETE" });
+        if (session.current) location.reload();
+        else await loadSessions();
+      } catch (error) { status($("#backup-status"), error.message, true); revoke.disabled = false; }
+    });
+    row.append(detail, revoke);
+    container.append(row);
+  }
+}
+$("#refresh-sessions").addEventListener("click", () => loadSessions().catch((error) => status($("#backup-status"), error.message, true)));
+
 let messageBackupPreview = null;
 async function refreshMessageBackups() {
   const result = await request("/api/admin/message-backups");
