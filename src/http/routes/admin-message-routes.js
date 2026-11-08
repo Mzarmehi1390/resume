@@ -8,7 +8,7 @@ function respond(sendJson, res, status, body) {
 export async function handleAdminMessageRoutes(req, res, url, dependencies) {
   const {
     sendJson, readBody, jsonRequestAllowed, originAllowed, isAdmin,
-    messageRepository, messageBackupManager, audit, log, readNdjson, getProfile, getSite
+    messageRepository, messageBackupManager, audit, log, readAuditEvents, getProfile, getSite
   } = dependencies;
   if (url.pathname === "/api/admin/message-backups" && req.method === "GET") {
     if (!isAdmin(req)) return respond(sendJson, res, 401, { error: "نیاز به ورود ادمین است." });
@@ -64,7 +64,7 @@ export async function handleAdminMessageRoutes(req, res, url, dependencies) {
     if (!isAdmin(req)) return respond(sendJson, res, 401, { error: "نیاز به ورود ادمین است." });
     try {
       const messages = await messageRepository.readAll();
-      const auditEvents = await readNdjson(auditFile, 200);
+      const auditEvents = await readAuditEvents();
       return respond(sendJson, res, 200, { messages: { total: messages.length, unread: messages.filter((item) => (item.status || "unread") === "unread").length }, audit: auditEvents.slice(0, 20), uptimeSeconds: Math.round(process.uptime()) });
     } catch (error) { log("error", "admin.stats_failed", { requestId: req.requestId, error: error.message }); return respond(sendJson, res, 500, { error: "خواندن آمار ممکن نشد." }); }
   }
