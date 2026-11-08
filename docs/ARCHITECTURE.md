@@ -15,6 +15,7 @@ The container expects `/app/data` to be mounted as a persistent writable volume.
 ## Current source boundaries
 
 - `server.js`: HTTP lifecycle, route dispatch, session orchestration, persistence wiring, and static serving.
+- `src/http/routes/admin-content-routes.js`: authenticated profile/site editing and content-backup endpoints with injected dependencies.
 - `src/http/routes/admin-message-routes.js`: authenticated admin message listing/status, message backups, export, and statistics endpoints; dependencies are injected by the server.
 - `src/http/http-utils.js`: reusable HTTP boundary helpers for JSON responses, bounded body parsing, request IDs, origin/content-type checks, cookies, client address resolution, XML escaping, and constant-time string comparison.
 - `src/domain/validation.js`: content invariants and safe-link validation.
