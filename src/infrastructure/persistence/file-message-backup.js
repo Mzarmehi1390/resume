@@ -3,7 +3,7 @@ import { mkdir, readFile, readdir, rename, rm, writeFile } from "node:fs/promise
 import { basename, join } from "node:path";
 
 const SCHEMA_VERSION = 1;
-const BACKUP_PATTERN = /^messages-backup-[a-f0-9-]+\\.json$/;
+const BACKUP_PATTERN = /^messages-backup-[a-f0-9-]+\.json$/;
 const checksum = (value) => createHash("sha256").update(JSON.stringify(value)).digest("hex");
 
 function validMessages(messages) {
@@ -14,7 +14,7 @@ function validMessages(messages) {
       || typeof message.id !== "string" || !message.id || message.id.length > 100 || ids.has(message.id)
       || typeof message.name !== "string" || !message.name.trim() || message.name.length > 120
       || typeof message.email !== "string" || message.email.length > 254
-      || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(message.email)
+      || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(message.email)
       || typeof message.message !== "string" || !message.message.trim() || message.message.length > 4_000
       || typeof message.createdAt !== "string" || !Number.isFinite(Date.parse(message.createdAt))
       || !["unread", "read", "archived"].includes(message.status || "unread")) return false;
@@ -65,7 +65,7 @@ export function createFileMessageBackupManager({ directory, messageRepository })
       const id = `messages-backup-${Date.now()}-${randomUUID()}.json`;
       const target = join(directory, id), temporary = `${target}.tmp`;
       try {
-        await writeFile(temporary, JSON.stringify(backup, null, 2) + "\\n", { encoding: "utf8", mode: 0o600, flag: "wx" });
+        await writeFile(temporary, JSON.stringify(backup, null, 2) + "\n", { encoding: "utf8", mode: 0o600, flag: "wx" });
         await rename(temporary, target);
       } catch (error) { await rm(temporary, { force: true }).catch(() => {}); throw error; }
       return { id, createdAt: payload.createdAt, count: payload.count, checksum: backup.checksum };
