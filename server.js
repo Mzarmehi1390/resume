@@ -374,6 +374,7 @@ async function handle(req, res) {
       res.setHeader("ETag", `"${contentRepository.get().revision}"`);
       return sendJson(res, 200, { message: "پروفایل ذخیره شد.", profile, revision: contentRepository.get().revision });
     } catch (error) {
+      if (error.code === "REVISION_CONFLICT") return sendJson(res, 409, { error: "پروفایل در نشست دیگری تغییر کرده است. دوباره دریافت و سپس ویرایش کنید.", currentRevision: error.currentRevision });
       return sendJson(res, error.message === "body_too_large" ? 413 : 400, { error: "اطلاعات پروفایل معتبر نیست." });
     }
   }
