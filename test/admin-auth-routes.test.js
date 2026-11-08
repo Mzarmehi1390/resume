@@ -41,7 +41,7 @@ test("ignores routes outside admin authentication", async () => {
   assert.deepEqual(h.calls, []);
 });
 
-test("rejects login content type and origin before reading credentials", async () => {
+test("rejects login content type before reading credentials", async () => {
   let read = false;
   const h = harness({ jsonRequestAllowed: () => false, readBody: async () => { read = true; return {}; } });
   assert.equal(await handleAdminAuthRoute({ method: "POST" }, h.response, login, h.dependencies), true);
@@ -92,4 +92,24 @@ test("logout rejects an untrusted origin without revoking the session", async ()
   await handleAdminAuthRoute({ method: "POST" }, h.response, logout, h.dependencies);
   assert.equal(h.calls[0].status, 403);
   assert.equal(h.sessions.size, 1);
+});
+
+test("rejects a cross-origin login before reading credentials", async () => {
+  let read = false;
+  const h = harness({ originAllowed: () => false, readBody: async () => { read = true; return {}; } });
+  await handleAdminAuthRoute({ method: "POST" }, h.response, login, h.dependencies);
+  assert.equal(h.calls[0].status, 403);
+  assert.equal(read, false);
+});
+
+test("reports logout persistence failures without claiming success", async () => {
+  const token = "11111111-2222-4333-8444-555555555555";
+  const h = harness({
+    cookies: () => ({ admin_session: token }),
+    persistSessions: async () => { throw new Error("disk unavailable"); }
+  });
+  h.sessions.set(hashSessionToken(token), Date.now());
+  await handleAdminAuthRoute({ method: "POST", requestId: "request-2" }, h.response, logout, h.dependencies);
+  assert.equal(h.calls[0].status, 503);
+  assert.equal(h.headers["Set-Cookie"], undefined);
 });
