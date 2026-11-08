@@ -11,6 +11,8 @@ function harness(overrides = {}) {
     jsonRequestAllowed: () => true,
     originAllowed: () => true,
     isAdmin: () => true,
+    getProfile: () => ({ name: "Sample" }),
+    getSite: () => ({ title: "Sample site" }),
     messageRepository: {
       listPage: async (options) => ({ items: [], total: 0, ...options }),
       readAll: async () => [],
