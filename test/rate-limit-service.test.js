@@ -43,7 +43,7 @@ test("prunes expired clients and validates configuration", () => {
 
 test("requires a non-empty key when recording", () => {
   const limiter = createRateLimitService({ windowMs: 100 });
-  assert.throws(() => limiter.record(""), /key is required/);
+  assert.throws(() => limiter.record(""), /non-empty string/);
 });
 
 
