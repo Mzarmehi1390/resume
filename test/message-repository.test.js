@@ -1,7 +1,7 @@
 import test from "node:test";
 import { createHash } from "node:crypto";
 import assert from "node:assert/strict";
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createFileMessageRepository } from "../src/infrastructure/persistence/file-message-repository.js";
@@ -148,7 +148,7 @@ test("recovers an incomplete final NDJSON record without hiding earlier corrupti
     const repository = createFileMessageRepository({ filePath });
 
     assert.deepEqual(await repository.readAll(), [{ id: "kept", name: "Complete record" }]);
-    assert.equal(await (await import("node:fs/promises")).readFile(filePath, "utf8"), valid + "\\n");
+    assert.equal(await readFile(filePath, "utf8"), valid + "\\n");
 
     await writeFile(filePath, `{"id":"broken"}\\n{"id":\\n`, "utf8");
     await assert.rejects(repository.readAll(), SyntaxError);
