@@ -339,3 +339,59 @@ test("restores all sessions when bulk revocation persistence fails", async () =>
   assert.equal(service.isAuthenticated(token), true);
   assert.equal(sessions.size, 1);
 });
+
+
+test("lists sessions with opaque public identifiers and revokes only the selected session", async () => {
+  let tokenCount = 0;
+  let currentTime = 500;
+  const sessions = new Map();
+  const service = createAuthService({
+    sessionStore: {
+      sessions,
+      hasValidToken(token, at = currentTime) {
+        const createdAt = sessions.get(hashSessionToken(token));
+        return Number.isSafeInteger(createdAt) && at >= createdAt && at - createdAt < 1000;
+      },
+      pruneExpired() { return false; }
+    },
+    persistSessions: async () => {},
+    createToken: () => `opaque-session-token-${++tokenCount}-long-enough`,
+    now: () => currentTime
+  });
+  const first = await service.createSession();
+  currentTime += 1;
+  const second = await service.createSession();
+  const listed = service.listSessions(second);
+  assert.equal(listed.length, 2);
+  assert.equal(listed.filter((item) => item.current).length, 1);
+  assert.equal(listed.find((item) => item.current).createdAt, currentTime);
+  assert.ok(listed.every((item) => /^[0-9a-f-]{36}$/i.test(item.id)));
+  assert.ok(listed.every((item) => !JSON.stringify(item).includes(first) && !JSON.stringify(item).includes(second)));
+  assert.equal(await service.revokeSessionById(listed.find((item) => !item.current).id), true);
+  assert.equal(service.isAuthenticated(first), false);
+  assert.equal(service.isAuthenticated(second), true);
+  assert.equal(service.listSessions(second).length, 1);
+});
+
+test("restores a selected session when individual revocation persistence fails", async () => {
+  let shouldFail = false;
+  const sessions = new Map();
+  const service = createAuthService({
+    sessionStore: {
+      sessions,
+      hasValidToken(token, at = 100) {
+        const createdAt = sessions.get(hashSessionToken(token));
+        return Number.isSafeInteger(createdAt) && at >= createdAt && at - createdAt < 1000;
+      },
+      pruneExpired() { return false; }
+    },
+    persistSessions: async () => { if (shouldFail) throw new Error("disk unavailable"); },
+    createToken: () => "individual-revoke-session-token-long-enough",
+    now: () => 100
+  });
+  await service.createSession();
+  const [session] = service.listSessions();
+  shouldFail = true;
+  await assert.rejects(service.revokeSessionById(session.id), /disk unavailable/);
+  assert.equal(service.listSessions().length, 1);
+});
