@@ -14,7 +14,8 @@ The container expects `/app/data` to be mounted as a persistent writable volume.
 
 ## Current source boundaries
 
-- `server.js`: HTTP lifecycle, route dispatch, dependency wiring, and static serving. Environment values are parsed once at startup through `src/config/server-config.js`.
+- `server.js`: dependency wiring, route dispatch, and static serving. Environment values are parsed once at startup through `src/config/server-config.js`.
+- `src/http/server-lifecycle.js`: bounded HTTP server timeout configuration and idempotent graceful shutdown with cleanup, pending audit flush, and exit status handling.
 - `src/http/routes/admin-auth-routes.js`: admin login/logout endpoints with injected session, rate-limit, cookie, and persistence dependencies.
 - `src/http/routes/admin-content-routes.js`: authenticated profile/site editing and content-backup endpoints with injected dependencies.
 - `src/http/routes/admin-message-routes.js`: authenticated admin message listing/status, message backups, export, and statistics endpoints; dependencies are injected by the server.
