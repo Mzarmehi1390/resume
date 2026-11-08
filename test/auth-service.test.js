@@ -53,6 +53,54 @@ test("does not persist when revoking an unknown token", async () => {
   assert.equal(h.persisted, 0);
 });
 
+
+test("serializes concurrent mutations and rejects duplicate generated tokens", async () => {
+  let persistCalls = 0;
+  const h = fixture({
+    persistSessions: async () => {
+      persistCalls += 1;
+      await new Promise((resolve) => setTimeout(resolve, 5));
+    }
+  });
+  const results = await Promise.allSettled([
+    h.service.createSession(),
+    h.service.createSession()
+  ]);
+  assert.equal(results.filter((result) => result.status === "fulfilled").length, 1);
+  assert.equal(results.filter((result) => result.status === "rejected" && result.reason.code === "SESSION_TOKEN_CONFLICT").length, 1);
+  assert.equal(h.sessions.size, 1);
+  assert.equal(persistCalls, 1);
+});
+
+test("continues processing queued mutations after a persistence failure", async () => {
+  let attempts = 0;
+  const sessions = new Map();
+  const sessionStore = {
+    sessions,
+    hasValidToken(token, at = 100) {
+      const createdAt = sessions.get(hashSessionToken(token));
+      return Number.isFinite(createdAt) && at >= createdAt && at - createdAt < 1000;
+    }
+  };
+  const service = createAuthService({
+    sessionStore,
+    createToken: (() => {
+      let count = 0;
+      return () => `queued-token-${++count}`;
+    })(),
+    now: () => 100,
+    persistSessions: async () => {
+      attempts += 1;
+      if (attempts === 1) throw new Error("disk unavailable");
+    }
+  });
+  const results = await Promise.allSettled([service.createSession(), service.createSession()]);
+  assert.equal(results[0].status, "rejected");
+  assert.equal(results[1].status, "fulfilled");
+  assert.equal(sessions.size, 1);
+  assert.equal(attempts, 2);
+});
+
 test("validates required dependencies", () => {
   assert.throws(() => createAuthService({}), /requires a session store/);
 });
