@@ -7,6 +7,7 @@ import { isSafeHref, validProfile, validSite } from "./src/domain/validation.js"
 import { createFileMessageRepository } from "./src/infrastructure/persistence/file-message-repository.js";
 import { createFileContentRepository } from "./src/infrastructure/persistence/file-content-repository.js";
 import { createFileContentBackupManager } from "./src/infrastructure/persistence/file-content-backup.js";
+import { createFileMessageBackupManager } from "./src/infrastructure/persistence/file-message-backup.js";
 import { hashSessionToken } from "./src/infrastructure/security/session-tokens.js";
 import { defaultProfile, defaultSite } from "./src/config/default-content.js";
 import { chmod as chmodAsync, readFile as readFileAsync, rename as renameAsync, unlink as unlinkAsync, writeFile as writeFileAsync } from "node:fs/promises";
@@ -90,6 +91,7 @@ const contentRepository = createFileContentRepository({
 });
 const initialContent = await contentRepository.load();
 const contentBackupManager = createFileContentBackupManager({ directory: join(dataDir, "backups"), contentRepository });
+const messageBackupManager = createFileMessageBackupManager({ directory: join(dataDir, "message-backups"), messageRepository });
 let profile = initialContent.profile;
 let site = initialContent.site;
 const contentTypes = { ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".svg": "image/svg+xml", ".ico": "image/x-icon", ".xml": "application/xml; charset=utf-8", ".txt": "text/plain; charset=utf-8", ".webmanifest": "application/manifest+json" };
@@ -436,6 +438,44 @@ async function handle(req, res) {
       if (error.code === "REVISION_CONFLICT") return sendJson(res, 409, { error: "محتوا در نشست دیگری تغییر کرده است؛ دوباره دریافت و پیش‌نمایش کنید.", currentRevision: error.currentRevision });
       log("error", "content.restore_failed", { requestId: req.requestId, error: error.message });
       return sendJson(res, 500, { error: "بازیابی نسخهٔ پشتیبان انجام نشد." });
+    }
+  }
+  if (url.pathname === "/api/admin/message-backups" && req.method === "GET") {
+    if (!isAdmin(req)) return sendJson(res, 401, { error: "نیاز به ورود ادمین است." });
+    try { return sendJson(res, 200, { items: await messageBackupManager.list() }); }
+    catch { return sendJson(res, 500, { error: "خواندن فهرست پشتیبان پیام‌ها ممکن نشد." }); }
+  }
+  if (url.pathname === "/api/admin/message-backups" && req.method === "POST") {
+    if (!originAllowed(req)) return sendJson(res, 403, { error: "مبدأ درخواست معتبر نیست." });
+    if (!isAdmin(req)) return sendJson(res, 401, { error: "نیاز به ورود ادمین است." });
+    try {
+      const backup = await messageBackupManager.create();
+      audit(req, "messages.backup.created", { backupId: backup.id, count: backup.count });
+      return sendJson(res, 201, { message: "پشتیبان پیام‌ها ساخته شد.", backup });
+    } catch (error) {
+      log("error", "messages.backup_failed", { requestId: req.requestId, error: error.message });
+      return sendJson(res, 500, { error: "ساخت پشتیبان پیام‌ها ممکن نشد." });
+    }
+  }
+  if (url.pathname.startsWith("/api/admin/message-backups/") && url.pathname.endsWith("/restore") && req.method === "POST") {
+    if (!jsonRequestAllowed(req)) return sendJson(res, 415, { error: "نوع محتوای درخواست باید JSON باشد." });
+    if (!originAllowed(req)) return sendJson(res, 403, { error: "مبدأ درخواست معتبر نیست." });
+    if (!isAdmin(req)) return sendJson(res, 401, { error: "نیاز به ورود ادمین است." });
+    try {
+      const body = await readBody(req);
+      if (typeof body.dryRun !== "boolean" || (body.expectedChecksum !== undefined && typeof body.expectedChecksum !== "string")) {
+        return sendJson(res, 400, { error: "پیش‌نمایش یا شناسهٔ یکپارچگی برای بازیابی معتبر نیست." });
+      }
+      const backupId = decodeURIComponent(url.pathname.slice("/api/admin/message-backups/".length, -"/restore".length));
+      const result = await messageBackupManager.restore(backupId, { dryRun: body.dryRun, expectedChecksum: body.expectedChecksum });
+      if (!body.dryRun) audit(req, "messages.backup.restored", { backupId, count: result.currentCount });
+      return sendJson(res, 200, result);
+    } catch (error) {
+      if (error.code === "BACKUP_NOT_FOUND") return sendJson(res, 404, { error: "پشتیبان پیام‌ها پیدا نشد." });
+      if (error.code === "BACKUP_INVALID") return sendJson(res, 422, { error: "پشتیبان پیام‌ها خراب یا ناسازگار است." });
+      if (error.code === "MESSAGE_CONFLICT") return sendJson(res, 409, { error: "پیام‌ها در این فاصله تغییر کرده‌اند؛ دوباره پیش‌نمایش بگیرید.", currentChecksum: error.currentChecksum });
+      log("error", "messages.restore_failed", { requestId: req.requestId, error: error.message });
+      return sendJson(res, 500, { error: "بازیابی پیام‌ها انجام نشد." });
     }
   }
   if (url.pathname === "/api/admin/messages" && req.method === "GET") {
