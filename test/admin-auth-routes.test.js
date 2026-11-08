@@ -3,12 +3,13 @@ import assert from "node:assert/strict";
 import { handleAdminAuthRoute } from "../src/http/routes/admin-auth-routes.js";
 import { hashSessionToken } from "../src/infrastructure/security/session-tokens.js";
 import { createAuthService } from "../src/application/auth-service.js";
+import { createRateLimitService } from "../src/application/rate-limit-service.js";
 
 function harness(overrides = {}) {
   const calls = [];
   const headers = {};
   const sessions = new Map();
-  const loginAttempts = new Map();
+  const loginRateLimiter = createRateLimitService({ windowMs: 60_000 });
   let persistCount = 0;
   const dependencies = {
     sendJson(_res, status, body) { calls.push({ status, body }); },
@@ -18,8 +19,7 @@ function harness(overrides = {}) {
     clientAddress: () => "127.0.0.1",
     secureStringEqual: (a, b) => a === b,
     cookies: () => ({}),
-    loginAttempts,
-    requestWindowMs: 60_000,
+    loginRateLimiter,
     maxLoginAttempts: 2,
     adminPassword: "correct-password",
     persistSessions: async () => { persistCount += 1; },
@@ -38,7 +38,7 @@ function harness(overrides = {}) {
     createToken: dependencies.createToken
   });
   const response = { setHeader(name, value) { headers[name] = value; } };
-  return { calls, headers, response, sessions, loginAttempts, dependencies, get persistCount() { return persistCount; } };
+  return { calls, headers, response, sessions, loginRateLimiter, dependencies, get persistCount() { return persistCount; } };
 }
 
 const login = new URL("http://localhost/api/admin/login");
