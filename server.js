@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 import { isSafeHref, validProfile, validSite } from "./src/domain/validation.js";
 import { createFileMessageRepository } from "./src/infrastructure/persistence/file-message-repository.js";
 import { createFileContentRepository } from "./src/infrastructure/persistence/file-content-repository.js";
+import { createFileContentBackupManager } from "./src/infrastructure/persistence/file-content-backup.js";
 import { hashSessionToken } from "./src/infrastructure/security/session-tokens.js";
 import { defaultProfile, defaultSite } from "./src/config/default-content.js";
 import { chmod as chmodAsync, readFile as readFileAsync, rename as renameAsync, unlink as unlinkAsync, writeFile as writeFileAsync } from "node:fs/promises";
@@ -88,6 +89,7 @@ const contentRepository = createFileContentRepository({
   defaultSite
 });
 const initialContent = await contentRepository.load();
+const contentBackupManager = createFileContentBackupManager({ directory: join(dataDir, "backups"), contentRepository });
 let profile = initialContent.profile;
 let site = initialContent.site;
 const contentTypes = { ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".svg": "image/svg+xml", ".ico": "image/x-icon", ".xml": "application/xml; charset=utf-8", ".txt": "text/plain; charset=utf-8", ".webmanifest": "application/manifest+json" };
@@ -396,6 +398,44 @@ async function handle(req, res) {
     } catch (error) {
       if (error.code === "REVISION_CONFLICT") return sendJson(res, 409, { error: "این محتوا در نشست دیگری تغییر کرده است. تغییرات خود را کپی کنید، صفحه را تازه‌سازی و سپس دوباره اعمال کنید.", currentRevision: error.currentRevision });
       return sendJson(res, error.message === "body_too_large" ? 413 : 400, { error: "اطلاعات سایت معتبر نیست." });
+    }
+  }
+  if (url.pathname === "/api/admin/backups" && req.method === "GET") {
+    if (!isAdmin(req)) return sendJson(res, 401, { error: "نیاز به ورود ادمین است." });
+    try { return sendJson(res, 200, { items: await contentBackupManager.list() }); }
+    catch { return sendJson(res, 500, { error: "خواندن فهرست نسخه‌های پشتیبان ممکن نشد." }); }
+  }
+  if (url.pathname === "/api/admin/backups" && req.method === "POST") {
+    if (!originAllowed(req)) return sendJson(res, 403, { error: "مبدأ درخواست معتبر نیست." });
+    if (!isAdmin(req)) return sendJson(res, 401, { error: "نیاز به ورود ادمین است." });
+    try {
+      const backup = await contentBackupManager.create();
+      audit(req, "content.backup.created", { backupId: backup.id, revision: backup.revision });
+      return sendJson(res, 201, { message: "نسخهٔ پشتیبان ایجاد شد.", backup });
+    } catch (error) {
+      log("error", "content.backup_failed", { requestId: req.requestId, error: error.message });
+      return sendJson(res, 500, { error: "ساخت نسخهٔ پشتیبان ممکن نشد." });
+    }
+  }
+  if (url.pathname.startsWith("/api/admin/backups/") && url.pathname.endsWith("/restore") && req.method === "POST") {
+    if (!jsonRequestAllowed(req)) return sendJson(res, 415, { error: "نوع محتوای درخواست باید JSON باشد." });
+    if (!originAllowed(req)) return sendJson(res, 403, { error: "مبدأ درخواست معتبر نیست." });
+    if (!isAdmin(req)) return sendJson(res, 401, { error: "نیاز به ورود ادمین است." });
+    try {
+      const body = await readBody(req);
+      if (typeof body.dryRun !== "boolean" || !Number.isSafeInteger(body.expectedRevision) || body.expectedRevision < 1) {
+        return sendJson(res, 400, { error: "پیش‌نمایش یا شمارهٔ نسخه برای بازیابی معتبر نیست." });
+      }
+      const backupId = decodeURIComponent(url.pathname.slice("/api/admin/backups/".length, -"/restore".length));
+      const result = await contentBackupManager.restore(backupId, { dryRun: body.dryRun, expectedRevision: body.expectedRevision });
+      if (!body.dryRun) audit(req, "content.backup.restored", { backupId, revision: result.currentRevision });
+      return sendJson(res, 200, result);
+    } catch (error) {
+      if (error.code === "BACKUP_NOT_FOUND") return sendJson(res, 404, { error: "نسخهٔ پشتیبان پیدا نشد." });
+      if (error.code === "BACKUP_INVALID") return sendJson(res, 422, { error: "نسخهٔ پشتیبان خراب یا ناسازگار است." });
+      if (error.code === "REVISION_CONFLICT") return sendJson(res, 409, { error: "محتوا در نشست دیگری تغییر کرده است؛ دوباره دریافت و پیش‌نمایش کنید.", currentRevision: error.currentRevision });
+      log("error", "content.restore_failed", { requestId: req.requestId, error: error.message });
+      return sendJson(res, 500, { error: "بازیابی نسخهٔ پشتیبان انجام نشد." });
     }
   }
   if (url.pathname === "/api/admin/messages" && req.method === "GET") {
