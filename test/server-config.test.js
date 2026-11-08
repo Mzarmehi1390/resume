@@ -11,6 +11,7 @@ test("uses safe development defaults", () => {
   assert.equal(config.isProduction, false);
   assert.equal(config.trustProxy, false);
   assert.equal(config.trustedProxyHops, 1);
+  assert.deepEqual(config.trustedProxyAddresses, []);
   assert.equal(config.adminPassword, "change-me-now");
   assert.equal(Object.isFrozen(config), true);
 });
@@ -24,6 +25,7 @@ test("resolves configured values and normalizes the site URL", () => {
     SITE_URL: "https://portfolio.example/",
     TRUST_PROXY: "true",
     TRUST_PROXY_HOPS: "2",
+    TRUST_PROXY_ADDRESSES: "127.0.0.1, ::1",
     ADMIN_PASSWORD: "configured-secret"
   }, "/srv/portfolio");
   assert.equal(config.dataDir, "/srv/portfolio/runtime-data");
@@ -33,6 +35,8 @@ test("resolves configured values and normalizes the site URL", () => {
   assert.equal(config.isProduction, true);
   assert.equal(config.trustProxy, true);
   assert.equal(config.trustedProxyHops, 2);
+  assert.deepEqual(config.trustedProxyAddresses, ["127.0.0.1", "::1"]);
+  assert.equal(Object.isFrozen(config.trustedProxyAddresses), true);
   assert.equal(config.adminPassword, "configured-secret");
 });
 
@@ -50,6 +54,12 @@ test("rejects unsupported or credential-bearing site URLs", () => {
 test("rejects invalid trusted proxy hop counts", () => {
   for (const TRUST_PROXY_HOPS of ["0", "-1", "1.5", "11", "many"]) {
     assert.throws(() => createServerConfig({ TRUST_PROXY_HOPS }), /TRUST_PROXY_HOPS must be an integer/);
+  }
+});
+
+test("rejects invalid or duplicate trusted proxy addresses", () => {
+  for (const TRUST_PROXY_ADDRESSES of ["not-an-ip", "127.0.0.1, 127.0.0.1", "10.0.0.1/24"]) {
+    assert.throws(() => createServerConfig({ TRUST_PROXY_ADDRESSES }), /TRUST_PROXY_ADDRESSES must be/);
   }
 });
 
