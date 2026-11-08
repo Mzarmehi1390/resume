@@ -234,13 +234,13 @@ function isAdmin(req) {
   return Boolean(createdAt && Date.now() - createdAt < 8 * 60 * 60 * 1000);
 }
 
-async function saveProfile(nextProfile) {
-  profile = await contentRepository.saveProfile(nextProfile);
+async function saveProfile(nextProfile, expectedRevision) {
+  profile = await contentRepository.saveProfile(nextProfile, expectedRevision);
   return profile;
 }
 
-async function saveSite(nextSite) {
-  const saved = await contentRepository.saveSite(nextSite);
+async function saveSite(nextSite, expectedRevision) {
+  const saved = await contentRepository.saveSite(nextSite, expectedRevision);
   profile = saved.profile;
   site = saved.site;
   return saved;
@@ -375,7 +375,7 @@ async function handle(req, res) {
   }
   if (url.pathname === "/api/admin/site" && req.method === "GET") {
     if (!isAdmin(req)) return sendJson(res, 401, { error: "نیاز به ورود ادمین است." });
-    return sendJson(res, 200, { ...site, profile });
+    return sendJson(res, 200, { ...site, profile, revision: contentRepository.get().revision });
   }
   if (url.pathname === "/api/admin/site" && req.method === "PUT") {
     if (!jsonRequestAllowed(req)) return sendJson(res, 415, { error: "نوع محتوای درخواست باید JSON باشد." });
@@ -384,10 +384,12 @@ async function handle(req, res) {
     try {
       const nextSite = await readBody(req);
       if (!validSite(nextSite) || (nextSite.profile && !validProfile(nextSite.profile))) return sendJson(res, 400, { error: "ساختار محتوای سایت معتبر نیست." });
-      await saveSite(nextSite);
+      if (!Number.isSafeInteger(nextSite.revision) || nextSite.revision < 1) return sendJson(res, 428, { error: "نسخهٔ محتوا ارسال نشده است. صفحه را تازه‌سازی کنید." });
+      await saveSite(nextSite, nextSite.revision);
       audit(req, "site.updated", { sections: Object.keys(nextSite) });
-      return sendJson(res, 200, { message: "محتوای کامل سایت ذخیره شد.", site: { ...site, profile } });
+      return sendJson(res, 200, { message: "محتوای کامل سایت ذخیره شد.", site: { ...site, profile }, revision: contentRepository.get().revision });
     } catch (error) {
+      if (error.code === "REVISION_CONFLICT") return sendJson(res, 409, { error: "این محتوا در نشست دیگری تغییر کرده است. تغییرات خود را کپی کنید، صفحه را تازه‌سازی و سپس دوباره اعمال کنید.", currentRevision: error.currentRevision });
       return sendJson(res, error.message === "body_too_large" ? 413 : 400, { error: "اطلاعات سایت معتبر نیست." });
     }
   }
