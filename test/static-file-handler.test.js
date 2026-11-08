@@ -68,7 +68,8 @@ test("returns the branded 404 page for missing and traversal paths", async () =>
   const deps = dependencies();
   for (const pathname of ["/missing.html", "/../outside.txt"]) {
     const res = response();
-    await handleStaticFile({ method: "GET" }, res, new URL("http://example.test" + pathname), deps);
+    const url = pathname.includes("..") ? { pathname } : new URL("http://example.test" + pathname);
+    await handleStaticFile({ method: "GET" }, res, url, deps);
     assert.equal(res.status, 404);
     assert.equal(res.body, "<h1>missing</h1>");
   }
