@@ -3,7 +3,7 @@ import crypto from "node:crypto";
 import { existsSync, mkdirSync, readFile, appendFile, stat } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { isSafeHref, validProfile, validSite } from "./src/domain/validation.js";
+import { validProfile, validSite } from "./src/domain/validation.js";
 import { createFileMessageRepository } from "./src/infrastructure/persistence/file-message-repository.js";
 import { createFileContentRepository } from "./src/infrastructure/persistence/file-content-repository.js";
 import { createFileContentBackupManager } from "./src/infrastructure/persistence/file-content-backup.js";
@@ -28,6 +28,7 @@ import { handlePublicMetadataRoute } from "./src/http/routes/public-metadata-rou
 import { handleSystemRoute } from "./src/http/routes/system-routes.js";
 import { handlePublicContentRoute } from "./src/http/routes/public-content-routes.js";
 import { createHttpHandler } from "./src/http/create-http-handler.js";
+import { createContentService } from "./src/application/content-service.js";
 import { appendFile as appendFileAsync, chmod as chmodAsync, readFile as readFileAsync, rename as renameAsync, unlink as unlinkAsync, writeFile as writeFileAsync } from "node:fs/promises";
 
 const root = fileURLToPath(new URL(".", import.meta.url));
@@ -64,8 +65,7 @@ const contentRepository = createFileContentRepository({
 const initialContent = await contentRepository.load();
 const contentBackupManager = createFileContentBackupManager({ directory: join(dataDir, "backups"), contentRepository });
 const messageBackupManager = createFileMessageBackupManager({ directory: join(dataDir, "message-backups"), messageRepository });
-let profile = initialContent.profile;
-let site = initialContent.site;
+const contentService = createContentService({ repository: contentRepository, initialContent });
 const contentTypes = { ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".svg": "image/svg+xml", ".ico": "image/x-icon", ".xml": "application/xml; charset=utf-8", ".txt": "text/plain; charset=utf-8", ".webmanifest": "application/manifest+json" };
 
 function log(level, event, details = {}) {
@@ -105,18 +105,6 @@ function atomicWrite(file, content) {
 
 function isAdmin(req) {
   return sessionStore.hasValidToken(cookies(req).admin_session);
-}
-
-async function saveProfile(nextProfile, expectedRevision) {
-  profile = await contentRepository.saveProfile(nextProfile, expectedRevision);
-  return profile;
-}
-
-async function saveSite(nextSite, expectedRevision) {
-  const saved = await contentRepository.saveSite(nextSite, expectedRevision);
-  profile = saved.profile;
-  site = saved.site;
-  return saved;
 }
 
 const sessionStore = createFileSessionStore({
@@ -170,7 +158,7 @@ const handle = createHttpHandler({
     (req, res, url) => handleSystemRoute(req, res, url, {
       sendJson, startedAt, uptime: () => process.uptime(), metrics, isAdmin,
       dataDir, mkdir: mkdirSync, stat,
-      getProfile: () => profile, getSite: () => site, log
+      getProfile: contentService.getProfile, getSite: contentService.getSite, log
     }),
     (req, res, url, headers) => handlePublicMetadataRoute(req, res, url, {
       siteUrl, headers, escapeXml, getSite: () => site
@@ -187,14 +175,14 @@ const handle = createHttpHandler({
     }),
     (req, res, url) => handleAdminContentRoutes(req, res, url, {
       sendJson, readBody, jsonRequestAllowed, originAllowed, isAdmin,
-      validProfile, validSite, contentRepository, saveProfile, saveSite,
+      validProfile, validSite, contentRepository, saveProfile: contentService.saveProfile, saveSite: contentService.saveSite,
       contentBackupManager, audit, log, getProfile: () => profile, getSite: () => site
     }),
     (req, res, url) => handleAdminMessageRoutes(req, res, url, {
       sendJson, readBody, jsonRequestAllowed, originAllowed, isAdmin,
       messageRepository, messageBackupManager, audit, log, readNdjson,
       readAuditEvents: () => readNdjson(auditFile, 200),
-      getProfile: () => profile, getSite: () => site
+      getProfile: contentService.getProfile, getSite: contentService.getSite
     }),
     (req, res, url) => handleContactRoute(req, res, url, {
       sendJson, readBody, jsonRequestAllowed, originAllowed, clientAddress,
