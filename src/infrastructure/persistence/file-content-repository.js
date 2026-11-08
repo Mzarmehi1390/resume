@@ -54,11 +54,15 @@ export function createFileContentRepository({ stateFile, profileFile, siteFile, 
       }
 
       const [legacyProfile, legacySite] = await Promise.all([readJson(profileFile), readJson(siteFile)]);
+      if ((legacyProfile !== null && !validProfile(legacyProfile))
+        || (legacySite !== null && !validSite(legacySite))) {
+        throw new Error("Legacy content is invalid; refusing to replace it with defaults");
+      }
       state = {
         schemaVersion: 1,
         revision: 1,
-        profile: validProfile(legacyProfile) ? legacyProfile : structuredClone(defaultProfile),
-        site: validSite(legacySite) ? legacySite : structuredClone(defaultSite)
+        profile: legacyProfile === null ? structuredClone(defaultProfile) : legacyProfile,
+        site: legacySite === null ? structuredClone(defaultSite) : legacySite
       };
       await persist(state);
       return structuredClone(state);
