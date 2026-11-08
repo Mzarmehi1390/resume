@@ -232,3 +232,35 @@ test("logout-all reports persistence failure without expiring the cookie", async
   assert.equal(h.sessions.size, 1);
   assert.equal(h.headers["Set-Cookie"], undefined);
 });
+
+
+test("lists active sessions and selectively revokes a session through authenticated routes", async () => {
+  const token = "11111111-2222-4333-8444-555555555555";
+  const h = harness({ cookies: () => ({ admin_session: token }) });
+  await h.dependencies.authService.createSession();
+  const listUrl = new URL("http://localhost/api/admin/sessions");
+  await handleAdminAuthRoute({ method: "GET" }, h.response, listUrl, h.dependencies);
+  assert.equal(h.calls[0].status, 200);
+  const listed = h.calls[0].body.items;
+  assert.equal(listed.length, 1);
+  assert.equal(listed[0].current, true);
+  assert.match(listed[0].id, /^[0-9a-f-]{36}$/i);
+  assert.equal(JSON.stringify(listed).includes(token), false);
+  const deleteUrl = new URL("http://localhost/api/admin/sessions/" + listed[0].id);
+  await handleAdminAuthRoute({ method: "DELETE" }, h.response, deleteUrl, h.dependencies);
+  assert.equal(h.calls[1].status, 200);
+  assert.equal(h.sessions.size, 0);
+  assert.match(h.headers["Set-Cookie"], /Max-Age=0$/);
+  assert.deepEqual(h.auditEvents, ["auth.session_revoked"]);
+});
+
+test("selective session revocation rejects untrusted origins", async () => {
+  const token = "11111111-2222-4333-8444-555555555555";
+  const h = harness({ cookies: () => ({ admin_session: token }), originAllowed: () => false });
+  await h.dependencies.authService.createSession();
+  const [session] = h.dependencies.authService.listSessions(token);
+  const url = new URL("http://localhost/api/admin/sessions/" + session.id);
+  await handleAdminAuthRoute({ method: "DELETE" }, h.response, url, h.dependencies);
+  assert.equal(h.calls[0].status, 403);
+  assert.equal(h.sessions.size, 1);
+});
