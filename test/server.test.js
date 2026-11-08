@@ -245,6 +245,23 @@ test("protects and authenticates the admin CMS", async () => {
   assert.equal((await site.json()).posts.length, 2);
   const stats = await fetch(`http://127.0.0.1:${port}/api/admin/stats`, { headers: { cookie } });
   assert.equal(stats.status, 200);
+  const messagePage = await fetch("http://127.0.0.1:" + port + "/api/admin/messages?limit=2&offset=0&status=all", { headers: { cookie } });
+  assert.equal(messagePage.status, 200);
+  const messagePageBody = await messagePage.json();
+  assert.equal(messagePageBody.items.length, 2);
+  assert.ok(messagePageBody.total >= 2);
+  assert.ok(messagePageBody.items.every((item) => typeof item.id === "string" && item.id.length > 0));
+  const archivedMessage = await fetch("http://127.0.0.1:" + port + "/api/admin/messages/" + encodeURIComponent(messagePageBody.items[0].id), {
+    method: "PATCH",
+    headers: { cookie, "content-type": "application/json" },
+    body: JSON.stringify({ status: "archived" })
+  });
+  assert.equal(archivedMessage.status, 200);
+  const archivedPage = await fetch("http://127.0.0.1:" + port + "/api/admin/messages?status=archived", { headers: { cookie } });
+  assert.equal(archivedPage.status, 200);
+  assert.ok((await archivedPage.json()).items.some((item) => item.id === messagePageBody.items[0].id));
+  const invalidPage = await fetch("http://127.0.0.1:" + port + "/api/admin/messages?limit=500&status=unknown", { headers: { cookie } });
+  assert.equal(invalidPage.status, 400);
   const metrics = await fetch(`http://127.0.0.1:${port}/metrics`);
   assert.equal(metrics.status, 401);
   const privateMetrics = await fetch(`http://127.0.0.1:${port}/metrics`, { headers: { cookie } });
