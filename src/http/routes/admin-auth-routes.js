@@ -68,6 +68,45 @@ export async function handleAdminAuthRoute(req, res, url, {
     }
   }
 
+  if (url.pathname === "/api/admin/sessions" && req.method === "GET") {
+    const token = cookies(req)[sessionCookieName];
+    if (!token || !authService.isAuthenticated(token)) {
+      sendJson(res, 401, { error: "برای مشاهده نشست‌ها باید وارد پنل شده باشید." });
+      return true;
+    }
+    sendJson(res, 200, { items: authService.listSessions(token) });
+    return true;
+  }
+
+  const sessionMatch = url.pathname.match(/^\\/api\\/admin\\/sessions\\/([0-9a-f-]{36})$/i);
+  if (sessionMatch && req.method === "DELETE") {
+    if (!originAllowed(req)) {
+      sendJson(res, 403, { error: "مبدأ درخواست معتبر نیست." });
+      return true;
+    }
+    const token = cookies(req)[sessionCookieName];
+    if (!token || !authService.isAuthenticated(token)) {
+      sendJson(res, 401, { error: "برای مدیریت نشست‌ها باید وارد پنل شده باشید." });
+      return true;
+    }
+    try {
+      const revoked = await authService.revokeSessionById(sessionMatch[1]);
+      if (!revoked) {
+        sendJson(res, 404, { error: "نشست پیدا نشد یا قبلاً باطل شده است." });
+        return true;
+      }
+      audit(req, "auth.session_revoked");
+      if (!authService.isAuthenticated(token)) {
+        res.setHeader("Set-Cookie", `${sessionCookieName}=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0${isProduction ? "; Secure" : ""}`);
+      }
+      sendJson(res, 200, { message: "نشست انتخاب‌شده باطل شد." });
+    } catch (error) {
+      log("error", "session.revoke_persist_failed", { requestId: req.requestId, error: error.message });
+      sendJson(res, 503, { error: "ابطال نشست موقتاً ممکن نیست. دوباره تلاش کنید." });
+    }
+    return true;
+  }
+
   if (url.pathname === "/api/admin/logout-all" && req.method === "POST") {
     if (!originAllowed(req)) {
       sendJson(res, 403, { error: "مبدأ درخواست معتبر نیست." });
