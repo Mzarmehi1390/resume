@@ -45,6 +45,8 @@ test("serializes concurrent appends and validates message updates", async () => 
     assert.deepEqual(new Set(messages.map((message) => message.id)), new Set(Array.from({ length: 40 }, (_, index) => String(index))));
     assert.equal(await repository.updateStatusAtRecentIndex(40, "read"), null);
     await assert.rejects(repository.updateStatusAtRecentIndex(0, "deleted"), /Invalid message update/);
+    await assert.rejects(repository.updateStatusAtRecentIndex(0, "read", 0), /Invalid message update/);
+    await assert.rejects(repository.updateStatusAtRecentIndex(0, "read", 1_001), /Invalid message update/);
     assert.throws(() => repository.listRecent(0), /limit/);
   } finally {
     await rm(directory, { recursive: true, force: true });
@@ -133,6 +135,9 @@ test("snapshots appended messages and rejects duplicate stable IDs", async () =>
       (error) => error.code === "MESSAGE_ID_CONFLICT"
     );
     assert.throws(() => repository.append({ name: "Missing ID" }), /stable ID/);
+    assert.throws(() => repository.append({ id: "bad-status", status: "deleted" }), /persistence schema/);
+    assert.throws(() => repository.append({ id: "bad-email", email: 42 }), /persistence schema/);
+    assert.throws(() => repository.append({ id: "bad-timestamp", createdAt: "not-a-date" }), /persistence schema/);
     assert.equal((await repository.readAll()).length, 1);
   } finally {
     await rm(directory, { recursive: true, force: true });
