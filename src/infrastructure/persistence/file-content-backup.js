@@ -45,6 +45,11 @@ export function createFileContentBackupManager({ directory, contentRepository })
         missing.code = "BACKUP_NOT_FOUND";
         throw missing;
       }
+      if (error instanceof SyntaxError) {
+        const invalid = new Error("Backup is not valid JSON");
+        invalid.code = "BACKUP_INVALID";
+        throw invalid;
+      }
       throw error;
     }
     if (!validateEnvelope(backup)) {
