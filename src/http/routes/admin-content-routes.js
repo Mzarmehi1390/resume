@@ -9,12 +9,12 @@ export async function handleAdminContentRoutes(req, res, url, dependencies) {
   const {
     sendJson, readBody, jsonRequestAllowed, originAllowed, isAdmin,
     validProfile, validSite, contentRepository, saveProfile, saveSite,
-    contentBackupManager, audit, log
+    contentBackupManager, audit, log, getProfile, getSite
   } = dependencies;
   if (url.pathname === "/api/admin/profile" && req.method === "GET") {
     if (!isAdmin(req)) return respond(sendJson, res, 401, { error: "نیاز به ورود ادمین است." });
     res.setHeader("ETag", `"${contentRepository.get().revision}"`);
-    return respond(sendJson, res, 200, profile);
+    return respond(sendJson, res, 200, getProfile());
   }
   if (url.pathname === "/api/admin/profile" && req.method === "PUT") {
     if (!jsonRequestAllowed(req)) return respond(sendJson, res, 415, { error: "نوع محتوای درخواست باید JSON باشد." });
@@ -28,7 +28,7 @@ export async function handleAdminContentRoutes(req, res, url, dependencies) {
       await saveProfile(nextProfile, expectedRevision);
       audit(req, "profile.updated");
       res.setHeader("ETag", `"${contentRepository.get().revision}"`);
-      return respond(sendJson, res, 200, { message: "پروفایل ذخیره شد.", profile, revision: contentRepository.get().revision });
+      return respond(sendJson, res, 200, { message: "پروفایل ذخیره شد.", profile: getProfile(), revision: contentRepository.get().revision });
     } catch (error) {
       if (error.code === "REVISION_CONFLICT") return respond(sendJson, res, 409, { error: "پروفایل در نشست دیگری تغییر کرده است. دوباره دریافت و سپس ویرایش کنید.", currentRevision: error.currentRevision });
       return respond(sendJson, res, error.message === "body_too_large" ? 413 : 400, { error: "اطلاعات پروفایل معتبر نیست." });
@@ -36,7 +36,7 @@ export async function handleAdminContentRoutes(req, res, url, dependencies) {
   }
   if (url.pathname === "/api/admin/site" && req.method === "GET") {
     if (!isAdmin(req)) return respond(sendJson, res, 401, { error: "نیاز به ورود ادمین است." });
-    return respond(sendJson, res, 200, { ...site, profile, revision: contentRepository.get().revision });
+    return respond(sendJson, res, 200, { ...getSite(), profile: getProfile(), revision: contentRepository.get().revision });
   }
   if (url.pathname === "/api/admin/site" && req.method === "PUT") {
     if (!jsonRequestAllowed(req)) return respond(sendJson, res, 415, { error: "نوع محتوای درخواست باید JSON باشد." });
@@ -48,7 +48,7 @@ export async function handleAdminContentRoutes(req, res, url, dependencies) {
       if (!Number.isSafeInteger(nextSite.revision) || nextSite.revision < 1) return respond(sendJson, res, 428, { error: "نسخهٔ محتوا ارسال نشده است. صفحه را تازه‌سازی کنید." });
       await saveSite(nextSite, nextSite.revision);
       audit(req, "site.updated", { sections: Object.keys(nextSite) });
-      return respond(sendJson, res, 200, { message: "محتوای کامل سایت ذخیره شد.", site: { ...site, profile }, revision: contentRepository.get().revision });
+      return respond(sendJson, res, 200, { message: "محتوای کامل سایت ذخیره شد.", site: { ...getSite(), profile: getProfile() }, revision: contentRepository.get().revision });
     } catch (error) {
       if (error.code === "REVISION_CONFLICT") return respond(sendJson, res, 409, { error: "این محتوا در نشست دیگری تغییر کرده است. تغییرات خود را کپی کنید، صفحه را تازه‌سازی و سپس دوباره اعمال کنید.", currentRevision: error.currentRevision });
       return respond(sendJson, res, error.message === "body_too_large" ? 413 : 400, { error: "اطلاعات سایت معتبر نیست." });
