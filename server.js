@@ -33,7 +33,7 @@ import { createContentService } from "./src/application/content-service.js";
 import { createMessageService } from "./src/application/message-service.js";
 import { createAuthService } from "./src/application/auth-service.js";
 import { createRateLimitService } from "./src/application/rate-limit-service.js";
-import { appendFile as appendFileAsync, chmod as chmodAsync, readFile as readFileAsync, rename as renameAsync, unlink as unlinkAsync, writeFile as writeFileAsync } from "node:fs/promises";
+import { appendFile as appendFileAsync, chmod as chmodAsync, readFile as readFileAsync, rename as renameAsync, stat as statFileAsync, unlink as unlinkAsync, writeFile as writeFileAsync } from "node:fs/promises";
 
 const root = fileURLToPath(new URL(".", import.meta.url));
 const config = createServerConfig(process.env, root);
@@ -87,6 +87,11 @@ const auditLog = createFileAuditLog({
   filePath: auditFile,
   mkdir: () => mkdirSync(dataDir, { recursive: true }),
   appendFile: appendFileAsync,
+  statFile: statFileAsync,
+  renameFile: renameAsync,
+  removeFile: unlinkAsync,
+  maxBytes: 5 * 1024 * 1024,
+  maxBackups: 5,
   onError: (error, entry) => log("error", "audit.append_failed", { action: entry.action, error: error.message })
 });
 const audit = auditLog.record;
