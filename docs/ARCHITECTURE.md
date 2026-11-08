@@ -21,6 +21,7 @@ The container expects `/app/data` to be mounted as a persistent writable volume.
 - `src/http/routes/contact-routes.js`: public contact submission endpoint with injected validation, rate-limit state, persistence, and logging dependencies.
 - `src/http/http-utils.js`: reusable HTTP boundary helpers for JSON responses, bounded body parsing, request IDs, origin/content-type checks, cookies, client address resolution, XML escaping, and constant-time string comparison.
 - `src/domain/validation.js`: content invariants and safe-link validation.
+- `src/infrastructure/logging/file-audit-log.js`: serialized append-only NDJSON audit events with injected filesystem operations and isolated write-failure reporting.
 - `src/infrastructure/security/session-tokens.js`: SHA-256 session-token key derivation.
 - `src/infrastructure/security/file-session-store.js`: file-backed session loading, legacy plaintext-token migration, hashed-token persistence with restrictive permissions, expiry pruning, and token-lifetime validation. The HTTP server supplies filesystem operations and schedules periodic cleanup.
 - `src/infrastructure/persistence/file-content-repository.js`: validated profile/site state with one atomic, schema-versioned canonical snapshot and monotonically increasing revisions; admin writes require the revision they read, and legacy JSON files are imported on first startup.
