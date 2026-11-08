@@ -31,8 +31,11 @@ if (existsSync(sessionsFile)) {
   try {
     const savedSessions = JSON.parse(await readFileAsync(sessionsFile, "utf8"));
     if (Array.isArray(savedSessions)) {
-      for (const [token, createdAt] of savedSessions) {
-        if (/^[0-9a-f-]{36}$/i.test(token) && Number.isFinite(createdAt)) sessions.set(token, createdAt);
+      for (const [storedKey, createdAt] of savedSessions) {
+        const key = /^[0-9a-f]{64}$/i.test(storedKey)
+          ? storedKey
+          : /^[0-9a-f-]{36}$/i.test(storedKey) ? hashSessionToken(storedKey) : null;
+        if (key && Number.isFinite(createdAt)) sessions.set(key, createdAt);
       }
     }
   } catch {
@@ -154,7 +157,7 @@ function escapeXml(value) {
   })[character]);
 }
 
-function secureStringEqual(left, right) {
+function hashSessionToken(token) {\n  return crypto.createHash("sha256").update(String(token)).digest("hex");\n}\n\nfunction secureStringEqual(left, right) {
   const leftBuffer = Buffer.from(String(left));
   const rightBuffer = Buffer.from(String(right));
   if (leftBuffer.length !== rightBuffer.length) return false;
@@ -221,7 +224,7 @@ function cookies(req) {
 
 function isAdmin(req) {
   const token = cookies(req).admin_session;
-  const createdAt = token && sessions.get(token);
+  const createdAt = token && sessions.get(hashSessionToken(token));
   return Boolean(createdAt && Date.now() - createdAt < 8 * 60 * 60 * 1000);
 }
 
@@ -318,7 +321,7 @@ async function handle(req, res) {
       }
       loginAttempts.delete(client);
       const token = crypto.randomUUID();
-      sessions.set(token, Date.now());
+      sessions.set(hashSessionToken(token), Date.now());
       try {
         await persistSessions();
       } catch (error) {
@@ -333,7 +336,7 @@ async function handle(req, res) {
   if (url.pathname === "/api/admin/logout" && req.method === "POST") {
     if (!originAllowed(req)) return sendJson(res, 403, { error: "مبدأ درخواست معتبر نیست." });
     const token = cookies(req).admin_session;
-    if (token) sessions.delete(token);
+    if (token) sessions.delete(hashSessionToken(token));
     if (token) {
       try {
         await persistSessions();
