@@ -24,6 +24,7 @@ import { configureHttpServer, createGracefulShutdown } from "./src/http/server-l
 import { handleStaticFile } from "./src/http/static-file-handler.js";
 import { createSecurityHeaders } from "./src/http/security-headers.js";
 import { beginRequestContext } from "./src/http/request-context.js";
+import { handlePublicMetadataRoute } from "./src/http/routes/public-metadata-routes.js";
 import { appendFile as appendFileAsync, chmod as chmodAsync, readFile as readFileAsync, rename as renameAsync, unlink as unlinkAsync, writeFile as writeFileAsync } from "node:fs/promises";
 
 const root = fileURLToPath(new URL(".", import.meta.url));
@@ -178,17 +179,9 @@ async function handle(req, res) {
     if (!isAdmin(req)) return sendJson(res, 401, { error: "نیاز به ورود ادمین است." });
     return sendJson(res, 200, { uptimeSeconds: Math.round(process.uptime()), requests: metrics.requests, errors: metrics.errors });
   }
-  if (url.pathname === "/sitemap.xml" && req.method === "GET") {
-    const sitemapPaths = ["/", "/work.html", "/about.html", "/journal.html", "/contact.html", "/privacy.html", "/terms.html", ...site.posts.map((post) => `/post.html?slug=${encodeURIComponent(post.slug)}`)];
-    const sitemap = `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${sitemapPaths.map((path) => `<url><loc>${escapeXml(`${siteUrl}${path}`)}</loc></url>`).join("")}</urlset>`;
-    res.writeHead(200, { ...headers, "Content-Type": "application/xml; charset=utf-8", "Cache-Control": "public, max-age=3600" });
-    return res.end(sitemap);
-  }
-  if (url.pathname === "/robots.txt" && req.method === "GET") {
-    const robots = `User-agent: *\nAllow: /\nDisallow: /admin.html\nDisallow: /api/\nDisallow: /metrics\n\nSitemap: ${siteUrl}/sitemap.xml\n`;
-    res.writeHead(200, { ...headers, "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "public, max-age=3600" });
-    return res.end(robots);
-  }
+  if (handlePublicMetadataRoute(req, res, url, {
+    siteUrl, headers, escapeXml, getSite: () => site
+  })) return;
   if (url.pathname === "/api/profile" && req.method === "GET") return sendJson(res, 200, profile);
   if (url.pathname === "/api/site" && req.method === "GET") return sendJson(res, 200, { ...site, profile });
   if (await handleAdminAuthRoute(req, res, url, {
