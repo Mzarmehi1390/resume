@@ -138,3 +138,36 @@ test("snapshots appended messages and rejects duplicate stable IDs", async () =>
     await rm(directory, { recursive: true, force: true });
   }
 });
+
+test("recovers an incomplete final NDJSON record without hiding earlier corruption", async () => {
+  const directory = await mkdtemp(join(tmpdir(), "portfolio-message-tail-recovery-"));
+  try {
+    const filePath = join(directory, "messages.ndjson");
+    const valid = JSON.stringify({ id: "kept", name: "Complete record" });
+    await writeFile(filePath, `${valid}\\n{"id":"interrupted"`, "utf8");
+    const repository = createFileMessageRepository({ filePath });
+
+    assert.deepEqual(await repository.readAll(), [{ id: "kept", name: "Complete record" }]);
+    assert.equal(await (await import("node:fs/promises")).readFile(filePath, "utf8"), valid + "\\n");
+
+    await writeFile(filePath, `{"id":"broken"}\\n{"id":\\n`, "utf8");
+    await assert.rejects(repository.readAll(), SyntaxError);
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
+test("keeps a complete final record that has not yet received its newline", async () => {
+  const directory = await mkdtemp(join(tmpdir(), "portfolio-message-final-record-"));
+  try {
+    const filePath = join(directory, "messages.ndjson");
+    const record = JSON.stringify({ id: "complete-tail", name: "Complete tail" });
+    await writeFile(filePath, record, "utf8");
+    const repository = createFileMessageRepository({ filePath });
+
+    assert.deepEqual(await repository.readAll(), [{ id: "complete-tail", name: "Complete tail" }]);
+    assert.equal(await (await import("node:fs/promises")).readFile(filePath, "utf8"), record + "\\n");
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});
