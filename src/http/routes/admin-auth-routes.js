@@ -7,6 +7,7 @@ export async function handleAdminAuthRoute(req, res, url, {
   secureStringEqual,
   cookies,
   authService,
+  audit = () => {},
   loginRateLimiter,
   maxLoginAttempts,
   adminPassword,
@@ -51,6 +52,7 @@ export async function handleAdminAuthRoute(req, res, url, {
         return true;
       }
 
+      audit(req, "auth.login.succeeded");
       res.setHeader("Set-Cookie", `admin_session=${encodeURIComponent(token)}; HttpOnly; SameSite=Strict; Path=/; Max-Age=28800${isProduction ? "; Secure" : ""}`);
       sendJson(res, 200, { message: "ورود موفق بود." });
       return true;
@@ -77,6 +79,7 @@ export async function handleAdminAuthRoute(req, res, url, {
       }
     }
 
+    audit(req, "auth.logout.succeeded");
     res.setHeader("Set-Cookie", `admin_session=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0${isProduction ? "; Secure" : ""}`);
     sendJson(res, 200, { message: "خروج انجام شد." });
     return true;
