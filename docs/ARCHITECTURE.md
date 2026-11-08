@@ -28,7 +28,7 @@ The container expects `/app/data` to be mounted as a persistent writable volume.
 - `src/http/routes/public-metadata-routes.js`: dynamic sitemap and crawler access policy generated from published content.
 - `src/http/routes/system-routes.js`: health, storage/configuration readiness, and authenticated operational metrics endpoints.
 - `src/http/routes/public-content-routes.js`: read-only public profile and site-content API endpoints.
-- `src/http/routes/admin-auth-routes.js`: admin login/logout endpoints with injected request validation, rate-limit service, cookie, and auth-service dependencies.
+- `src/http/routes/admin-auth-routes.js`: admin login/logout endpoints with injected request validation, rate-limit service, cookie, and auth-service dependencies; production uses a `__Host-` prefixed secure session cookie with `HttpOnly`, `SameSite=Strict`, and root path attributes.
 - `src/http/routes/admin-content-routes.js`: authenticated profile/site editing and content-backup endpoints with injected dependencies.
 - `src/http/routes/admin-message-routes.js`: authenticated admin message listing/status, message backups, export, and statistics endpoints; dependencies are injected by the server.
 - `src/http/routes/contact-routes.js`: public contact submission endpoint with injected validation, a dedicated rate-limit service, persistence, and logging dependencies.
