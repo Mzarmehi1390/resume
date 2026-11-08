@@ -44,7 +44,7 @@ test("serializes concurrent appends and validates message updates", async () => 
     assert.deepEqual(new Set(messages.map((message) => message.id)), new Set(Array.from({ length: 40 }, (_, index) => String(index))));
     assert.equal(await repository.updateStatusAtRecentIndex(40, "read"), null);
     await assert.rejects(repository.updateStatusAtRecentIndex(0, "deleted"), /Invalid message update/);
-    await assert.rejects(repository.listRecent(0), /limit/);
+    assert.throws(() => repository.listRecent(0), /limit/);
   } finally {
     await rm(directory, { recursive: true, force: true });
   }
