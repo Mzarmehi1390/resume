@@ -1,0 +1,95 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { handleAdminAuthRoute } from "../src/http/routes/admin-auth-routes.js";
+import { hashSessionToken } from "../src/infrastructure/security/session-tokens.js";
+
+function harness(overrides = {}) {
+  const calls = [];
+  const headers = {};
+  const sessions = new Map();
+  const loginAttempts = new Map();
+  let persistCount = 0;
+  const dependencies = {
+    sendJson(_res, status, body) { calls.push({ status, body }); },
+    readBody: async () => ({ password: "correct-password" }),
+    jsonRequestAllowed: () => true,
+    originAllowed: () => true,
+    clientAddress: () => "127.0.0.1",
+    secureStringEqual: (a, b) => a === b,
+    cookies: () => ({}),
+    sessions,
+    loginAttempts,
+    requestWindowMs: 60_000,
+    maxLoginAttempts: 2,
+    adminPassword: "correct-password",
+    persistSessions: async () => { persistCount += 1; },
+    createToken: () => "11111111-2222-4333-8444-555555555555",
+    isProduction: false,
+    log() {},
+    ...overrides
+  };
+  const response = { setHeader(name, value) { headers[name] = value; } };
+  return { calls, headers, sessions, loginAttempts, dependencies, get persistCount() { return persistCount; } };
+}
+
+const login = new URL("http://localhost/api/admin/login");
+const logout = new URL("http://localhost/api/admin/logout");
+
+test("ignores routes outside admin authentication", async () => {
+  const h = harness();
+  assert.equal(await handleAdminAuthRoute({ method: "GET" }, {}, new URL("http://localhost/api/profile"), h.dependencies), false);
+  assert.deepEqual(h.calls, []);
+});
+
+test("rejects login content type and origin before reading credentials", async () => {
+  let read = false;
+  const h = harness({ jsonRequestAllowed: () => false, readBody: async () => { read = true; return {}; } });
+  assert.equal(await handleAdminAuthRoute({ method: "POST" }, h.response, login, h.dependencies), true);
+  assert.equal(h.calls[0].status, 415);
+  assert.equal(read, false);
+});
+
+test("records failed login attempts and enforces the attempt limit", async () => {
+  const h = harness({ readBody: async () => ({ password: "wrong" }) });
+  await handleAdminAuthRoute({ method: "POST" }, h.response, login, h.dependencies);
+  await handleAdminAuthRoute({ method: "POST" }, h.response, login, h.dependencies);
+  await handleAdminAuthRoute({ method: "POST" }, h.response, login, h.dependencies);
+  assert.deepEqual(h.calls.map((call) => call.status), [401, 401, 429]);
+});
+
+test("stores only a hash of a successful session token and sets secure cookie attributes", async () => {
+  const h = harness({ isProduction: true });
+  await handleAdminAuthRoute({ method: "POST", requestId: "request-1" }, h.response, login, h.dependencies);
+  const token = "11111111-2222-4333-8444-555555555555";
+  assert.equal(h.calls[0].status, 200);
+  assert.equal(h.sessions.has(hashSessionToken(token)), true);
+  assert.equal(h.sessions.has(token), false);
+  assert.match(h.headers["Set-Cookie"], /HttpOnly; SameSite=Strict; Path=\/; Max-Age=28800; Secure$/);
+  assert.equal(h.persistCount, 1);
+});
+
+test("rolls back a session when persistence fails", async () => {
+  const h = harness({ persistSessions: async () => { throw new Error("disk unavailable"); } });
+  await handleAdminAuthRoute({ method: "POST", requestId: "request-1" }, h.response, login, h.dependencies);
+  assert.equal(h.calls[0].status, 503);
+  assert.equal(h.sessions.size, 0);
+});
+
+test("logout revokes hashed session and expires the cookie", async () => {
+  const token = "11111111-2222-4333-8444-555555555555";
+  const h = harness({ cookies: () => ({ admin_session: token }) });
+  h.sessions.set(hashSessionToken(token), Date.now());
+  await handleAdminAuthRoute({ method: "POST" }, h.response, logout, h.dependencies);
+  assert.equal(h.calls[0].status, 200);
+  assert.equal(h.sessions.size, 0);
+  assert.match(h.headers["Set-Cookie"], /Max-Age=0$/);
+});
+
+test("logout rejects an untrusted origin without revoking the session", async () => {
+  const token = "11111111-2222-4333-8444-555555555555";
+  const h = harness({ cookies: () => ({ admin_session: token }), originAllowed: () => false });
+  h.sessions.set(hashSessionToken(token), Date.now());
+  await handleAdminAuthRoute({ method: "POST" }, h.response, logout, h.dependencies);
+  assert.equal(h.calls[0].status, 403);
+  assert.equal(h.sessions.size, 1);
+});
