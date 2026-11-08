@@ -48,6 +48,7 @@ test("returns profile with its revision ETag", async () => {
   assert.equal(await handleAdminContentRoutes({ method: "GET" }, h.response, new URL("http://localhost/api/admin/profile"), h.dependencies), true);
   assert.equal(h.response.headers.ETag, '"7"');
   assert.equal(h.calls[0].status, 200);
+  assert.deepEqual(h.calls[0].body, { name: "Sample" });
 });
 
 test("rejects profile writes from untrusted origins before reading body", async () => {
