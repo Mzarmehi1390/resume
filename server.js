@@ -264,9 +264,15 @@ server.listen(port, host, () => console.log(`Portfolio running on ${host}:${port
 function shutdown(signal) {
   console.log(`${signal} received, shutting down`);
   clearInterval(cleanupTimer);
-  server.close((error) => {
+  server.close(async (error) => {
     if (error) {
       console.error("Graceful shutdown failed", error);
+      process.exitCode = 1;
+    }
+    try {
+      await auditLog.flush();
+    } catch (auditError) {
+      console.error("Could not flush audit events during shutdown", auditError);
       process.exitCode = 1;
     }
     process.exit();
