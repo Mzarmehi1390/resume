@@ -20,6 +20,7 @@ The container expects `/app/data` to be mounted as a persistent writable volume.
 - `src/http/security-headers.js`: immutable shared response security policy, including production-only HSTS.
 - `src/http/request-context.js`: request ID assignment, baseline header application, request metrics, and completion logging.
 - `src/application/content-service.js`: owns the in-memory profile/site snapshot, coordinates repository writes with optimistic revisions, and refreshes after backup restoration.
+- `src/application/rate-limit-service.js`: reusable in-memory sliding-window limiter with explicit record, clear, prune, and query operations; login and contact traffic use separate instances.
 - `src/application/auth-service.js`: application boundary for session creation, revocation, and authentication checks; owns hashed token handling and persistence rollback on failed session creation.
 - `src/application/message-service.js`: application boundary for message listing, status updates, contact submissions, and message-backup workflows; HTTP routes depend on this service rather than persistence adapters.
 - `src/http/create-http-handler.js`: composition root for request context, ordered route dispatch, and static-file fallback; route and infrastructure dependencies are injected.
@@ -27,10 +28,10 @@ The container expects `/app/data` to be mounted as a persistent writable volume.
 - `src/http/routes/public-metadata-routes.js`: dynamic sitemap and crawler access policy generated from published content.
 - `src/http/routes/system-routes.js`: health, storage/configuration readiness, and authenticated operational metrics endpoints.
 - `src/http/routes/public-content-routes.js`: read-only public profile and site-content API endpoints.
-- `src/http/routes/admin-auth-routes.js`: admin login/logout endpoints with injected request validation, rate-limit, cookie, and auth-service dependencies.
+- `src/http/routes/admin-auth-routes.js`: admin login/logout endpoints with injected request validation, rate-limit service, cookie, and auth-service dependencies.
 - `src/http/routes/admin-content-routes.js`: authenticated profile/site editing and content-backup endpoints with injected dependencies.
 - `src/http/routes/admin-message-routes.js`: authenticated admin message listing/status, message backups, export, and statistics endpoints; dependencies are injected by the server.
-- `src/http/routes/contact-routes.js`: public contact submission endpoint with injected validation, rate-limit state, persistence, and logging dependencies.
+- `src/http/routes/contact-routes.js`: public contact submission endpoint with injected validation, a dedicated rate-limit service, persistence, and logging dependencies.
 - `src/http/http-utils.js`: reusable HTTP boundary helpers for JSON responses, bounded body parsing, request IDs, origin/content-type checks, cookies, client address resolution, XML escaping, and constant-time string comparison.
 - `src/config/server-config.js`: immutable startup configuration, environment parsing, and validation for the listening port and public site URL.
 - `src/domain/validation.js`: content invariants and safe-link validation.
