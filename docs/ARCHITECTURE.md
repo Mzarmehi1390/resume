@@ -16,7 +16,7 @@ The container expects `/app/data` to be mounted as a persistent writable volume.
 
 - `server.js`: HTTP lifecycle, routing, security headers, request parsing, session handling, persistence orchestration, and static serving.
 - `src/domain/validation.js`: content invariants and safe-link validation.
-- `src/infrastructure/persistence/file-message-repository.js`: serialized NDJSON message storage, stable message IDs, recent-message views, and atomic status updates.
+- `src/infrastructure/persistence/file-message-repository.js`: serialized NDJSON message storage, legacy-ID migration, stable message IDs, filtered pagination, and atomic status updates.
 - `public/app.js`: homepage rendering and contact/theme interactions.
 - `public/page.js`: secondary page rendering and page-level interactions.
 - `public/admin.js`: CMS interactions.
