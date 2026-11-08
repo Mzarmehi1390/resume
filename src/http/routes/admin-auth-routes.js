@@ -1,3 +1,5 @@
+import { SESSION_COOKIE_MAX_AGE_SECONDS } from "../../infrastructure/security/session-policy.js";
+
 export async function handleAdminAuthRoute(req, res, url, {
   sendJson,
   readBody,
@@ -54,7 +56,7 @@ export async function handleAdminAuthRoute(req, res, url, {
       }
 
       audit(req, "auth.login.succeeded");
-      res.setHeader("Set-Cookie", `${sessionCookieName}=${encodeURIComponent(token)}; HttpOnly; SameSite=Strict; Path=/; Max-Age=28800${isProduction ? "; Secure" : ""}`);
+      res.setHeader("Set-Cookie", `${sessionCookieName}=${encodeURIComponent(token)}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${SESSION_COOKIE_MAX_AGE_SECONDS}${isProduction ? "; Secure" : ""}`);
       sendJson(res, 200, { message: "ورود موفق بود." });
       return true;
     } catch (error) {
