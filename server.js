@@ -367,7 +367,7 @@ async function handle(req, res) {
     try {
       const nextProfile = await readBody(req);
       if (!validProfile(nextProfile)) return sendJson(res, 400, { error: "ساختار پروفایل معتبر نیست." });
-      const expectedRevision = Number(String(req.headers["if-match"] || "").replace(/^W\\//, "").replaceAll(\x22, ""));
+      const expectedRevision = Number(String(req.headers["if-match"] || "").replace(/"/g, ""));
       if (!Number.isSafeInteger(expectedRevision) || expectedRevision < 1) return sendJson(res, 428, { error: "نسخهٔ محتوا ارسال نشده است. ابتدا پروفایل را دوباره دریافت کنید." });
       await saveProfile(nextProfile, expectedRevision);
       audit(req, "profile.updated");
