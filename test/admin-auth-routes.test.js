@@ -32,10 +32,23 @@ function harness(overrides = {}) {
     log() {},
     ...overrides
   };
-  const sessionStore = { sessions, hasValidToken(token, at = Date.now()) {
-    const createdAt = sessions.get(hashSessionToken(token));
-    return Number.isFinite(createdAt) && at >= createdAt && at - createdAt < SESSION_TTL_MS;
-  } };
+  const sessionStore = {
+    sessions,
+    hasValidToken(token, at = Date.now()) {
+      const createdAt = sessions.get(hashSessionToken(token));
+      return Number.isFinite(createdAt) && at >= createdAt && at - createdAt < SESSION_TTL_MS;
+    },
+    pruneExpired(at = Date.now()) {
+      let changed = false;
+      for (const [key, createdAt] of sessions) {
+        if (createdAt <= at - SESSION_TTL_MS) {
+          sessions.delete(key);
+          changed = true;
+        }
+      }
+      return changed;
+    }
+  };
   dependencies.authService = overrides.authService || createAuthService({
     sessionStore,
     persistSessions: dependencies.persistSessions,
