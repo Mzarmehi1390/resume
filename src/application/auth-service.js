@@ -1,3 +1,4 @@
+import crypto from "node:crypto";
 import { hashSessionToken } from "../infrastructure/security/session-tokens.js";
 
 const SESSION_TOKEN_PATTERN = /^[A-Za-z0-9._~-]{32,256}$/;
@@ -12,6 +13,11 @@ export function createAuthService({ sessionStore, persistSessions, createToken, 
   }
 
   let mutationQueue = Promise.resolve();
+  const publicSessionIds = new Map();
+  function publicIdFor(key) {
+    if (!publicSessionIds.has(key)) publicSessionIds.set(key, crypto.randomUUID());
+    return publicSessionIds.get(key);
+  }
 
   function serializeMutation(operation) {
     const result = mutationQueue.then(operation, operation);
@@ -50,6 +56,7 @@ export function createAuthService({ sessionStore, persistSessions, createToken, 
             }
           }
           sessionStore.sessions.set(key, createdAt);
+          publicIdFor(key);
           await persistSessions();
         } catch (error) {
           sessionStore.sessions.clear();
@@ -62,6 +69,29 @@ export function createAuthService({ sessionStore, persistSessions, createToken, 
       });
     },
 
+    listSessions(currentToken) {
+      const at = now();
+      const currentKey = typeof currentToken === "string" ? hashSessionToken(currentToken) : null;
+      return [...sessionStore.sessions.entries()]
+        .filter(([, createdAt]) => Number.isSafeInteger(createdAt) && at >= createdAt && at - createdAt < 8 * 60 * 60 * 1000)
+        .map(([key, createdAt]) => ({ id: publicIdFor(key), createdAt, current: key === currentKey }))
+        .sort((a, b) => b.createdAt - a.createdAt);
+    },
+    revokeSessionById(id) {
+      return serializeMutation(async () => {
+        if (typeof id !== "string" || !/^[0-9a-f-]{36}$/i.test(id)) return false;
+        const entry = [...publicSessionIds.entries()].find(([, publicId]) => publicId === id);
+        if (!entry) return false;
+        const [key] = entry;
+        if (!sessionStore.sessions.has(key)) { publicSessionIds.delete(key); return false; }
+        const createdAt = sessionStore.sessions.get(key);
+        sessionStore.sessions.delete(key);
+        try { await persistSessions(); }
+        catch (error) { sessionStore.sessions.set(key, createdAt); throw error; }
+        publicSessionIds.delete(key);
+        return true;
+      });
+    },
     revokeSession(token) {
       return serializeMutation(async () => {
         if (typeof token !== "string" || !SESSION_TOKEN_PATTERN.test(token)) return false;
@@ -91,6 +121,7 @@ export function createAuthService({ sessionStore, persistSessions, createToken, 
           for (const [key, createdAt] of before) sessionStore.sessions.set(key, createdAt);
           throw error;
         }
+        publicSessionIds.clear();
         return revoked;
       });
     },
