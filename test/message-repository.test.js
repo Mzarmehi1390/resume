@@ -116,3 +116,25 @@ test("allows only one concurrent checksum-guarded message replacement", async ()
     await rm(directory, { recursive: true, force: true });
   }
 });
+
+test("snapshots appended messages and rejects duplicate stable IDs", async () => {
+  const directory = await mkdtemp(join(tmpdir(), "portfolio-message-append-safety-"));
+  try {
+    const repository = createFileMessageRepository({ filePath: join(directory, "messages.ndjson") });
+    const input = { id: "stable-1", name: "Original sender" };
+    const pending = repository.append(input);
+    input.name = "Mutated sender";
+    const stored = await pending;
+    assert.equal(stored.name, "Original sender");
+    assert.equal((await repository.readAll())[0].name, "Original sender");
+
+    await assert.rejects(
+      repository.append({ id: "stable-1", name: "Duplicate sender" }),
+      (error) => error.code === "MESSAGE_ID_CONFLICT"
+    );
+    assert.throws(() => repository.append({ name: "Missing ID" }), /stable ID/);
+    assert.equal((await repository.readAll()).length, 1);
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});
