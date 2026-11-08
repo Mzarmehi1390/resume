@@ -146,3 +146,33 @@ test("reports logout persistence failures without claiming success", async () =>
   assert.equal(h.calls[0].status, 503);
   assert.equal(h.headers["Set-Cookie"], undefined);
 });
+
+
+test("reserves attempts before awaiting body parsing under concurrent login requests", async () => {
+  let releaseBody;
+  const bodyGate = new Promise((resolve) => { releaseBody = resolve; });
+  const h = harness({ readBody: async () => { await bodyGate; return { password: "wrong" }; } });
+  const first = handleAdminAuthRoute({ method: "POST" }, h.response, login, h.dependencies);
+  const second = handleAdminAuthRoute({ method: "POST" }, h.response, login, h.dependencies);
+  const third = await handleAdminAuthRoute({ method: "POST" }, h.response, login, h.dependencies);
+  assert.equal(third, true);
+  assert.equal(h.calls[0].status, 429);
+  releaseBody();
+  await Promise.all([first, second]);
+  assert.deepEqual(h.calls.map((call) => call.status).sort(), [401, 401, 429]);
+  assert.equal(h.loginRateLimiter.count("127.0.0.1"), 2);
+});
+
+test("malformed login bodies still consume a reserved attempt", async () => {
+  const h = harness({ readBody: async () => { throw new Error("body_too_large"); } });
+  await handleAdminAuthRoute({ method: "POST" }, h.response, login, h.dependencies);
+  assert.equal(h.calls[0].status, 413);
+  assert.equal(h.loginRateLimiter.count("127.0.0.1"), 1);
+});
+
+test("failed session persistence does not clear the reserved login attempt", async () => {
+  const h = harness({ persistSessions: async () => { throw new Error("disk unavailable"); } });
+  await handleAdminAuthRoute({ method: "POST", requestId: "request-1" }, h.response, login, h.dependencies);
+  assert.equal(h.calls[0].status, 503);
+  assert.equal(h.loginRateLimiter.count("127.0.0.1"), 1);
+});
