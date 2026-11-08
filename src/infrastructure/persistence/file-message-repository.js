@@ -128,6 +128,13 @@ export function createFileMessageRepository({ filePath }) {
         throw new TypeError("Message must contain only serializable data");
       }
       if (typeof serialized !== "string") throw new TypeError("Message must contain only serializable data");
+      if ((snapshot.name !== undefined && (typeof snapshot.name !== "string" || snapshot.name.length > 120))
+        || (snapshot.email !== undefined && (typeof snapshot.email !== "string" || snapshot.email.length > 254))
+        || (snapshot.message !== undefined && (typeof snapshot.message !== "string" || snapshot.message.length > 4_000))
+        || (snapshot.createdAt !== undefined && (typeof snapshot.createdAt !== "string" || !Number.isFinite(Date.parse(snapshot.createdAt))))
+        || (snapshot.status !== undefined && !["unread", "read", "archived"].includes(snapshot.status))) {
+        throw new TypeError("Message fields do not satisfy the persistence schema");
+      }
       return serialize(async () => {
         const messages = await readAllUnsafe();
         if (messages.some((entry) => entry.id === snapshot.id)) {
@@ -169,7 +176,8 @@ export function createFileMessageRepository({ filePath }) {
       return structuredClone(nextMessages);
     }),
     updateStatusAtRecentIndex: (index, status, limit = 100) => serialize(async () => {
-      if (!Number.isInteger(index) || index < 0 || !["read", "archived"].includes(status)) {
+      if (!Number.isInteger(index) || index < 0 || !["read", "archived"].includes(status)
+        || !Number.isInteger(limit) || limit < 1 || limit > 1_000) {
         throw new TypeError("Invalid message update");
       }
       const messages = await readAllUnsafe();
