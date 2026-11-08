@@ -123,3 +123,28 @@ test("migrates canonical snapshots created before revision tracking", async () =
     await rm(directory, { recursive: true, force: true });
   }
 });
+
+test("keeps the canonical schema version during updates and serializes concurrent writes", async () => {
+  const directory = await mkdtemp(join(tmpdir(), "portfolio-content-concurrent-"));
+  try {
+    const repository = createRepository(directory);
+    const initial = await repository.load();
+    const first = { ...initial.site, settings: { ...initial.site.settings, tagline: "Concurrent winner A" } };
+    const second = { ...initial.site, settings: { ...initial.site.settings, tagline: "Concurrent winner B" } };
+    const results = await Promise.allSettled([
+      repository.saveSite(first, initial.revision),
+      repository.saveSite(second, initial.revision)
+    ]);
+    assert.equal(results.filter((result) => result.status === "fulfilled").length, 1);
+    assert.equal(results.filter((result) => result.status === "rejected" && result.reason.code === "REVISION_CONFLICT").length, 1);
+
+    const persisted = JSON.parse(await readFile(join(directory, "content-state.json"), "utf8"));
+    assert.equal(persisted.schemaVersion, 1);
+    assert.equal(persisted.revision, initial.revision + 1);
+    const restarted = await createRepository(directory).load();
+    assert.equal(restarted.schemaVersion, 1);
+    assert.equal(restarted.revision, initial.revision + 1);
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});
