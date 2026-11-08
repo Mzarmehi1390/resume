@@ -13,6 +13,15 @@ function parsePort(value) {
   return port;
 }
 
+function parseTrustedProxyHops(value) {
+  if (value === undefined || value === null || value === "") return 1;
+  const hops = Number(value);
+  if (!Number.isSafeInteger(hops) || hops < 1 || hops > 10) {
+    throw new TypeError("TRUST_PROXY_HOPS must be an integer between 1 and 10.");
+  }
+  return hops;
+}
+
 function parseSiteUrl(value) {
   const raw = value || DEFAULT_SITE_URL;
   let parsed;
@@ -46,6 +55,7 @@ export function createServerConfig(env = process.env, rootDirectory = process.cw
     siteUrl: parseSiteUrl(env.SITE_URL),
     isProduction,
     trustProxy: env.TRUST_PROXY === "true",
+    trustedProxyHops: parseTrustedProxyHops(env.TRUST_PROXY_HOPS),
     adminPassword: env.ADMIN_PASSWORD || (isProduction ? "" : "change-me-now")
   });
 }
