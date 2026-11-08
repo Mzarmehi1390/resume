@@ -44,6 +44,7 @@ This document defines the quality gates for evolving the portfolio from a single
 
 ### Phase 3 — Authentication and security
 
+- Store session token hashes instead of bearer tokens in the session file, with a startup migration for legacy plaintext entries.
 - Move from a single shared password to configurable admin identity and password hashing.
 - Hash session tokens at rest, rotate sessions after authentication, and add revocation.
 - Add a persistent rate-limit strategy suitable for the selected deployment topology.
