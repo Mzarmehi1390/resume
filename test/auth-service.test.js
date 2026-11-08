@@ -56,3 +56,17 @@ test("does not persist when revoking an unknown token", async () => {
 test("validates required dependencies", () => {
   assert.throws(() => createAuthService({}), /requires a session store/);
 });
+
+test("restores a revoked session when persistence fails", async () => {
+  let shouldFail = false;
+  const h = fixture({
+    persistSessions: async () => {
+      if (shouldFail) throw new Error("disk unavailable");
+    }
+  });
+  const token = await h.service.createSession();
+  shouldFail = true;
+  await assert.rejects(h.service.revokeSession(token), /disk unavailable/);
+  assert.equal(h.service.isAuthenticated(token), true);
+  assert.equal(h.sessions.get(hashSessionToken(token)), 100);
+});
