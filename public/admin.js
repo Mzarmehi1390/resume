@@ -1,11 +1,36 @@
 const $ = (s) => document.querySelector(s);
 const loginView = $("#login-view"), dashboard = $("#dashboard");
 const status = (element, text, error = false) => { element.textContent = text; element.className = error ? "error" : "success"; element.setAttribute("role", error ? "alert" : "status"); };
+let sessionExpired = false;
+function expireAdminSession() {
+  if (sessionExpired) return;
+  sessionExpired = true;
+  currentSite = null;
+  restorePreview = null;
+  messageBackupPreview = null;
+  messageItems = [];
+  messageTotal = 0;
+  $("#profile-form").reset();
+  $("#settings-form").reset();
+  $("#login-form").reset();
+  $("#messages").replaceChildren();
+  $("#metrics").replaceChildren();
+  $("#message-count").textContent = "";
+  $("#confirm-restore").disabled = true;
+  $("#confirm-message-restore").disabled = true;
+  $("#login-view").hidden = false;
+  $("#dashboard").hidden = true;
+  status($("#login-status"), "نشست مدیریت منقضی یا باطل شده است. برای ادامه دوباره وارد شوید.", true);
+  $("#login-view").focus();
+}
 async function request(url, options = {}, timeoutMs = 8_000) {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), timeoutMs);
   try {
     const response = await fetch(url, { ...options, signal: controller.signal, headers: { "Content-Type": "application/json", ...(options.headers || {}) } });
+    if (response.status === 401 && (url.startsWith("/api/admin/") && url !== "/api/admin/login" || url === "/metrics")) {
+      expireAdminSession();
+    }
     const data = await response.json();
     if (!response.ok) { const error = new Error(data.error || "خطایی رخ داد."); error.status = response.status; error.details = data; throw error; }
     return data;
@@ -50,7 +75,7 @@ async function refreshBackups() {
 let restorePreview = null;
 async function loadDashboard() {
   try { const site = await request("/api/admin/site"); fillSite(site); loginView.hidden = true; dashboard.hidden = false; dashboard.focus(); await loadMessages(); await loadStats(); await refreshBackups(); await refreshMessageBackups(); }
-  catch (error) { loginView.hidden = false; dashboard.hidden = true; status($("#login-status"), error.message || "بارگذاری پنل مدیریت ممکن نشد.", true); }
+  catch (error) { loginView.hidden = false; dashboard.hidden = true; status($("#login-status"), error.status === 401 ? "نشست مدیریت معتبر نیست. دوباره وارد شوید." : error.message || "بارگذاری پنل مدیریت ممکن نشد.", true); }
 }
 let messageBackupPreview = null;
 async function refreshMessageBackups() {
@@ -144,7 +169,7 @@ async function loadStats() {
   $("#metrics").innerHTML = `<div class="metric"><strong>${stats.messages.total}</strong><span>کل پیام‌ها</span></div><div class="metric"><strong>${stats.messages.unread}</strong><span>خوانده‌نشده</span></div><div class="metric"><strong>${metrics.uptimeSeconds}</strong><span>ثانیه uptime</span></div><div class="metric"><strong>${metrics.requests}</strong><span>درخواست‌ها</span></div><div class="metric"><strong>${metrics.errors}</strong><span>خطاهای سرور</span></div>`;
 }
 const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;" })[c]);
-$("#login-form").addEventListener("submit", async (event) => { event.preventDefault(); const form = event.currentTarget; const button = form.querySelector("button"); button.disabled = true; try { await request("/api/admin/login", { method: "POST", body: JSON.stringify({ password: new FormData(form).get("password") }) }); await $("#create-backup").addEventListener("click", async () => {
+$("#login-form").addEventListener("submit", async (event) => { event.preventDefault(); const form = event.currentTarget; const button = form.querySelector("button"); button.disabled = true; try { await request("/api/admin/login", { method: "POST", body: JSON.stringify({ password: new FormData(form).get("password") }) }); sessionExpired = false; await $("#create-backup").addEventListener("click", async () => {
   try {
     const result = await request("/api/admin/backups", { method: "POST", body: "{}" });
     restorePreview = null;
