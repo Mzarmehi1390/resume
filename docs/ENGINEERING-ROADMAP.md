@@ -25,11 +25,12 @@ This document defines the quality gates for evolving the portfolio from a single
 ### Phase 1 — Modular application boundaries
 
 - Separate HTTP routing, domain rules, persistence adapters, and infrastructure concerns.
+- Use stable message IDs rather than positional indexes; provide filtered pagination and preserve legacy records during migration.
 - Introduce dependency injection for storage and configuration so tests use isolated temporary data directories.
 - Replace positional message identifiers with stable opaque IDs.
 - Add repository-level concurrency control for message writes and content updates.
 
-**Exit criteria:** domain and persistence modules can be tested without starting the HTTP server; integration tests do not share mutable repository data.
+**Exit criteria:** domain and persistence modules can be tested without starting the HTTP server; integration tests do not share mutable repository data; admin message actions target stable IDs and pagination/filtering behavior is covered.
 
 ### Phase 2 — Persistence and content management
 
