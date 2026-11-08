@@ -176,3 +176,46 @@ test("failed session persistence does not clear the reserved login attempt", asy
   assert.equal(h.calls[0].status, 503);
   assert.equal(h.loginRateLimiter.count("127.0.0.1"), 1);
 });
+
+
+test("logout-all revokes every session and expires the current cookie", async () => {
+  const token = "11111111-2222-4333-8444-555555555555";
+  const secondToken = "22222222-3333-4444-8555-666666666666";
+  const h = harness({ cookies: () => ({ admin_session: token }) });
+  h.sessions.set(hashSessionToken(token), Date.now());
+  h.sessions.set(hashSessionToken(secondToken), Date.now());
+  const url = new URL("http://localhost/api/admin/logout-all");
+  await handleAdminAuthRoute({ method: "POST" }, h.response, url, h.dependencies);
+  assert.equal(h.calls[0].status, 200);
+  assert.equal(h.calls[0].body.revokedSessions, 2);
+  assert.equal(h.sessions.size, 0);
+  assert.match(h.headers["Set-Cookie"], /Max-Age=0$/);
+  assert.deepEqual(h.auditEvents, ["auth.logout_all.succeeded"]);
+});
+
+test("logout-all requires a valid session and trusted origin", async () => {
+  const url = new URL("http://localhost/api/admin/logout-all");
+  const unauthenticated = harness();
+  await handleAdminAuthRoute({ method: "POST" }, unauthenticated.response, url, unauthenticated.dependencies);
+  assert.equal(unauthenticated.calls[0].status, 401);
+
+  const token = "11111111-2222-4333-8444-555555555555";
+  const untrusted = harness({ cookies: () => ({ admin_session: token }), originAllowed: () => false });
+  untrusted.sessions.set(hashSessionToken(token), Date.now());
+  await handleAdminAuthRoute({ method: "POST" }, untrusted.response, url, untrusted.dependencies);
+  assert.equal(untrusted.calls[0].status, 403);
+  assert.equal(untrusted.sessions.size, 1);
+});
+
+test("logout-all reports persistence failure without expiring the cookie", async () => {
+  const token = "11111111-2222-4333-8444-555555555555";
+  const h = harness({
+    cookies: () => ({ admin_session: token }),
+    persistSessions: async () => { throw new Error("disk unavailable"); }
+  });
+  h.sessions.set(hashSessionToken(token), Date.now());
+  await handleAdminAuthRoute({ method: "POST" }, h.response, new URL("http://localhost/api/admin/logout-all"), h.dependencies);
+  assert.equal(h.calls[0].status, 503);
+  assert.equal(h.sessions.size, 1);
+  assert.equal(h.headers["Set-Cookie"], undefined);
+});
