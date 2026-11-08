@@ -57,6 +57,7 @@ const metrics = { requests: 0, errors: 0 };
 const requestWindowMs = 60_000;
 const maxMessagesPerWindow = 5;
 const maxLoginAttempts = 10;
+const maxAdminSessions = 10;
 const contactRateLimiter = createRateLimitService({ windowMs: requestWindowMs });
 const loginRateLimiter = createRateLimitService({ windowMs: requestWindowMs });
 
@@ -137,7 +138,8 @@ if (legacySessionsNeedMigration) await persistSessions();
 const authService = createAuthService({
   sessionStore,
   persistSessions,
-  createToken: () => crypto.randomUUID()
+  createToken: () => crypto.randomUUID(),
+  maxSessions: maxAdminSessions
 });
 
 const cleanupTimer = setInterval(() => {
