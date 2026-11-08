@@ -238,6 +238,8 @@ test("protects and authenticates the admin CMS", async () => {
   const cookie = loginCookie.split(";")[0];
   const authenticated = await fetch(`http://127.0.0.1:${port}/api/admin/profile`, { headers: { cookie } });
   assert.equal(authenticated.status, 200);
+  const initialProfileRevision = authenticated.headers.get("etag");
+  assert.equal(initialProfileRevision, "\"1\"");
   const sessionStats = await stat(join(dataDir, "sessions.json"));
   assert.equal(sessionStats.mode & 0o777, 0o600);
   const site = await fetch(`http://127.0.0.1:${port}/api/admin/site`, { headers: { cookie } });
@@ -286,6 +288,12 @@ test("protects and authenticates the admin CMS", async () => {
   assert.equal(updated.status, 200);
   const updatedBody = await updated.json();
   assert.equal(updatedBody.revision, currentSite.revision + 1);
+  const missingRevision = await fetch("http://127.0.0.1:" + port + "/api/admin/site", {
+    method: "PUT",
+    headers: { cookie, "content-type": "application/json" },
+    body: JSON.stringify({ ...currentSite, revision: undefined })
+  });
+  assert.equal(missingRevision.status, 428);
   currentSite.revision = updatedBody.revision;
   assert.equal((await (await fetch(`http://127.0.0.1:${port}/api/site`)).json()).settings.tagline, "چشم‌انداز تازه");
   const staleUpdate = await fetch(`http://127.0.0.1:${port}/api/admin/site`, {
@@ -295,6 +303,12 @@ test("protects and authenticates the admin CMS", async () => {
   });
   assert.equal(staleUpdate.status, 409);
   assert.equal((await staleUpdate.json()).currentRevision, currentSite.revision);
+  const staleProfileUpdate = await fetch("http://127.0.0.1:" + port + "/api/admin/profile", {
+    method: "PUT",
+    headers: { cookie, "content-type": "application/json", "if-match": initialProfileRevision },
+    body: JSON.stringify(initialAdminSite.profile)
+  });
+  assert.equal(staleProfileUpdate.status, 409);
   const invalid = await fetch(`http://127.0.0.1:${port}/api/admin/site`, {
     method: "PUT",
     headers: { cookie, "content-type": "application/json" },
