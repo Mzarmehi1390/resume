@@ -25,6 +25,7 @@ import { handleStaticFile } from "./src/http/static-file-handler.js";
 import { createSecurityHeaders } from "./src/http/security-headers.js";
 import { beginRequestContext } from "./src/http/request-context.js";
 import { handlePublicMetadataRoute } from "./src/http/routes/public-metadata-routes.js";
+import { handleSystemRoute } from "./src/http/routes/system-routes.js";
 import { appendFile as appendFileAsync, chmod as chmodAsync, readFile as readFileAsync, rename as renameAsync, unlink as unlinkAsync, writeFile as writeFileAsync } from "node:fs/promises";
 
 const root = fileURLToPath(new URL(".", import.meta.url));
@@ -161,24 +162,11 @@ async function handle(req, res) {
   const { url } = beginRequestContext(req, res, {
     createRequestId: requestId, requestIdHeader, headers, metrics, log
   });
-  if (url.pathname === "/healthz" && req.method === "GET") {
-    return sendJson(res, 200, { status: "ok", service: "portfolio", startedAt });
-  }
-  if (url.pathname === "/readyz" && req.method === "GET") {
-    try {
-      mkdirSync(dataDir, { recursive: true });
-      await new Promise((resolve, reject) => stat(dataDir, (error) => error ? reject(error) : resolve()));
-      if (!profile || !site) throw new Error("configuration_unavailable");
-      return sendJson(res, 200, { status: "ready", service: "portfolio", checks: { storage: "ok", configuration: "ok" } });
-    } catch (error) {
-      log("error", "readiness.failed", { requestId: req.requestId, error: error.message });
-      return sendJson(res, 503, { status: "not_ready", service: "portfolio", checks: { storage: "failed", configuration: "failed" } });
-    }
-  }
-  if (url.pathname === "/metrics" && req.method === "GET") {
-    if (!isAdmin(req)) return sendJson(res, 401, { error: "نیاز به ورود ادمین است." });
-    return sendJson(res, 200, { uptimeSeconds: Math.round(process.uptime()), requests: metrics.requests, errors: metrics.errors });
-  }
+  if (await handleSystemRoute(req, res, url, {
+    sendJson, startedAt, uptime: () => process.uptime(), metrics, isAdmin,
+    dataDir, mkdir: mkdirSync, stat,
+    getProfile: () => profile, getSite: () => site, log
+  })) return;
   if (handlePublicMetadataRoute(req, res, url, {
     siteUrl, headers, escapeXml, getSite: () => site
   })) return;
