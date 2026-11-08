@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "node --watch server.js",
     "start": "node server.js",
-    "test": "node --test"
+    "test": "node --test",
+    "check": "node --check server.js && node --check src/domain/validation.js && node --check public/app.js && node --check public/page.js && node --check public/admin.js && node --check public/sw.js"
   },
   "engines": {
     "node": ">=20"
