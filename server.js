@@ -100,8 +100,6 @@ let profile = initialContent.profile;
 let site = initialContent.site;
 const contentTypes = { ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".svg": "image/svg+xml", ".ico": "image/x-icon", ".xml": "application/xml; charset=utf-8", ".txt": "text/plain; charset=utf-8", ".webmanifest": "application/manifest+json" };
 
-
-
 function log(level, event, details = {}) {
   const entry = { timestamp: new Date().toISOString(), level, event, ...details };
   const line = JSON.stringify(entry) + "\n";
@@ -116,20 +114,6 @@ function audit(req, action, details = {}) {
   mkdirSync(dataDir, { recursive: true });
   appendFile(auditFile, JSON.stringify(entry) + "\n", () => {});
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 function atomicWrite(file, content) {
   const previous = writeQueues.get(file) || Promise.resolve();
@@ -148,8 +132,6 @@ function atomicWrite(file, content) {
     if (writeQueues.get(file) === next) writeQueues.delete(file);
   });
 }
-
-
 
 function isAdmin(req) {
   const token = cookies(req).admin_session;
