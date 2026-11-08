@@ -49,9 +49,71 @@ async function refreshBackups() {
 }
 let restorePreview = null;
 async function loadDashboard() {
-  try { const site = await request("/api/admin/site"); fillSite(site); loginView.hidden = true; dashboard.hidden = false; dashboard.focus(); await loadMessages(); await loadStats(); await refreshBackups(); }
+  try { const site = await request("/api/admin/site"); fillSite(site); loginView.hidden = true; dashboard.hidden = false; dashboard.focus(); await loadMessages(); await loadStats(); await refreshBackups(); await refreshMessageBackups(); }
   catch (error) { loginView.hidden = false; dashboard.hidden = true; status($("#login-status"), error.message || "بارگذاری پنل مدیریت ممکن نشد.", true); }
 }
+let messageBackupPreview = null;
+async function refreshMessageBackups() {
+  const result = await request("/api/admin/message-backups");
+  const select = $("#message-backup-select");
+  const selected = select.value;
+  select.replaceChildren(new Option("انتخاب نسخه", ""));
+  for (const backup of result.items) {
+    const option = new Option(backup.valid ? new Date(backup.createdAt).toLocaleString("fa-IR") + " — " + backup.count + " پیام" : "نسخهٔ ناسالم — " + backup.id, backup.id);
+    option.disabled = !backup.valid;
+    select.add(option);
+  }
+  if ([...select.options].some((option) => option.value === selected && !option.disabled)) select.value = selected;
+}
+$("#create-message-backup").addEventListener("click", async () => {
+  try {
+    const result = await request("/api/admin/message-backups", { method: "POST", body: "{}" });
+    messageBackupPreview = null;
+    $("#confirm-message-restore").disabled = true;
+    await refreshMessageBackups();
+    $("#message-backup-select").value = result.backup.id;
+    status($("#backup-status"), "پشتیبان پیام‌ها با " + result.backup.count + " پیام ساخته شد.");
+  } catch (error) { status($("#backup-status"), error.message, true); }
+});
+$("#preview-message-restore").addEventListener("click", async () => {
+  try {
+    const id = $("#message-backup-select").value;
+    if (!id) throw new Error("ابتدا یک پشتیبان پیام انتخاب کنید.");
+    messageBackupPreview = await request("/api/admin/message-backups/" + encodeURIComponent(id) + "/restore", {
+      method: "POST", body: JSON.stringify({ dryRun: true })
+    });
+    status($("#backup-status"), "پیش‌نمایش آماده است: " + messageBackupPreview.currentCount + " پیام فعلی؛ " + messageBackupPreview.nextCount + " پیام پس از بازیابی.");
+    $("#confirm-message-restore").disabled = false;
+  } catch (error) {
+    messageBackupPreview = null;
+    $("#confirm-message-restore").disabled = true;
+    status($("#backup-status"), error.message, true);
+  }
+});
+$("#confirm-message-restore").addEventListener("click", async () => {
+  try {
+    if (!messageBackupPreview) throw new Error("ابتدا پیش‌نمایش بازیابی را اجرا کنید.");
+    if (!window.confirm("پیام‌های فعلی با نسخهٔ انتخاب‌شده جایگزین شوند؟")) return;
+    const id = messageBackupPreview.backup.id;
+    const result = await request("/api/admin/message-backups/" + encodeURIComponent(id) + "/restore", {
+      method: "POST", body: JSON.stringify({ dryRun: false, expectedChecksum: messageBackupPreview.currentChecksum })
+    });
+    messageBackupPreview = null;
+    $("#confirm-message-restore").disabled = true;
+    status($("#backup-status"), "بازیابی پیام‌ها انجام شد؛ " + result.currentCount + " پیام بازیابی شد.");
+    await loadMessages(true);
+    await loadStats();
+    await refreshMessageBackups();
+  } catch (error) {
+    messageBackupPreview = null;
+    $("#confirm-message-restore").disabled = true;
+    status($("#backup-status"), error.message, true);
+  }
+});
+$("#message-backup-select").addEventListener("change", () => {
+  messageBackupPreview = null;
+  $("#confirm-message-restore").disabled = true;
+});
 let messageItems = [];
 let messageTotal = 0;
 const messagePageSize = 20;
