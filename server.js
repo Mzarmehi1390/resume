@@ -388,10 +388,14 @@ function persistSessions() {
   return atomicWrite(sessionsFile, JSON.stringify([...sessions.entries()], null, 2)).then(() => chmodAsync(sessionsFile, 0o600));
 }
 
-async function readMessages() {
+async function readAllMessages() {
   if (!existsSync(messagesFile)) return [];
   const content = await readFileAsync(messagesFile, "utf8");
-  return content.split("\n").filter(Boolean).reverse().slice(0, 100).map((line) => JSON.parse(line));
+  return content.split("\n").filter(Boolean).map((line) => JSON.parse(line));
+}
+
+async function readMessages() {
+  return (await readAllMessages()).reverse().slice(0, 100);
 }
 
 async function writeMessages(messages) {
@@ -564,12 +568,14 @@ async function handle(req, res) {
     if (!isAdmin(req)) return sendJson(res, 401, { error: "نیاز به ورود ادمین است." });
     const messageIndex = Number(url.pathname.split("/").pop());
     try {
-      const messages = await readMessages();
-      if (!Number.isInteger(messageIndex) || messageIndex < 0 || messageIndex >= messages.length) return sendJson(res, 404, { error: "پیام پیدا نشد." });
+      const messages = await readAllMessages();
+      const visibleMessageCount = Math.min(messages.length, 100);
+      if (!Number.isInteger(messageIndex) || messageIndex < 0 || messageIndex >= visibleMessageCount) return sendJson(res, 404, { error: "پیام پیدا نشد." });
       const body = await readBody(req);
       if (!["read", "archived"].includes(body.status)) return sendJson(res, 400, { error: "وضعیت پیام معتبر نیست." });
-      messages[messageIndex].status = body.status;
-      await writeMessages(messages.reverse());
+      const chronologicalIndex = messages.length - 1 - messageIndex;
+      messages[chronologicalIndex].status = body.status;
+      await writeMessages(messages);
       audit(req, "message.status_updated", { status: body.status });
       return sendJson(res, 200, { message: "وضعیت پیام به‌روزرسانی شد." });
     } catch (error) { return sendJson(res, error.message === "body_too_large" ? 413 : 400, { error: "به‌روزرسانی پیام ممکن نشد." }); }
