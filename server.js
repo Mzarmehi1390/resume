@@ -16,6 +16,7 @@ import {
 } from "./src/http/http-utils.js";
 import { handleAdminMessageRoutes } from "./src/http/routes/admin-message-routes.js";
 import { handleAdminContentRoutes } from "./src/http/routes/admin-content-routes.js";
+import { handleAdminAuthRoute } from "./src/http/routes/admin-auth-routes.js";
 import { handleContactRoute } from "./src/http/routes/contact-routes.js";
 import { chmod as chmodAsync, readFile as readFileAsync, rename as renameAsync, unlink as unlinkAsync, writeFile as writeFileAsync } from "node:fs/promises";
 
@@ -220,49 +221,13 @@ async function handle(req, res) {
   }
   if (url.pathname === "/api/profile" && req.method === "GET") return sendJson(res, 200, profile);
   if (url.pathname === "/api/site" && req.method === "GET") return sendJson(res, 200, { ...site, profile });
-  if (url.pathname === "/api/admin/login" && req.method === "POST") {
-    if (!jsonRequestAllowed(req)) return sendJson(res, 415, { error: "نوع محتوای درخواست باید JSON باشد." });
-    if (!originAllowed(req)) return sendJson(res, 403, { error: "مبدأ درخواست معتبر نیست." });
-    try {
-      const client = clientAddress(req, trustProxy);
-      const now = Date.now();
-      const attempts = (loginAttempts.get(client) || []).filter((time) => now - time < requestWindowMs);
-      if (attempts.length >= maxLoginAttempts) return sendJson(res, 429, { error: "تلاش‌های ورود بیش از حد مجاز است. لطفاً کمی بعد دوباره تلاش کنید." });
-      const body = await readBody(req);
-      if (!adminPassword) return sendJson(res, 503, { error: "ورود ادمین هنوز در محیط production تنظیم نشده است." });
-      if (!secureStringEqual(body.password || "", adminPassword)) {
-        loginAttempts.set(client, [...attempts, now]);
-        return sendJson(res, 401, { error: "رمز عبور نادرست است." });
-      }
-      loginAttempts.delete(client);
-      const token = crypto.randomUUID();
-      sessions.set(hashSessionToken(token), Date.now());
-      try {
-        await persistSessions();
-      } catch (error) {
-        sessions.delete(hashSessionToken(token));
-        log("error", "session.persist_failed", { requestId: req.requestId, error: error.message });
-        return sendJson(res, 503, { error: "ورود موقتاً ممکن نیست. دوباره تلاش کنید." });
-      }
-      res.setHeader("Set-Cookie", `admin_session=${encodeURIComponent(token)}; HttpOnly; SameSite=Strict; Path=/; Max-Age=28800${isProduction ? "; Secure" : ""}`);
-      return sendJson(res, 200, { message: "ورود موفق بود." });
-    } catch (error) { return sendJson(res, error.message === "body_too_large" ? 413 : 400, { error: "اطلاعات ورود معتبر نیست." }); }
-  }
-  if (url.pathname === "/api/admin/logout" && req.method === "POST") {
-    if (!originAllowed(req)) return sendJson(res, 403, { error: "مبدأ درخواست معتبر نیست." });
-    const token = cookies(req).admin_session;
-    if (token) sessions.delete(hashSessionToken(token));
-    if (token) {
-      try {
-        await persistSessions();
-      } catch (error) {
-        log("error", "session.logout_persist_failed", { requestId: req.requestId, error: error.message });
-        return sendJson(res, 503, { error: "خروج موقتاً ممکن نیست. دوباره تلاش کنید." });
-      }
-    }
-    res.setHeader("Set-Cookie", `admin_session=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0${isProduction ? "; Secure" : ""}`);
-    return sendJson(res, 200, { message: "خروج انجام شد." });
-  }
+  if (await handleAdminAuthRoute(req, res, url, {
+    sendJson, readBody, jsonRequestAllowed, originAllowed,
+    clientAddress: (request) => clientAddress(request, trustProxy),
+    secureStringEqual, cookies, sessions, loginAttempts,
+    requestWindowMs, maxLoginAttempts, adminPassword, persistSessions,
+    createToken: () => crypto.randomUUID(), isProduction, log
+  })) return;
   if (await handleAdminContentRoutes(req, res, url, {
     sendJson, readBody, jsonRequestAllowed, originAllowed, isAdmin,
     validProfile, validSite, contentRepository, saveProfile, saveSite,
