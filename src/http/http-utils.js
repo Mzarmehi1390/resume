@@ -87,10 +87,15 @@ export function clientAddress(req, trustProxy = false) {
 }
 
 export function originAllowed(req) {
-  const origin = req.headers.origin;
+  const origin = req.headers?.origin;
   if (!origin) return true;
   try {
-    return new URL(origin).host === req.headers.host;
+    const parsed = new URL(origin);
+    return ["http:", "https:"].includes(parsed.protocol) &&
+      !parsed.username && !parsed.password &&
+      parsed.host === req.headers.host &&
+      parsed.origin === `${parsed.protocol}//${req.headers.host}` &&
+      !parsed.search && !parsed.hash && (parsed.pathname === "/" || parsed.pathname === "");
   } catch {
     return false;
   }
