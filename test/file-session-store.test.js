@@ -62,11 +62,13 @@ test("prunes expired sessions and validates tokens against the configured lifeti
   const { store, sessions } = harness();
   const active = "active-session-token";
   const expired = "expired-session-token";
-  sessions.set(hashSessionToken(active), 5_000);
+  sessions.set(hashSessionToken(active), 200_000);
   sessions.set(hashSessionToken(expired), 1_000);
-  assert.equal(store.pruneExpired(5_000 + 60_000), true);
+  const cleanupTime = 1_000 + 8 * 60 * 60 * 1000;
+  assert.equal(store.pruneExpired(cleanupTime), true);
   assert.equal(sessions.has(hashSessionToken(expired)), false);
-  assert.equal(store.hasValidToken(active, 5_000 + 60_000), true);
-  assert.equal(store.hasValidToken(active, 5_000 - 1), false);
-  assert.equal(store.pruneExpired(5_000 + 60_000), false);
+  assert.equal(sessions.has(hashSessionToken(active)), true);
+  assert.equal(store.hasValidToken(active, 260_000), true);
+  assert.equal(store.hasValidToken(active, 199_999), false);
+  assert.equal(store.pruneExpired(cleanupTime), false);
 });
