@@ -223,6 +223,7 @@ async function handle(req, res) {
   if (await handleAdminMessageRoutes(req, res, url, {
     sendJson, readBody, jsonRequestAllowed, originAllowed, isAdmin,
     messageRepository, messageBackupManager, audit, log, readNdjson,
+    readAuditEvents: () => readNdjson(auditFile, 200),
     getProfile: () => profile, getSite: () => site
   })) return;
   if (await handleContactRoute(req, res, url, {
