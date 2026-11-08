@@ -179,13 +179,13 @@ test("fails closed on invalid persisted records and duplicate stable IDs", async
     const filePath = join(directory, "messages.ndjson");
     const repository = createFileMessageRepository({ filePath });
 
-    await writeFile(filePath, `${JSON.stringify({ id: "duplicate", name: "First" })}\\n${JSON.stringify({ id: "duplicate", name: "Second" })}\\n`);
+    await writeFile(filePath, `${JSON.stringify({ id: "duplicate", name: "First" })}\n${JSON.stringify({ id: "duplicate", name: "Second" })}\n`);
     await assert.rejects(repository.readAll(), /IDs are duplicated/);
 
-    await writeFile(filePath, `${JSON.stringify({ id: "valid", status: "unknown" })}\\n`);
+    await writeFile(filePath, `${JSON.stringify({ id: "valid", status: "unknown" })}\n`);
     await assert.rejects(repository.readAll(), /status is invalid/);
 
-    await writeFile(filePath, `${JSON.stringify(["not", "a", "message"])}\\n`);
+    await writeFile(filePath, `${JSON.stringify(["not", "a", "message"])}\n`);
     await assert.rejects(repository.readAll(), /record is invalid/);
   } finally {
     await rm(directory, { recursive: true, force: true });
