@@ -11,6 +11,13 @@ function fixture(overrides = {}) {
     hasValidToken(token, at = 100) {
       const createdAt = sessions.get(hashSessionToken(token));
       return Number.isFinite(createdAt) && at >= createdAt && at - createdAt < 1000;
+    },
+    pruneExpired(at = 100) {
+      let changed = false;
+      for (const [key, createdAt] of sessions) {
+        if (createdAt <= at - 1000) { sessions.delete(key); changed = true; }
+      }
+      return changed;
     }
   };
   const service = createAuthService({
@@ -95,6 +102,13 @@ test("continues processing queued mutations after a persistence failure", async 
     hasValidToken(token, at = 100) {
       const createdAt = sessions.get(hashSessionToken(token));
       return Number.isFinite(createdAt) && at >= createdAt && at - createdAt < 1000;
+    },
+    pruneExpired(at = 100) {
+      let changed = false;
+      for (const [key, createdAt] of sessions) {
+        if (createdAt <= at - 1000) { sessions.delete(key); changed = true; }
+      }
+      return changed;
     }
   };
   let tokenCount = 0;
@@ -130,4 +144,71 @@ test("restores a revoked session when persistence fails", async () => {
   await assert.rejects(h.service.revokeSession(token), /disk unavailable/);
   assert.equal(h.service.isAuthenticated(token), true);
   assert.equal(h.sessions.get(hashSessionToken(token)), 100);
+});
+
+
+test("serializes expiry cleanup with session mutations and persists removals", async () => {
+  let currentTime = 100;
+  const sessions = new Map();
+  let persistCalls = 0;
+  const sessionStore = {
+    sessions,
+    hasValidToken(token, at) {
+      const createdAt = sessions.get(hashSessionToken(token));
+      return Number.isSafeInteger(createdAt) && at >= createdAt && at - createdAt < 1000;
+    },
+    pruneExpired(at) {
+      let changed = false;
+      for (const [key, createdAt] of sessions) {
+        if (createdAt <= at - 1000) { sessions.delete(key); changed = true; }
+      }
+      return changed;
+    }
+  };
+  const service = createAuthService({
+    sessionStore,
+    createToken: () => "session-token-created-for-expiry-check",
+    now: () => currentTime,
+    persistSessions: async () => { persistCalls += 1; }
+  });
+  const token = await service.createSession();
+  currentTime = 1100;
+  assert.equal(await service.pruneExpiredSessions(), true);
+  assert.equal(service.isAuthenticated(token), false);
+  assert.equal(sessions.size, 0);
+  assert.equal(persistCalls, 2);
+  assert.equal(await service.pruneExpiredSessions(), false);
+  assert.equal(persistCalls, 2);
+});
+
+test("restores all sessions when expiry cleanup persistence fails", async () => {
+  let currentTime = 100;
+  let shouldFail = false;
+  const sessions = new Map();
+  const sessionStore = {
+    sessions,
+    hasValidToken(token, at) {
+      const createdAt = sessions.get(hashSessionToken(token));
+      return Number.isSafeInteger(createdAt) && at >= createdAt && at - createdAt < 1000;
+    },
+    pruneExpired(at) {
+      let changed = false;
+      for (const [key, createdAt] of sessions) {
+        if (createdAt <= at - 1000) { sessions.delete(key); changed = true; }
+      }
+      return changed;
+    }
+  };
+  const service = createAuthService({
+    sessionStore,
+    createToken: () => "session-token-for-cleanup-rollback-test",
+    now: () => currentTime,
+    persistSessions: async () => { if (shouldFail) throw new Error("disk unavailable"); }
+  });
+  const token = await service.createSession();
+  const key = hashSessionToken(token);
+  currentTime = 1100;
+  shouldFail = true;
+  await assert.rejects(service.pruneExpiredSessions(), /disk unavailable/);
+  assert.equal(sessions.get(key), 100);
 });
