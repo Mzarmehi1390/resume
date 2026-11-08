@@ -2,12 +2,12 @@ import { hashSessionToken } from "../infrastructure/security/session-tokens.js";
 
 const SESSION_TOKEN_PATTERN = /^[A-Za-z0-9._~-]{32,256}$/;
 
-export function createAuthService({ sessionStore, persistSessions, createToken, now = Date.now }) {
+export function createAuthService({ sessionStore, persistSessions, createToken, now = Date.now, maxSessions = 10 }) {
   if (!sessionStore || typeof sessionStore.hasValidToken !== "function" ||
       typeof sessionStore.pruneExpired !== "function" ||
       !(sessionStore.sessions instanceof Map) ||
       typeof persistSessions !== "function" || typeof createToken !== "function" ||
-      typeof now !== "function") {
+      typeof now !== "function" || !Number.isSafeInteger(maxSessions) || maxSessions < 1 || maxSessions > 10_000) {
     throw new TypeError("Auth service requires a session store, persistence, token factory, and clock");
   }
 
@@ -37,11 +37,25 @@ export function createAuthService({ sessionStore, persistSessions, createToken, 
         }
         const createdAt = now();
         if (!Number.isSafeInteger(createdAt) || createdAt < 0) throw new TypeError("Session clock must return a valid timestamp");
-        sessionStore.sessions.set(key, createdAt);
+        const before = new Map(sessionStore.sessions);
         try {
+          // Remove stale records before applying the active-session ceiling.
+          sessionStore.pruneExpired(createdAt);
+          if (sessionStore.sessions.size >= maxSessions) {
+            const oldest = [...sessionStore.sessions.entries()]
+              .sort((left, right) => left[1] - right[1]);
+            const removeCount = sessionStore.sessions.size - maxSessions + 1;
+            for (let index = 0; index < removeCount; index += 1) {
+              sessionStore.sessions.delete(oldest[index][0]);
+            }
+          }
+          sessionStore.sessions.set(key, createdAt);
           await persistSessions();
         } catch (error) {
-          sessionStore.sessions.delete(key);
+          sessionStore.sessions.clear();
+          for (const [existingKey, existingCreatedAt] of before) {
+            sessionStore.sessions.set(existingKey, existingCreatedAt);
+          }
           throw error;
         }
         return token;
