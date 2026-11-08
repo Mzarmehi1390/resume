@@ -75,11 +75,12 @@ export function createFileContentRepository({ stateFile, profileFile, siteFile, 
     saveSite: (nextSite, expectedRevision) => serialize(async () => {
       if (expectedRevision !== state.revision) throw Object.assign(new Error("Content revision conflict"), { code: "REVISION_CONFLICT", currentRevision: state.revision });
       if (!nextSite || typeof nextSite !== "object" || Array.isArray(nextSite)) throw new TypeError("Invalid site content");
-      const { profile: nextProfile, revision: _revision, ...siteContent } = nextSite;
+      const { profile: nextProfile, revision: _revision, schemaVersion: _schemaVersion, ...siteContent } = nextSite;
       if (!validSite(siteContent) || (nextProfile !== undefined && !validProfile(nextProfile))) {
         throw new TypeError("Invalid site content");
       }
       const nextState = {
+        schemaVersion: 1,
         revision: state.revision + 1,
         profile: nextProfile === undefined ? state.profile : structuredClone(nextProfile),
         site: structuredClone(siteContent)
