@@ -13,12 +13,12 @@ function harness(overrides = {}) {
     isAdmin: () => true,
     getProfile: () => ({ name: "Sample" }),
     getSite: () => ({ title: "Sample site" }),
-    messageRepository: {
-      listPage: async (options) => ({ items: [], total: 0, ...options }),
-      readAll: async () => [],
-      updateStatus: async () => null
+    messageService: {
+      list: async (options) => ({ items: [], total: 0, ...options }),
+      getAll: async () => [],
+      updateStatus: async () => null,
+      listBackups: async () => [], createBackup: async () => ({ id: "backup-1", count: 0 }), restoreBackup: async () => ({ dryRun: true })
     },
-    messageBackupManager: { list: async () => [], create: async () => ({ id: "backup-1", count: 0 }), restore: async () => ({ dryRun: true }) },
     audit() {},
     log() {},
     readNdjson: async () => [],
@@ -42,7 +42,7 @@ test("requires an authenticated admin for message listing", async () => {
 
 test("validates message pagination before querying the repository", async () => {
   let queried = false;
-  const h = harness({ messageRepository: { listPage: async () => { queried = true; return {}; } } });
+  const h = harness({ messageService: { list: async () => { queried = true; return {}; } } });
   const result = await handleAdminMessageRoutes({ method: "GET" }, h.response, new URL("http://localhost/api/admin/messages?limit=500&status=invalid"), h.dependencies);
   assert.equal(result, true);
   assert.equal(h.calls.at(-1).status, 400);
@@ -82,7 +82,7 @@ test("reads audit events through an injected reader for admin statistics", async
   let read = false;
   const h = harness({
     readAuditEvents: async () => { read = true; return events; },
-    messageRepository: { readAll: async () => [{ status: "unread" }, { status: "read" }] }
+    messageService: { getAll: async () => [{ status: "unread" }, { status: "read" }] }
   });
   const result = await handleAdminMessageRoutes(
     { method: "GET" },
