@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { handleAdminAuthRoute } from "../src/http/routes/admin-auth-routes.js";
 import { hashSessionToken } from "../src/infrastructure/security/session-tokens.js";
+import { createAuthService } from "../src/application/auth-service.js";
 
 function harness(overrides = {}) {
   const calls = [];
@@ -17,7 +18,6 @@ function harness(overrides = {}) {
     clientAddress: () => "127.0.0.1",
     secureStringEqual: (a, b) => a === b,
     cookies: () => ({}),
-    sessions,
     loginAttempts,
     requestWindowMs: 60_000,
     maxLoginAttempts: 2,
@@ -28,6 +28,15 @@ function harness(overrides = {}) {
     log() {},
     ...overrides
   };
+  const sessionStore = { sessions, hasValidToken(token, at = Date.now()) {
+    const createdAt = sessions.get(hashSessionToken(token));
+    return Number.isFinite(createdAt) && at >= createdAt && at - createdAt < 8 * 60 * 60 * 1000;
+  } };
+  dependencies.authService = overrides.authService || createAuthService({
+    sessionStore,
+    persistSessions: dependencies.persistSessions,
+    createToken: dependencies.createToken
+  });
   const response = { setHeader(name, value) { headers[name] = value; } };
   return { calls, headers, response, sessions, loginAttempts, dependencies, get persistCount() { return persistCount; } };
 }
