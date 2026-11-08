@@ -11,7 +11,7 @@ export function createFileContentRepository({ stateFile, profileFile, siteFile, 
     throw new TypeError("Default content does not satisfy the domain schema");
   }
 
-  let state = { revision: 1, profile: structuredClone(defaultProfile), site: structuredClone(defaultSite) };
+  let state = { schemaVersion: 1, revision: 1, profile: structuredClone(defaultProfile), site: structuredClone(defaultSite) };
   let queue = Promise.resolve();
 
   function serialize(operation) {
@@ -45,16 +45,17 @@ export function createFileContentRepository({ stateFile, profileFile, siteFile, 
     load: () => serialize(async () => {
       const savedState = await readJson(stateFile);
       if (savedState !== null) {
-        if (!savedState || (savedState.revision !== undefined && (!Number.isSafeInteger(savedState.revision) || savedState.revision < 1)) || !validProfile(savedState.profile) || !validSite(savedState.site)) {
+        if (!savedState || (savedState.schemaVersion !== undefined && savedState.schemaVersion !== 1) || (savedState.revision !== undefined && (!Number.isSafeInteger(savedState.revision) || savedState.revision < 1)) || !validProfile(savedState.profile) || !validSite(savedState.site)) {
           throw new Error("Persisted content state is invalid; refusing to overwrite it");
         }
-        state = { revision: savedState.revision || 1, profile: savedState.profile, site: savedState.site };
-        if (savedState.revision === undefined) await persist(state);
+        state = { schemaVersion: 1, revision: savedState.revision || 1, profile: savedState.profile, site: savedState.site };
+        if (savedState.revision === undefined || savedState.schemaVersion === undefined) await persist(state);
         return structuredClone(state);
       }
 
       const [legacyProfile, legacySite] = await Promise.all([readJson(profileFile), readJson(siteFile)]);
       state = {
+        schemaVersion: 1,
         revision: 1,
         profile: validProfile(legacyProfile) ? legacyProfile : structuredClone(defaultProfile),
         site: validSite(legacySite) ? legacySite : structuredClone(defaultSite)
