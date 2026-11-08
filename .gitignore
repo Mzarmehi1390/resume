@@ -1,4 +1,7 @@
 node_modules/
-data/
-.DS_Store
 .env
+.DS_Store
+
+data/*
+!data/profile.json
+!data/site.json
