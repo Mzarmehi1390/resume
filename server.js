@@ -10,6 +10,10 @@ import { createFileContentBackupManager } from "./src/infrastructure/persistence
 import { createFileMessageBackupManager } from "./src/infrastructure/persistence/file-message-backup.js";
 import { hashSessionToken } from "./src/infrastructure/security/session-tokens.js";
 import { defaultProfile, defaultSite } from "./src/config/default-content.js";
+import {
+  sendJson, readBody, escapeXml, secureStringEqual, clientAddress,
+  originAllowed, jsonRequestAllowed, requestId, cookies
+} from "./src/http/http-utils.js";
 import { chmod as chmodAsync, readFile as readFileAsync, rename as renameAsync, unlink as unlinkAsync, writeFile as writeFileAsync } from "node:fs/promises";
 
 const root = fileURLToPath(new URL(".", import.meta.url));
@@ -96,18 +100,7 @@ let profile = initialContent.profile;
 let site = initialContent.site;
 const contentTypes = { ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".svg": "image/svg+xml", ".ico": "image/x-icon", ".xml": "application/xml; charset=utf-8", ".txt": "text/plain; charset=utf-8", ".webmanifest": "application/manifest+json" };
 
-function sendJson(res, status, payload) {
-  res.writeHead(status, {
-    "Content-Type": "application/json; charset=utf-8",
-    "Cache-Control": "no-store",
-    "X-Content-Type-Options": "nosniff",
-    "X-Frame-Options": "DENY",
-    "Referrer-Policy": "strict-origin-when-cross-origin",
-    "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
-    "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'"
-  });
-  res.end(JSON.stringify(payload));
-}
+
 
 function log(level, event, details = {}) {
   const entry = { timestamp: new Date().toISOString(), level, event, ...details };
@@ -124,81 +117,19 @@ function audit(req, action, details = {}) {
   appendFile(auditFile, JSON.stringify(entry) + "\n", () => {});
 }
 
-function readBody(req) {
-  return new Promise((resolve, reject) => {
-    let body = "";
-    let settled = false;
-    const declaredLength = Number(req.headers["content-length"]);
-    if (Number.isFinite(declaredLength) && declaredLength > 10_000) {
-      settled = true;
-      req.resume();
-      reject(new Error("body_too_large"));
-      return;
-    }
-    req.on("data", (chunk) => {
-      if (settled) return;
-      body += chunk;
-      if (body.length > 10_000) {
-        settled = true;
-        reject(new Error("body_too_large"));
-        req.resume();
-      }
-    });
-    req.on("end", () => {
-      if (settled) return;
-      settled = true;
-      try { resolve(JSON.parse(body || "{}")); } catch { reject(new Error("invalid_json")); }
-    });
-    req.on("error", (error) => {
-      if (settled) return;
-      settled = true;
-      reject(error);
-    });
-  });
-}
 
-function escapeXml(value) {
-  return String(value).replace(/[<>&'"]/g, (character) => ({
-    "<": "&lt;",
-    ">": "&gt;",
-    "&": "&amp;",
-    "'": "&apos;",
-    '"': "&quot;"
-  })[character]);
-}
 
-function secureStringEqual(left, right) {
-  const leftBuffer = Buffer.from(String(left));
-  const rightBuffer = Buffer.from(String(right));
-  if (leftBuffer.length !== rightBuffer.length) return false;
-  return crypto.timingSafeEqual(leftBuffer, rightBuffer);
-}
 
-function clientAddress(req) {
-  if (trustProxy && req.headers["x-forwarded-for"]) return String(req.headers["x-forwarded-for"]).split(",")[0].trim();
-  return req.socket.remoteAddress || "unknown";
-}
 
-function originAllowed(req) {
-  const origin = req.headers.origin;
-  if (!origin) return true;
-  try {
-    return new URL(origin).host === req.headers.host;
-  } catch {
-    return false;
-  }
-}
 
-function jsonRequestAllowed(req) {
-  return String(req.headers["content-type"] || "").toLowerCase().split(";")[0].trim() === "application/json";
-}
 
-function requestId(req) {
-  const candidate = String(req.headers["x-request-id"] || "");
-  return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(candidate)
-    ? candidate
-    : crypto.randomUUID();
-}
+
+
+
+
+
+
+
 
 function atomicWrite(file, content) {
   const previous = writeQueues.get(file) || Promise.resolve();
@@ -218,19 +149,7 @@ function atomicWrite(file, content) {
   });
 }
 
-function cookies(req) {
-  const parsed = {};
-  for (const part of (req.headers.cookie || "").split(";").filter(Boolean)) {
-    const [key, ...value] = part.trim().split("=");
-    if (!key) continue;
-    try {
-      parsed[key] = decodeURIComponent(value.join("="));
-    } catch {
-      parsed[key] = "";
-    }
-  }
-  return parsed;
-}
+
 
 function isAdmin(req) {
   const token = cookies(req).admin_session;
@@ -320,7 +239,7 @@ async function handle(req, res) {
     if (!jsonRequestAllowed(req)) return sendJson(res, 415, { error: "نوع محتوای درخواست باید JSON باشد." });
     if (!originAllowed(req)) return sendJson(res, 403, { error: "مبدأ درخواست معتبر نیست." });
     try {
-      const client = clientAddress(req);
+      const client = clientAddress(req, trustProxy);
       const now = Date.now();
       const attempts = (loginAttempts.get(client) || []).filter((time) => now - time < requestWindowMs);
       if (attempts.length >= maxLoginAttempts) return sendJson(res, 429, { error: "تلاش‌های ورود بیش از حد مجاز است. لطفاً کمی بعد دوباره تلاش کنید." });
