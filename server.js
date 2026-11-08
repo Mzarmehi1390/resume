@@ -5,6 +5,8 @@ import { extname, join, normalize, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { isSafeHref, validProfile, validSite } from "./src/domain/validation.js";
 import { createFileMessageRepository } from "./src/infrastructure/persistence/file-message-repository.js";
+import { createFileContentRepository } from "./src/infrastructure/persistence/file-content-repository.js";
+import { defaultProfile, defaultSite } from "./src/config/default-content.js";
 import { chmod as chmodAsync, readFile as readFileAsync, rename as renameAsync, unlink as unlinkAsync, writeFile as writeFileAsync } from "node:fs/promises";
 
 const root = fileURLToPath(new URL(".", import.meta.url));
@@ -69,166 +71,16 @@ const cleanupTimer = setInterval(() => {
 }, requestWindowMs);
 cleanupTimer.unref();
 
-const defaultProfile = {
-  "name": "آریا نادری",
-  "role": "توسعه‌دهنده وب و طراح محصول",
-  "location": "تهران، ایران · آماده همکاری دورکاری",
-  "availability": "پروفایل نمونه — آماده نمایش و شخصی‌سازی",
-  "bio": "من یک توسعه‌دهنده وب و طراح محصول هستم که به ساخت تجربه‌های دیجیتال ساده، سریع و کاربردی علاقه دارم. از شناخت مسئله و طراحی رابط تا پیاده‌سازی فرانت‌اند و بک‌اند، تلاش می‌کنم هر ایده را به محصولی قابل استفاده و قابل اعتماد تبدیل کنم. این رزومه یک محتوای نمایشی است و اطلاعات آن برای نمونه‌سازی نوشته شده است.",
-  "stats": [
-    {
-      "value": "۵+",
-      "label": "سال تجربه نمونه"
-    },
-    {
-      "value": "۱۸",
-      "label": "پروژه نمایشی"
-    },
-    {
-      "value": "۶",
-      "label": "تیم همکار"
-    }
-  ],
-  "skills": [
-    "JavaScript",
-    "TypeScript",
-    "React",
-    "Next.js",
-    "Node.js",
-    "HTML & CSS",
-    "REST API",
-    "UI/UX Design"
-  ],
-  "projects": [
-    {
-      "title": "فروشگاه آنلاین نُوا",
-      "type": "تجارت الکترونیک · ۲۰۲۵",
-      "description": "طراحی و پیاده‌سازی فروشگاه اینترنتی نمونه با جست‌وجوی محصولات، سبد خرید و فرایند ثبت سفارش ساده.",
-      "tag": "Full-stack",
-      "accent": "violet"
-    },
-    {
-      "title": "داشبورد دیدار",
-      "type": "مدیریت و تحلیل داده · ۲۰۲۴",
-      "description": "ساخت داشبورد مدیریتی واکنش‌گرا برای مشاهده شاخص‌ها، گزارش‌ها و وضعیت فعالیت‌های یک تیم فرضی.",
-      "tag": "Frontend",
-      "accent": "cyan"
-    },
-    {
-      "title": "سامانه رزروینو",
-      "type": "رزرو آنلاین · ۲۰۲۳",
-      "description": "طراحی تجربه رزرو خدمات با تقویم تعاملی، فرم‌های ساده و پنل مدیریت زمان‌بندی.",
-      "tag": "Product design",
-      "accent": "peach"
-    }
-  ],
-  "experience": [
-    {
-      "period": "۱۴۰۳ — اکنون",
-      "company": "استودیو سپهر (نمونه)",
-      "role": "توسعه‌دهنده ارشد وب",
-      "description": "توسعه رابط‌های واکنش‌گرا، طراحی API و همکاری با تیم طراحی برای بهبود تجربه محصولات دیجیتال."
-    },
-    {
-      "period": "۱۴۰۱ — ۱۴۰۳",
-      "company": "راهکار داده‌نگار (نمونه)",
-      "role": "توسعه‌دهنده فرانت‌اند",
-      "description": "پیاده‌سازی کامپوننت‌های قابل استفاده مجدد، اتصال به سرویس‌های بک‌اند و بهینه‌سازی عملکرد صفحات."
-    },
-    {
-      "period": "۱۳۹۹ — ۱۴۰۱",
-      "company": "پروژه‌های مستقل (نمونه)",
-      "role": "طراح رابط کاربری و توسعه‌دهنده",
-      "description": "طراحی و ساخت وب‌سایت‌های معرفی، صفحات فرود و نمونه‌های اولیه برای کسب‌وکارهای فرضی."
-    }
-  ],
-  "socials": [
-    {
-      "label": "LinkedIn",
-      "href": "#"
-    },
-    {
-      "label": "GitHub",
-      "href": "#"
-    },
-    {
-      "label": "Dribbble",
-      "href": "#"
-    }
-  ]
-};
-let profile = defaultProfile;
-if (existsSync(profileFile)) {
-  try { profile = { ...defaultProfile, ...JSON.parse(await readFileAsync(profileFile, "utf8")) }; } catch { console.warn("Could not load saved profile; using defaults."); }
-}
-const defaultSite = {
-  "settings": {
-    "siteName": "آریا نادری",
-    "tagline": "از ایده تا تجربه‌ای ساده و ماندگار.",
-    "description": "نمونه نمایشی رزومه و پورتفولیوی آریا نادری؛ توسعه‌دهنده وب و طراح محصول. تمام اطلاعات این وب‌سایت ساختگی و قابل ویرایش هستند.",
-    "accent": "#c5b7ff",
-    "defaultTheme": "dark",
-    "showAvailability": true
-  },
-  "navigation": [
-    {
-      "label": "خانه",
-      "href": "/"
-    },
-    {
-      "label": "پروژه‌ها",
-      "href": "/work.html"
-    },
-    {
-      "label": "درباره من",
-      "href": "/about.html"
-    },
-    {
-      "label": "یادداشت‌ها",
-      "href": "/journal.html"
-    },
-    {
-      "label": "ارتباط",
-      "href": "/contact.html"
-    }
-  ],
-  "services": [
-    "طراحی و توسعه وب‌سایت واکنش‌گرا",
-    "پیاده‌سازی رابط کاربری با React و Next.js",
-    "طراحی تجربه کاربری و نمونه اولیه محصول",
-    "توسعه API و اتصال سرویس‌ها"
-  ],
-  "posts": [
-    {
-      "slug": "designing-for-clarity",
-      "title": "چطور یک رابط کاربری ساده و قابل فهم بسازیم؟",
-      "excerpt": "چند اصل کاربردی برای کاهش پیچیدگی و کمک به کاربران در رسیدن به هدفشان.",
-      "content": "یک رابط خوب قرار نیست همه قابلیت‌ها را هم‌زمان نمایش دهد؛ باید مسیر اصلی کاربر را روشن کند. ابتدا مسئله را دقیق تعریف کنید، سپس اطلاعات را اولویت‌بندی کنید و در هر صفحه فقط اقدام‌های مرتبط را برجسته نگه دارید. استفاده از واژه‌های آشنا، بازخورد روشن و الگوهای یکسان باعث می‌شود کاربر با اطمینان بیشتری از محصول استفاده کند.",
-      "date": "۱۴۰۴/۰۸/۲۱",
-      "readTime": "۴ دقیقه"
-    },
-    {
-      "slug": "building-responsive-websites",
-      "title": "چرا طراحی واکنش‌گرا فقط کوچک کردن صفحه نیست؟",
-      "excerpt": "نگاهی کوتاه به چیدمان، اولویت محتوا و تجربه کاربری در اندازه‌های مختلف نمایشگر.",
-      "content": "طراحی واکنش‌گرا یعنی محتوا و تعامل‌ها در هر اندازه نمایشگر منطقی باقی بمانند. گاهی لازم است ترتیب بخش‌ها تغییر کند، فاصله‌ها بازتنظیم شوند یا یک الگوی تعاملی ساده‌تر انتخاب شود. بهتر است تصمیم‌ها را بر اساس نیاز محتوا و رفتار واقعی کاربر بگیریم، نه صرفاً بر اساس چند عرض ثابت.",
-      "date": "۱۴۰۴/۰۶/۱۲",
-      "readTime": "۵ دقیقه"
-    }
-  ],
-  "testimonials": [
-    {
-      "quote": "همکاری در این پروژه نمونه نشان داد که توجه به جزئیات و ارتباط شفاف چقدر می‌تواند روند ساخت محصول را بهتر کند.",
-      "author": "نگار محمدی (نمونه)",
-      "role": "مدیر محصول، پروژه دیدار"
-    }
-  ]
-};
-let site = defaultSite;
-if (existsSync(siteFile)) {
-  try { site = { ...defaultSite, ...JSON.parse(await readFileAsync(siteFile, "utf8")) }; } catch { console.warn("Could not load saved site settings; using defaults."); }
-}
-
+const contentRepository = createFileContentRepository({
+  stateFile: join(dataDir, "content-state.json"),
+  profileFile,
+  siteFile,
+  defaultProfile,
+  defaultSite
+});
+const initialContent = await contentRepository.load();
+let profile = initialContent.profile;
+let site = initialContent.site;
 const contentTypes = { ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".svg": "image/svg+xml", ".ico": "image/x-icon", ".xml": "application/xml; charset=utf-8", ".txt": "text/plain; charset=utf-8", ".webmanifest": "application/manifest+json" };
 
 function sendJson(res, status, payload) {
@@ -373,16 +225,16 @@ function isAdmin(req) {
   return Boolean(createdAt && Date.now() - createdAt < 8 * 60 * 60 * 1000);
 }
 
-function saveProfile(nextProfile) {
-  profile = { ...defaultProfile, ...nextProfile };
-  mkdirSync(dataDir, { recursive: true });
-  return atomicWrite(profileFile, JSON.stringify(profile, null, 2));
+async function saveProfile(nextProfile) {
+  profile = await contentRepository.saveProfile(nextProfile);
+  return profile;
 }
 
-function saveSite(nextSite) {
-  site = { ...defaultSite, ...nextSite };
-  mkdirSync(dataDir, { recursive: true });
-  return atomicWrite(siteFile, JSON.stringify(site, null, 2));
+async function saveSite(nextSite) {
+  const saved = await contentRepository.saveSite(nextSite);
+  profile = saved.profile;
+  site = saved.site;
+  return saved;
 }
 
 function persistSessions() {
@@ -523,7 +375,6 @@ async function handle(req, res) {
       const nextSite = await readBody(req);
       if (!validSite(nextSite) || (nextSite.profile && !validProfile(nextSite.profile))) return sendJson(res, 400, { error: "ساختار محتوای سایت معتبر نیست." });
       await saveSite(nextSite);
-      if (nextSite.profile) await saveProfile(nextSite.profile);
       audit(req, "site.updated", { sections: Object.keys(nextSite) });
       return sendJson(res, 200, { message: "محتوای کامل سایت ذخیره شد.", site: { ...site, profile } });
     } catch (error) {
