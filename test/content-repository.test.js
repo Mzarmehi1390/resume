@@ -35,13 +35,15 @@ test("imports legacy content and atomically persists the combined content state"
       profile: nextProfile,
       settings: { ...loaded.site.settings, tagline: "Updated tagline" }
     };
-    const saved = await repository.saveSite(nextSite);
+    const saved = await repository.saveSite(nextSite, loaded.revision);
     assert.equal(saved.profile.name, "Updated profile");
+    assert.equal(saved.revision, loaded.revision + 1);
     assert.equal(saved.site.settings.tagline, "Updated tagline");
     assert.equal(Object.hasOwn(saved.site, "profile"), false);
 
     const restarted = createRepository(directory);
     const afterRestart = await restarted.load();
+    assert.equal(afterRestart.revision, saved.revision);
     assert.equal(afterRestart.profile.name, "Updated profile");
     assert.equal(afterRestart.site.settings.tagline, "Updated tagline");
     const persisted = JSON.parse(await readFile(join(directory, "content-state.json"), "utf8"));
@@ -57,8 +59,8 @@ test("rejects invalid updates without changing the persisted content", async () 
   try {
     const repository = createRepository(directory);
     const initial = await repository.load();
-    await assert.rejects(repository.saveProfile({ name: "incomplete" }), /Invalid profile/);
-    await assert.rejects(repository.saveSite({ settings: {} }), /Invalid site/);
+    await assert.rejects(repository.saveProfile({ name: "incomplete" }, initial.revision), /Invalid profile/);
+    await assert.rejects(repository.saveSite({ settings: {} }, initial.revision), /Invalid site/);
     assert.deepEqual(repository.get(), initial);
     const afterRestart = await createRepository(directory).load();
     assert.deepEqual(afterRestart, initial);
@@ -72,6 +74,40 @@ test("fails closed when the canonical content state is malformed", async () => {
   try {
     await writeFile(join(directory, "content-state.json"), JSON.stringify({ profile: { name: "broken" }, site: {} }));
     await assert.rejects(createRepository(directory).load(), /Persisted content state is invalid/);
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
+test("rejects stale content writes and preserves the latest revision", async () => {
+  const directory = await mkdtemp(join(tmpdir(), "portfolio-content-revision-"));
+  try {
+    const repository = createRepository(directory);
+    const initial = await repository.load();
+    const firstUpdate = { ...initial.site, settings: { ...initial.site.settings, tagline: "First update" } };
+    const secondUpdate = { ...initial.site, settings: { ...initial.site.settings, tagline: "Stale update" } };
+    const saved = await repository.saveSite(firstUpdate, initial.revision);
+    assert.equal(saved.revision, initial.revision + 1);
+    await assert.rejects(
+      repository.saveSite(secondUpdate, initial.revision),
+      (error) => error.code === "REVISION_CONFLICT" && error.currentRevision === saved.revision
+    );
+    assert.equal(repository.get().site.settings.tagline, "First update");
+    assert.equal(repository.get().revision, saved.revision);
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
+test("migrates canonical snapshots created before revision tracking", async () => {
+  const directory = await mkdtemp(join(tmpdir(), "portfolio-content-old-state-"));
+  try {
+    await writeFile(join(directory, "content-state.json"), JSON.stringify({ profile: defaultProfile, site: defaultSite }));
+    const repository = createRepository(directory);
+    const loaded = await repository.load();
+    assert.equal(loaded.revision, 1);
+    const persisted = JSON.parse(await readFile(join(directory, "content-state.json"), "utf8"));
+    assert.equal(persisted.revision, 1);
   } finally {
     await rm(directory, { recursive: true, force: true });
   }
