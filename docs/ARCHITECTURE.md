@@ -33,6 +33,7 @@ The container expects `/app/data` to be mounted as a persistent writable volume.
 - `src/http/routes/admin-message-routes.js`: authenticated admin message listing/status, message backups, export, and statistics endpoints; dependencies are injected by the server.
 - `src/http/routes/contact-routes.js`: public contact submission endpoint with injected validation, a dedicated rate-limit service, persistence, and logging dependencies.
 - `src/http/http-utils.js`: reusable HTTP boundary helpers for JSON responses, bounded body parsing, request IDs, origin/content-type checks, cookies, client address resolution, XML escaping, and constant-time string comparison.
+- Request-body parsing enforces a UTF-8 byte limit (not a character-count limit), rejects malformed declared lengths and invalid UTF-8, and Origin checks reject credential-bearing or path/query-bearing URLs.
 - `src/config/server-config.js`: immutable startup configuration, environment parsing, and validation for the listening port and public site URL.
 - `src/domain/validation.js`: content invariants and safe-link validation.
 - `src/infrastructure/logging/file-audit-log.js`: serialized NDJSON audit events with validated actions, timestamps and bounded metadata; configurable byte-size rotation and backup retention; isolated write-failure reporting; and a flush operation for graceful shutdown.
