@@ -76,3 +76,23 @@ test("exports current content through injected getters", async () => {
   assert.deepEqual(h.calls[0].body.profile, { name: "Sample" });
   assert.deepEqual(h.calls[0].body.site, { title: "Sample site" });
 });
+
+test("reads audit events through an injected reader for admin statistics", async () => {
+  const events = [{ action: "profile.updated" }];
+  let read = false;
+  const h = harness({
+    readAuditEvents: async () => { read = true; return events; },
+    messageRepository: { readAll: async () => [{ status: "unread" }, { status: "read" }] }
+  });
+  const result = await handleAdminMessageRoutes(
+    { method: "GET" },
+    h.response,
+    new URL("http://localhost/api/admin/stats"),
+    h.dependencies
+  );
+  assert.equal(result, true);
+  assert.equal(read, true);
+  assert.equal(h.calls[0].status, 200);
+  assert.deepEqual(h.calls[0].body.audit, events);
+  assert.deepEqual(h.calls[0].body.messages, { total: 2, unread: 1 });
+});
