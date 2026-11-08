@@ -38,7 +38,7 @@ This document defines the quality gates for evolving the portfolio from a single
 - Define versioned schemas and migrations for profile, site content, and messages.
 - Add explicit backup restore with validation and a dry-run preview.
 - Add pagination, filtering, archive, and deletion policies for contact messages.
-- Add optimistic concurrency/version checks to prevent silent overwrites in simultaneous admin sessions.
+- Add optimistic concurrency/version checks to prevent silent overwrites in simultaneous admin sessions. (Initial revision preconditions are implemented for the admin CMS.)
 
 **Exit criteria:** backup/restore round-trips are tested; concurrent updates cannot silently overwrite newer content.
 
