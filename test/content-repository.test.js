@@ -99,6 +99,16 @@ test("rejects stale content writes and preserves the latest revision", async () 
   }
 });
 
+test("fails closed for unsupported future content schema versions", async () => {
+  const directory = await mkdtemp(join(tmpdir(), "portfolio-content-future-state-"));
+  try {
+    await writeFile(join(directory, "content-state.json"), JSON.stringify({ schemaVersion: 999, revision: 1, profile: defaultProfile, site: defaultSite }));
+    const repository = createRepository(directory);
+    await assert.rejects(repository.load(), /Persisted content state is invalid/);
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});
 test("migrates canonical snapshots created before revision tracking", async () => {
   const directory = await mkdtemp(join(tmpdir(), "portfolio-content-old-state-"));
   try {
@@ -108,6 +118,7 @@ test("migrates canonical snapshots created before revision tracking", async () =
     assert.equal(loaded.revision, 1);
     const persisted = JSON.parse(await readFile(join(directory, "content-state.json"), "utf8"));
     assert.equal(persisted.revision, 1);
+    assert.equal(persisted.schemaVersion, 1);
   } finally {
     await rm(directory, { recursive: true, force: true });
   }
