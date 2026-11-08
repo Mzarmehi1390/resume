@@ -68,6 +68,43 @@ test("persists only current session hashes with restrictive file permissions", a
   assert.deepEqual(calls, ["mkdir", "write", ["chmod", "/data/sessions.json", 0o600]]);
 });
 
+
+test("validates session store configuration and persistence records", async () => {
+  assert.throws(() => createFileSessionStore({
+    filePath: "/data/sessions.json", exists: () => false, readFile: async () => "",
+    mkdir: async () => {}, atomicWrite: async () => {}, chmod: async () => {}, ttlMs: 0
+  }), /positive lifetime/);
+
+  const invalidKey = harness();
+  invalidKey.sessions.set("plaintext-session-token", 100);
+  await assert.rejects(invalidKey.store.persist(), /invalid record/);
+  assert.equal(invalidKey.calls.length, 0);
+
+  const invalidTimestamp = harness();
+  invalidTimestamp.sessions.set("a".repeat(64), Number.NaN);
+  await assert.rejects(invalidTimestamp.store.persist(), /invalid record/);
+  assert.equal(invalidTimestamp.calls.length, 0);
+
+  const oversized = harness();
+  for (let index = 0; index < 10_001; index += 1) {
+    oversized.sessions.set(index.toString(16).padStart(64, "0"), index);
+  }
+  await assert.rejects(oversized.store.persist(), /session limit/);
+  assert.equal(oversized.calls.length, 0);
+});
+
+test("rejects invalid cleanup timestamps and invalid hash output", () => {
+  const invalidClock = harness();
+  assert.throws(() => invalidClock.store.pruneExpired(Number.NaN), /valid timestamp/);
+
+  const invalidHash = createFileSessionStore({
+    filePath: "/data/sessions.json", exists: () => false, readFile: async () => "",
+    mkdir: async () => {}, atomicWrite: async () => {}, chmod: async () => {},
+    hashToken: () => "not-a-hash"
+  });
+  assert.equal(invalidHash.hasValidToken("opaque-token"), false);
+});
+
 test("prunes expired sessions and validates tokens against the configured lifetime", () => {
   const { store, sessions } = harness();
   const active = "active-session-token";
