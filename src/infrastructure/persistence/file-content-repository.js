@@ -45,10 +45,11 @@ export function createFileContentRepository({ stateFile, profileFile, siteFile, 
     load: () => serialize(async () => {
       const savedState = await readJson(stateFile);
       if (savedState !== null) {
-        if (!savedState || !Number.isSafeInteger(savedState.revision) || savedState.revision < 1 || !validProfile(savedState.profile) || !validSite(savedState.site)) {
+        if (!savedState || (savedState.revision !== undefined && (!Number.isSafeInteger(savedState.revision) || savedState.revision < 1)) || !validProfile(savedState.profile) || !validSite(savedState.site)) {
           throw new Error("Persisted content state is invalid; refusing to overwrite it");
         }
-        state = { revision: savedState.revision, profile: savedState.profile, site: savedState.site };
+        state = { revision: savedState.revision || 1, profile: savedState.profile, site: savedState.site };
+        if (savedState.revision === undefined) await persist(state);
         return structuredClone(state);
       }
 
