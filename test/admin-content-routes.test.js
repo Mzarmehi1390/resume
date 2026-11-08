@@ -15,6 +15,8 @@ function harness(overrides = {}) {
     validProfile: () => true,
     validSite: () => true,
     contentRepository,
+    getProfile: () => ({ name: "Sample" }),
+    getSite: () => ({ title: "Sample site" }),
     saveProfile: async (profile) => profile,
     saveSite: async (site) => ({ profile: { name: "Sample" }, site }),
     contentBackupManager: {
