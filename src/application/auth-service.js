@@ -79,6 +79,22 @@ export function createAuthService({ sessionStore, persistSessions, createToken, 
       });
     },
 
+    revokeAllSessions() {
+      return serializeMutation(async () => {
+        if (sessionStore.sessions.size === 0) return 0;
+        const before = new Map(sessionStore.sessions);
+        const revoked = sessionStore.sessions.size;
+        sessionStore.sessions.clear();
+        try {
+          await persistSessions();
+        } catch (error) {
+          for (const [key, createdAt] of before) sessionStore.sessions.set(key, createdAt);
+          throw error;
+        }
+        return revoked;
+      });
+    },
+
     pruneExpiredSessions() {
       return serializeMutation(async () => {
         const at = now();
