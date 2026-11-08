@@ -13,10 +13,14 @@ export function createContentService({ repository, initialContent }) {
     getProfile: () => structuredClone(content.profile),
     getSite: () => structuredClone(content.site),
     getSnapshot: () => structuredClone(content),
+    refresh: () => {
+      content = structuredClone(repository.get());
+      return structuredClone(content);
+    },
     saveProfile: async (nextProfile, expectedRevision) => {
-      const profile = await repository.saveProfile(nextProfile, expectedRevision);
-      content = { ...content, profile, revision: content.revision + 1 };
-      return structuredClone(profile);
+      await repository.saveProfile(nextProfile, expectedRevision);
+      content = structuredClone(repository.get());
+      return structuredClone(content.profile);
     },
     saveSite: async (nextSite, expectedRevision) => {
       const saved = await repository.saveSite(nextSite, expectedRevision);
