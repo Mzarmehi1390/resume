@@ -176,7 +176,7 @@ const handle = createHttpHandler({
     (req, res, url) => handleAdminContentRoutes(req, res, url, {
       sendJson, readBody, jsonRequestAllowed, originAllowed, isAdmin,
       validProfile, validSite, contentRepository, saveProfile: contentService.saveProfile, saveSite: contentService.saveSite,
-      contentBackupManager, audit, log, getProfile: contentService.getProfile, getSite: contentService.getSite, refreshContent: contentService.refresh
+      contentBackupManager, audit, log, getProfile: contentService.getProfile, getSite: contentService.getSite, refreshContent: contentService.refresh, refreshContent: contentService.refresh
     }),
     (req, res, url) => handleAdminMessageRoutes(req, res, url, {
       sendJson, readBody, jsonRequestAllowed, originAllowed, isAdmin,
