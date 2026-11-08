@@ -68,6 +68,30 @@ export async function handleAdminAuthRoute(req, res, url, {
     }
   }
 
+  if (url.pathname === "/api/admin/logout-all" && req.method === "POST") {
+    if (!originAllowed(req)) {
+      sendJson(res, 403, { error: "مبدأ درخواست معتبر نیست." });
+      return true;
+    }
+
+    const token = cookies(req)[sessionCookieName];
+    if (!token || !authService.isAuthenticated(token)) {
+      sendJson(res, 401, { error: "برای خروج از همه نشست‌ها باید وارد پنل شده باشید." });
+      return true;
+    }
+
+    try {
+      const revoked = await authService.revokeAllSessions();
+      audit(req, "auth.logout_all.succeeded", { revokedSessions: revoked });
+      res.setHeader("Set-Cookie", `${sessionCookieName}=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0${isProduction ? "; Secure" : ""}`);
+      sendJson(res, 200, { message: "خروج از همه نشست‌ها انجام شد.", revokedSessions: revoked });
+    } catch (error) {
+      log("error", "session.logout_all_persist_failed", { requestId: req.requestId, error: error.message });
+      sendJson(res, 503, { error: "خروج از همه نشست‌ها موقتاً ممکن نیست. دوباره تلاش کنید." });
+    }
+    return true;
+  }
+
   if (url.pathname === "/api/admin/logout" && req.method === "POST") {
     if (!originAllowed(req)) {
       sendJson(res, 403, { error: "مبدأ درخواست معتبر نیست." });
