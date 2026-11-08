@@ -289,3 +289,53 @@ test("rejects invalid active-session limits", () => {
     maxSessions: 0
   }), /session store, persistence/);
 });
+
+
+test("revokes every active session and persists once", async () => {
+  let tokenCount = 0;
+  const sessions = new Map();
+  const service = createAuthService({
+    sessionStore: {
+      sessions,
+      hasValidToken(token, at = 100) {
+        const createdAt = sessions.get(hashSessionToken(token));
+        return Number.isSafeInteger(createdAt) && at >= createdAt && at - createdAt < 1000;
+      },
+      pruneExpired() { return false; }
+    },
+    persistSessions: async () => {},
+    createToken: () => `bulk-revoke-session-${++tokenCount}-long-enough`,
+    now: () => 100
+  });
+  const first = await service.createSession();
+  const second = await service.createSession();
+  assert.equal(await service.revokeAllSessions(), 2);
+  assert.equal(service.isAuthenticated(first), false);
+  assert.equal(service.isAuthenticated(second), false);
+  assert.equal(sessions.size, 0);
+  assert.equal(await service.revokeAllSessions(), 0);
+});
+
+test("restores all sessions when bulk revocation persistence fails", async () => {
+  let tokenCount = 0;
+  let shouldFail = false;
+  const sessions = new Map();
+  const service = createAuthService({
+    sessionStore: {
+      sessions,
+      hasValidToken(token, at = 100) {
+        const createdAt = sessions.get(hashSessionToken(token));
+        return Number.isSafeInteger(createdAt) && at >= createdAt && at - createdAt < 1000;
+      },
+      pruneExpired() { return false; }
+    },
+    persistSessions: async () => { if (shouldFail) throw new Error("disk unavailable"); },
+    createToken: () => `bulk-rollback-session-${++tokenCount}-long-enough`,
+    now: () => 100
+  });
+  const token = await service.createSession();
+  shouldFail = true;
+  await assert.rejects(service.revokeAllSessions(), /disk unavailable/);
+  assert.equal(service.isAuthenticated(token), true);
+  assert.equal(sessions.size, 1);
+});
