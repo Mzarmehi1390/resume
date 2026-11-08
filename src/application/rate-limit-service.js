@@ -75,7 +75,7 @@ export function createRateLimitService({ windowMs, now = Date.now, maxEntries = 
     pruneExpired(at = now()) {
       validateTime(at);
       let removed = 0;
-      for (const key of entries.keys()) {
+      for (const key of [...entries.keys()]) {
         if (!activeEntries(key, at).length) removed += 1;
       }
       return removed;
