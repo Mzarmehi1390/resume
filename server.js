@@ -547,7 +547,7 @@ async function handle(req, res) {
     try {
       const messages = await messageRepository.readAll();
       const auditEvents = await readNdjson(auditFile, 200);
-      return sendJson(res, 200, { messages: { total: messages.length, unread: messages.filter((item) => item.status !== "read").length }, audit: auditEvents.slice(0, 20), uptimeSeconds: Math.round(process.uptime()) });
+      return sendJson(res, 200, { messages: { total: messages.length, unread: messages.filter((item) => (item.status || "unread") === "unread").length }, audit: auditEvents.slice(0, 20), uptimeSeconds: Math.round(process.uptime()) });
     } catch (error) { log("error", "admin.stats_failed", { requestId: req.requestId, error: error.message }); return sendJson(res, 500, { error: "خواندن آمار ممکن نشد." }); }
   }
   if (url.pathname === "/api/admin/export" && req.method === "GET") {
