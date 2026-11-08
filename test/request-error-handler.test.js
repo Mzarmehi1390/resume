@@ -24,7 +24,7 @@ test("destroys the response when headers have already been sent", () => {
     sendJson: () => calls.push("sendJson")
   });
 
-  assert.equal(calls[0][3].error, "stream failed");
+  assert.equal(calls[0][2].error, "stream failed");
   assert.equal(calls[1], "destroy");
   assert.equal(calls.includes("sendJson"), false);
 });
