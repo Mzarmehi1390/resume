@@ -49,7 +49,6 @@ export async function handleAdminAuthRoute(req, res, url, {
       try {
         token = await authService.createSession();
       } catch (error) {
-        sessions.delete(hashSessionToken(token));
         log("error", "session.persist_failed", { requestId: req.requestId, error: error.message });
         sendJson(res, 503, { error: "ورود موقتاً ممکن نیست. دوباره تلاش کنید." });
         return true;
