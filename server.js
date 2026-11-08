@@ -50,6 +50,7 @@ const { port, host, siteUrl, isProduction, trustProxy, trustedProxyHops, trusted
 const startedAt = new Date().toISOString();
 const sessions = new Map();
 const requestIdHeader = "X-Request-ID";
+const sessionCookieName = isProduction ? "__Host-admin_session" : "admin_session";
 
 const writeQueues = new Map();
 const metrics = { requests: 0, errors: 0 };
@@ -115,7 +116,7 @@ function atomicWrite(file, content) {
 }
 
 function isAdmin(req) {
-  return authService.isAuthenticated(cookies(req).admin_session);
+  return authService.isAuthenticated(cookies(req)[sessionCookieName]);
 }
 
 const sessionStore = createFileSessionStore({
@@ -176,6 +177,7 @@ const handle = createHttpHandler({
     (req, res, url) => handleAdminAuthRoute(req, res, url, {
       sendJson, readBody, jsonRequestAllowed, originAllowed,
       clientAddress: (request) => clientAddress(request, trustProxy, trustedProxyHops, trustedProxyAddresses),
+      sessionCookieName,
       secureStringEqual, cookies, authService, audit, loginRateLimiter,
       maxLoginAttempts, adminPassword, isProduction, log
     }),
