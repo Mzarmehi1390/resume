@@ -27,6 +27,7 @@ import { beginRequestContext } from "./src/http/request-context.js";
 import { handlePublicMetadataRoute } from "./src/http/routes/public-metadata-routes.js";
 import { handleSystemRoute } from "./src/http/routes/system-routes.js";
 import { handlePublicContentRoute } from "./src/http/routes/public-content-routes.js";
+import { createHttpHandler } from "./src/http/create-http-handler.js";
 import { appendFile as appendFileAsync, chmod as chmodAsync, readFile as readFileAsync, rename as renameAsync, unlink as unlinkAsync, writeFile as writeFileAsync } from "node:fs/promises";
 
 const root = fileURLToPath(new URL(".", import.meta.url));
@@ -158,49 +159,54 @@ async function readNdjson(file, limit = 100) {
   return content.split("\n").filter(Boolean).reverse().slice(0, limit).map((line) => JSON.parse(line));
 }
 
-async function handle(req, res) {
-  const headers = createSecurityHeaders({ isProduction });
-  const { url } = beginRequestContext(req, res, {
-    createRequestId: requestId, requestIdHeader, headers, metrics, log
-  });
-  if (await handleSystemRoute(req, res, url, {
-    sendJson, startedAt, uptime: () => process.uptime(), metrics, isAdmin,
-    dataDir, mkdir: mkdirSync, stat,
-    getProfile: () => profile, getSite: () => site, log
-  })) return;
-  if (handlePublicMetadataRoute(req, res, url, {
-    siteUrl, headers, escapeXml, getSite: () => site
-  })) return;
-  if (handlePublicContentRoute(req, res, url, {
-    sendJson, getProfile: () => profile, getSite: () => site
-  })) return;
-  if (await handleAdminAuthRoute(req, res, url, {
-    sendJson, readBody, jsonRequestAllowed, originAllowed,
-    clientAddress: (request) => clientAddress(request, trustProxy),
-    secureStringEqual, cookies, sessions, loginAttempts,
-    requestWindowMs, maxLoginAttempts, adminPassword, persistSessions,
-    createToken: () => crypto.randomUUID(), isProduction, log
-  })) return;
-  if (await handleAdminContentRoutes(req, res, url, {
-    sendJson, readBody, jsonRequestAllowed, originAllowed, isAdmin,
-    validProfile, validSite, contentRepository, saveProfile, saveSite,
-    contentBackupManager, audit, log, getProfile: () => profile, getSite: () => site
-  })) return;
-  if (await handleAdminMessageRoutes(req, res, url, {
-    sendJson, readBody, jsonRequestAllowed, originAllowed, isAdmin,
-    messageRepository, messageBackupManager, audit, log, readNdjson,
-    readAuditEvents: () => readNdjson(auditFile, 200),
-    getProfile: () => profile, getSite: () => site
-  })) return;
-  if (await handleContactRoute(req, res, url, {
-    sendJson, readBody, jsonRequestAllowed, originAllowed, clientAddress,
-    messageRepository, recentRequests, requestWindowMs, maxMessagesPerWindow,
-    createId: () => crypto.randomUUID(), log
-  })) return;
-  return handleStaticFile(req, res, url, {
-    publicDir, headers, contentTypes, existsSync, readFile, sendJson
-  });
-}
+const handle = createHttpHandler({
+  createSecurityHeaders,
+  isProduction,
+  beginRequestContext,
+  requestContextOptions: {
+    createRequestId: requestId, requestIdHeader, metrics, log
+  },
+  routes: [
+    (req, res, url) => handleSystemRoute(req, res, url, {
+      sendJson, startedAt, uptime: () => process.uptime(), metrics, isAdmin,
+      dataDir, mkdir: mkdirSync, stat,
+      getProfile: () => profile, getSite: () => site, log
+    }),
+    (req, res, url, headers) => handlePublicMetadataRoute(req, res, url, {
+      siteUrl, headers, escapeXml, getSite: () => site
+    }),
+    (req, res, url) => handlePublicContentRoute(req, res, url, {
+      sendJson, getProfile: () => profile, getSite: () => site
+    }),
+    (req, res, url) => handleAdminAuthRoute(req, res, url, {
+      sendJson, readBody, jsonRequestAllowed, originAllowed,
+      clientAddress: (request) => clientAddress(request, trustProxy),
+      secureStringEqual, cookies, sessions, loginAttempts,
+      requestWindowMs, maxLoginAttempts, adminPassword, persistSessions,
+      createToken: () => crypto.randomUUID(), isProduction, log
+    }),
+    (req, res, url) => handleAdminContentRoutes(req, res, url, {
+      sendJson, readBody, jsonRequestAllowed, originAllowed, isAdmin,
+      validProfile, validSite, contentRepository, saveProfile, saveSite,
+      contentBackupManager, audit, log, getProfile: () => profile, getSite: () => site
+    }),
+    (req, res, url) => handleAdminMessageRoutes(req, res, url, {
+      sendJson, readBody, jsonRequestAllowed, originAllowed, isAdmin,
+      messageRepository, messageBackupManager, audit, log, readNdjson,
+      readAuditEvents: () => readNdjson(auditFile, 200),
+      getProfile: () => profile, getSite: () => site
+    }),
+    (req, res, url) => handleContactRoute(req, res, url, {
+      sendJson, readBody, jsonRequestAllowed, originAllowed, clientAddress,
+      messageRepository, recentRequests, requestWindowMs, maxMessagesPerWindow,
+      createId: () => crypto.randomUUID(), log
+    })
+  ],
+  handleStaticFile,
+  staticOptions: {
+    publicDir, contentTypes, existsSync, readFile, sendJson
+  }
+});
 
 const server = createServer((req, res) => {
   handle(req, res).catch((error) => {
