@@ -8,7 +8,7 @@ function respond(sendJson, res, status, body) {
 export async function handleAdminMessageRoutes(req, res, url, dependencies) {
   const {
     sendJson, readBody, jsonRequestAllowed, originAllowed, isAdmin,
-    messageRepository, messageBackupManager, audit, log, readNdjson
+    messageRepository, messageBackupManager, audit, log, readNdjson, getProfile, getSite
   } = dependencies;
   if (url.pathname === "/api/admin/message-backups" && req.method === "GET") {
     if (!isAdmin(req)) return respond(sendJson, res, 401, { error: "نیاز به ورود ادمین است." });
@@ -72,7 +72,7 @@ export async function handleAdminMessageRoutes(req, res, url, dependencies) {
     if (!isAdmin(req)) return respond(sendJson, res, 401, { error: "نیاز به ورود ادمین است." });
     try {
       audit(req, "backup.exported");
-      return respond(sendJson, res, 200, { exportedAt: new Date().toISOString(), profile, site, messages: await messageRepository.readAll() });
+      return respond(sendJson, res, 200, { exportedAt: new Date().toISOString(), profile: getProfile(), site: getSite(), messages: await messageRepository.readAll() });
     } catch { return respond(sendJson, res, 500, { error: "خروجی‌گیری ممکن نشد." }); }
   }
   if (url.pathname.startsWith("/api/admin/messages/") && req.method === "PATCH") {
