@@ -1,5 +1,7 @@
 import { hashSessionToken } from "../infrastructure/security/session-tokens.js";
 
+const SESSION_TOKEN_PATTERN = /^[A-Za-z0-9._~-]{32,256}$/;
+
 export function createAuthService({ sessionStore, persistSessions, createToken, now = Date.now }) {
   if (!sessionStore || typeof sessionStore.hasValidToken !== "function" ||
       !(sessionStore.sessions instanceof Map) ||
@@ -18,13 +20,16 @@ export function createAuthService({ sessionStore, persistSessions, createToken, 
 
   return Object.freeze({
     isAuthenticated(token) {
+      if (typeof token !== "string" || !SESSION_TOKEN_PATTERN.test(token)) return false;
       return sessionStore.hasValidToken(token, now());
     },
 
     createSession() {
       return serializeMutation(async () => {
         const token = createToken();
-        if (typeof token !== "string" || !token) throw new TypeError("Token factory must return a non-empty string");
+        if (typeof token !== "string" || !SESSION_TOKEN_PATTERN.test(token)) {
+          throw new TypeError("Token factory must return a URL-safe token between 32 and 256 characters");
+        }
         const key = hashSessionToken(token);
         if (sessionStore.sessions.has(key)) {
           throw Object.assign(new Error("Token factory returned a duplicate session token"), { code: "SESSION_TOKEN_CONFLICT" });
@@ -44,7 +49,7 @@ export function createAuthService({ sessionStore, persistSessions, createToken, 
 
     revokeSession(token) {
       return serializeMutation(async () => {
-        if (typeof token !== "string" || !token) return false;
+        if (typeof token !== "string" || !SESSION_TOKEN_PATTERN.test(token)) return false;
         const key = hashSessionToken(token);
         if (!sessionStore.sessions.has(key)) return false;
         const createdAt = sessionStore.sessions.get(key);
