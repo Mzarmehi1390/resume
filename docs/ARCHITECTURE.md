@@ -15,12 +15,13 @@ The container expects `/app/data` to be mounted as a persistent writable volume.
 ## Current source boundaries
 
 - `server.js`: HTTP lifecycle, route dispatch, session orchestration, persistence wiring, and static serving.
+- `src/http/routes/admin-auth-routes.js`: admin login/logout endpoints with injected session, rate-limit, cookie, and persistence dependencies.
 - `src/http/routes/admin-content-routes.js`: authenticated profile/site editing and content-backup endpoints with injected dependencies.
 - `src/http/routes/admin-message-routes.js`: authenticated admin message listing/status, message backups, export, and statistics endpoints; dependencies are injected by the server.
 - `src/http/routes/contact-routes.js`: public contact submission endpoint with injected validation, rate-limit state, persistence, and logging dependencies.
 - `src/http/http-utils.js`: reusable HTTP boundary helpers for JSON responses, bounded body parsing, request IDs, origin/content-type checks, cookies, client address resolution, XML escaping, and constant-time string comparison.
 - `src/domain/validation.js`: content invariants and safe-link validation.
-- `src/infrastructure/security/session-tokens.js`: SHA-256 session-token key derivation; legacy plaintext session records are migrated at startup.
+- `src/infrastructure/security/session-tokens.js`: SHA-256 session-token key derivation; legacy plaintext session records are migrated at startup. Authentication route handlers store and revoke only token hashes; session loading, expiry cleanup, and persistence remain wired by the server.
 - `src/infrastructure/persistence/file-content-repository.js`: validated profile/site state with one atomic, schema-versioned canonical snapshot and monotonically increasing revisions; admin writes require the revision they read, and legacy JSON files are imported on first startup.
 - `src/infrastructure/persistence/file-content-backup.js`: immutable, SHA-256-checksummed content snapshots, integrity listing, dry-run restore previews, and revision-guarded restore.
 - `src/infrastructure/persistence/file-message-repository.js`: serialized NDJSON message storage, legacy-ID migration, stable message IDs, filtered pagination, atomic status updates, and checksum-guarded full replacement.
