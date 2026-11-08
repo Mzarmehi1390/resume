@@ -199,6 +199,19 @@ $("#save-profile").addEventListener("click", async () => { const form = $("#prof
 $("#refresh-messages").addEventListener("click", () => loadMessages(true).catch((error) => status($("#save-status"), error.message, true)));
 $("#load-more-messages").addEventListener("click", () => loadMessages(false).catch((error) => status($("#save-status"), error.message, true)));
 $("#message-filter").addEventListener("change", () => loadMessages(true).catch((error) => status($("#save-status"), error.message, true)));
+$("#logout-all").addEventListener("click", async (event) => {
+  const button = event.currentTarget;
+  if (!window.confirm("از تمام نشست‌های فعال ادمین خارج شوید؟ سایر مرورگرها نیز نیاز به ورود دوباره خواهند داشت.")) return;
+  button.disabled = true;
+  try {
+    const result = await request("/api/admin/logout-all", { method: "POST", body: "{}" });
+    status($("#backup-status"), result.message + " تعداد نشست‌های باطل‌شده: " + result.revokedSessions);
+    location.reload();
+  } catch (error) {
+    status($("#backup-status"), error.message || "خروج از همه نشست‌ها انجام نشد.", true);
+    button.disabled = false;
+  }
+});
 $("#logout").addEventListener("click", async () => { await request("/api/admin/logout", { method: "POST" }); location.reload(); });
 $("#export-data").addEventListener("click", async () => { try { const data = await request("/api/admin/export"); const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }); const link = document.createElement("a"); link.href = URL.createObjectURL(blob); link.download = `portfolio-backup-${new Date().toISOString().slice(0, 10)}.json`; link.click(); URL.revokeObjectURL(link.href); } catch (error) { status($("#save-status"), error.message, true); } });
 loadDashboard();
