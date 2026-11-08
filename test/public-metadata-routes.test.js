@@ -28,7 +28,7 @@ test("builds an escaped sitemap from current published posts", () => {
   assert.match(res.body, /https:\/\/portfolio\.example\//);
   assert.match(res.body, /post\.html\?slug=hello-world/);
   assert.match(res.body, /post\.html\?slug=a%26b/);
-  assert.match(res.body, /X-Content-Type-Options/);
+  assert.equal(res.headers["X-Content-Type-Options"], "nosniff");
 });
 
 test("serves robots policy with the canonical sitemap URL", () => {
