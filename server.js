@@ -357,6 +357,7 @@ async function handle(req, res) {
   }
   if (url.pathname === "/api/admin/profile" && req.method === "GET") {
     if (!isAdmin(req)) return sendJson(res, 401, { error: "نیاز به ورود ادمین است." });
+    res.setHeader("ETag", `"${contentRepository.get().revision}"`);
     return sendJson(res, 200, profile);
   }
   if (url.pathname === "/api/admin/profile" && req.method === "PUT") {
@@ -366,9 +367,12 @@ async function handle(req, res) {
     try {
       const nextProfile = await readBody(req);
       if (!validProfile(nextProfile)) return sendJson(res, 400, { error: "ساختار پروفایل معتبر نیست." });
-      await saveProfile(nextProfile);
+      const expectedRevision = Number(String(req.headers["if-match"] || "").replace(/^W\\//, "").replaceAll(\x22, ""));
+      if (!Number.isSafeInteger(expectedRevision) || expectedRevision < 1) return sendJson(res, 428, { error: "نسخهٔ محتوا ارسال نشده است. ابتدا پروفایل را دوباره دریافت کنید." });
+      await saveProfile(nextProfile, expectedRevision);
       audit(req, "profile.updated");
-      return sendJson(res, 200, { message: "پروفایل ذخیره شد.", profile });
+      res.setHeader("ETag", `"${contentRepository.get().revision}"`);
+      return sendJson(res, 200, { message: "پروفایل ذخیره شد.", profile, revision: contentRepository.get().revision });
     } catch (error) {
       return sendJson(res, error.message === "body_too_large" ? 413 : 400, { error: "اطلاعات پروفایل معتبر نیست." });
     }
