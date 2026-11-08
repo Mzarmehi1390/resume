@@ -24,7 +24,7 @@ export function readBody(req, maxBytes = 10_000) {
     const declaredLengthHeader = req.headers?.["content-length"];
     if (declaredLengthHeader !== undefined) {
       const declaredLength = Number(declaredLengthHeader);
-      if (!/^\\d+$/.test(String(declaredLengthHeader)) ||
+      if (!/^\d+$/.test(String(declaredLengthHeader)) ||
           !Number.isSafeInteger(declaredLength) || declaredLength > maxBytes) {
         settled = true;
         req.resume();
