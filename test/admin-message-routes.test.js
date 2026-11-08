@@ -51,7 +51,7 @@ test("validates message pagination before querying the repository", async () => 
 
 test("passes validated pagination filters to the message repository", async () => {
   let received;
-  const h = harness({ messageRepository: { listPage: async (options) => { received = options; return { items: [], total: 0 }; } } });
+  const h = harness({ messageService: { list: async (options) => { received = options; return { items: [], total: 0 }; } } });
   const result = await handleAdminMessageRoutes({ method: "GET" }, h.response, new URL("http://localhost/api/admin/messages?limit=10&offset=20&status=unread"), h.dependencies);
   assert.equal(result, true);
   assert.equal(h.calls.at(-1).status, 200);
