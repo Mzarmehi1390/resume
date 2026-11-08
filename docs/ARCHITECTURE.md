@@ -19,6 +19,7 @@ The container expects `/app/data` to be mounted as a persistent writable volume.
 - `src/http/static-file-handler.js`: isolated public-file delivery with traversal checks, branded 404 fallback, HEAD support, content types, and cache policies.
 - `src/http/security-headers.js`: immutable shared response security policy, including production-only HSTS.
 - `src/http/request-context.js`: request ID assignment, baseline header application, request metrics, and completion logging.
+- `src/http/routes/public-metadata-routes.js`: dynamic sitemap and crawler access policy generated from published content.
 - `src/http/routes/admin-auth-routes.js`: admin login/logout endpoints with injected session, rate-limit, cookie, and persistence dependencies.
 - `src/http/routes/admin-content-routes.js`: authenticated profile/site editing and content-backup endpoints with injected dependencies.
 - `src/http/routes/admin-message-routes.js`: authenticated admin message listing/status, message backups, export, and statistics endpoints; dependencies are injected by the server.
