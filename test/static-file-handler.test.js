@@ -84,7 +84,10 @@ test("returns JSON errors for API misses, unsupported methods, and read failures
   const method = response();
   await handleStaticFile({ method: "POST" }, method, new URL("http://example.test/"), deps);
   assert.equal(method.status, 405);
-  const brokenDeps = { ...deps, readFile(path, encoding, callback) { callback(new Error("disk failure")); } };
+  const brokenDeps = { ...deps, readFile(_path, encodingOrCallback, maybeCallback) {
+    const callback = typeof encodingOrCallback === "function" ? encodingOrCallback : maybeCallback;
+    callback(new Error("disk failure"));
+  } };
   const broken = response();
   await handleStaticFile({ method: "GET" }, broken, new URL("http://example.test/broken.css"), brokenDeps);
   assert.equal(broken.status, 500);
