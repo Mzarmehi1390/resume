@@ -46,23 +46,7 @@ const metrics = { requests: 0, errors: 0 };
 const requestWindowMs = 60_000;
 const maxMessagesPerWindow = 5;
 const maxLoginAttempts = 10;
-const cleanupTimer = setInterval(() => {
-  const cutoff = Date.now() - requestWindowMs;
-  for (const [client, timestamps] of recentRequests) {
-    const active = timestamps.filter((time) => time > cutoff);
-    if (active.length) recentRequests.set(client, active);
-    else recentRequests.delete(client);
-  }
-  for (const [client, timestamps] of loginAttempts) {
-    const active = timestamps.filter((time) => time > cutoff);
-    if (active.length) loginAttempts.set(client, active);
-    else loginAttempts.delete(client);
-  }
-  if (sessionStore.pruneExpired()) {
-    persistSessions().catch((error) => console.error("Could not persist session cleanup", error));
-  }
-}, requestWindowMs);
-cleanupTimer.unref();
+
 
 const contentRepository = createFileContentRepository({
   stateFile: join(dataDir, "content-state.json"),
@@ -142,6 +126,24 @@ function persistSessions() {
   return sessionStore.persist();
 }
 if (legacySessionsNeedMigration) await persistSessions();
+
+const cleanupTimer = setInterval(() => {
+  const cutoff = Date.now() - requestWindowMs;
+  for (const [client, timestamps] of recentRequests) {
+    const active = timestamps.filter((time) => time > cutoff);
+    if (active.length) recentRequests.set(client, active);
+    else recentRequests.delete(client);
+  }
+  for (const [client, timestamps] of loginAttempts) {
+    const active = timestamps.filter((time) => time > cutoff);
+    if (active.length) loginAttempts.set(client, active);
+    else loginAttempts.delete(client);
+  }
+  if (sessionStore.pruneExpired()) {
+    persistSessions().catch((error) => console.error("Could not persist session cleanup", error));
+  }
+}, requestWindowMs);
+cleanupTimer.unref();
 
 async function readNdjson(file, limit = 100) {
   if (!existsSync(file)) return [];
