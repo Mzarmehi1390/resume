@@ -14,12 +14,13 @@ The container expects `/app/data` to be mounted as a persistent writable volume.
 
 ## Current source boundaries
 
-- `server.js`: HTTP lifecycle, route dispatch, dependency wiring, and static serving.
+- `server.js`: HTTP lifecycle, route dispatch, dependency wiring, and static serving. Environment values are parsed once at startup through `src/config/server-config.js`.
 - `src/http/routes/admin-auth-routes.js`: admin login/logout endpoints with injected session, rate-limit, cookie, and persistence dependencies.
 - `src/http/routes/admin-content-routes.js`: authenticated profile/site editing and content-backup endpoints with injected dependencies.
 - `src/http/routes/admin-message-routes.js`: authenticated admin message listing/status, message backups, export, and statistics endpoints; dependencies are injected by the server.
 - `src/http/routes/contact-routes.js`: public contact submission endpoint with injected validation, rate-limit state, persistence, and logging dependencies.
 - `src/http/http-utils.js`: reusable HTTP boundary helpers for JSON responses, bounded body parsing, request IDs, origin/content-type checks, cookies, client address resolution, XML escaping, and constant-time string comparison.
+- `src/config/server-config.js`: immutable startup configuration, environment parsing, and validation for the listening port and public site URL.
 - `src/domain/validation.js`: content invariants and safe-link validation.
 - `src/infrastructure/logging/file-audit-log.js`: serialized append-only NDJSON audit events with injected filesystem operations and isolated write-failure reporting.
 - `src/infrastructure/security/session-tokens.js`: SHA-256 session-token key derivation.
