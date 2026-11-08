@@ -1,3 +1,4 @@
+import { isIP } from "node:net";
 import { isAbsolute, resolve } from "node:path";
 
 const DEFAULT_PORT = 3000;
@@ -20,6 +21,15 @@ function parseTrustedProxyHops(value) {
     throw new TypeError("TRUST_PROXY_HOPS must be an integer between 1 and 10.");
   }
   return hops;
+}
+
+function parseTrustedProxyAddresses(value) {
+  if (value === undefined || value === null || value.trim() === "") return Object.freeze([]);
+  const addresses = value.split(",").map((item) => item.trim());
+  if (addresses.some((address) => isIP(address) === 0) || new Set(addresses).size !== addresses.length) {
+    throw new TypeError("TRUST_PROXY_ADDRESSES must be a comma-separated list of unique IP addresses.");
+  }
+  return Object.freeze(addresses);
 }
 
 function parseSiteUrl(value) {
@@ -56,6 +66,7 @@ export function createServerConfig(env = process.env, rootDirectory = process.cw
     isProduction,
     trustProxy: env.TRUST_PROXY === "true",
     trustedProxyHops: parseTrustedProxyHops(env.TRUST_PROXY_HOPS),
+    trustedProxyAddresses: parseTrustedProxyAddresses(env.TRUST_PROXY_ADDRESSES),
     adminPassword: env.ADMIN_PASSWORD || (isProduction ? "" : "change-me-now")
   });
 }
