@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
 import { hashSessionToken } from "../infrastructure/security/session-tokens.js";
+import { SESSION_TTL_MS } from "../infrastructure/security/session-policy.js";
 
 const SESSION_TOKEN_PATTERN = /^[A-Za-z0-9._~-]{32,256}$/;
 
@@ -73,7 +74,7 @@ export function createAuthService({ sessionStore, persistSessions, createToken, 
       const at = now();
       const currentKey = typeof currentToken === "string" ? hashSessionToken(currentToken) : null;
       return [...sessionStore.sessions.entries()]
-        .filter(([, createdAt]) => Number.isSafeInteger(createdAt) && at >= createdAt && at - createdAt < 8 * 60 * 60 * 1000)
+        .filter(([, createdAt]) => Number.isSafeInteger(createdAt) && at >= createdAt && at - createdAt < SESSION_TTL_MS)
         .map(([key, createdAt]) => ({ id: publicIdFor(key), createdAt, current: key === currentKey }))
         .sort((a, b) => b.createdAt - a.createdAt);
     },
@@ -105,6 +106,7 @@ export function createAuthService({ sessionStore, persistSessions, createToken, 
           sessionStore.sessions.set(key, createdAt);
           throw error;
         }
+        publicSessionIds.delete(key);
         return true;
       });
     },
@@ -138,6 +140,9 @@ export function createAuthService({ sessionStore, persistSessions, createToken, 
           sessionStore.sessions.clear();
           for (const [key, createdAt] of before) sessionStore.sessions.set(key, createdAt);
           throw error;
+        }
+        for (const key of publicSessionIds.keys()) {
+          if (!sessionStore.sessions.has(key)) publicSessionIds.delete(key);
         }
         return true;
       });
