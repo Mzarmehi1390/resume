@@ -33,10 +33,36 @@ export function createFileMessageRepository({ filePath }) {
       }
 
       let migrated = false;
+      const seenIds = new Set();
       const normalized = messages.map((message) => {
-        if (message && message.id && typeof message.id === "string") return message;
-        migrated = true;
-        return { ...message, id: randomUUID(), status: message.status || "unread" };
+        if (!message || typeof message !== "object" || Array.isArray(message)) {
+          throw new Error("Persisted message record is invalid; refusing to continue");
+        }
+        if (message.id !== undefined && (typeof message.id !== "string" || !message.id || message.id.length > 100)) {
+          throw new Error("Persisted message ID is invalid; refusing to continue");
+        }
+        if (message.status !== undefined && !["unread", "read", "archived"].includes(message.status)) {
+          throw new Error("Persisted message status is invalid; refusing to continue");
+        }
+        if (message.email !== undefined && (typeof message.email !== "string" || message.email.length > 254)) {
+          throw new Error("Persisted message email is invalid; refusing to continue");
+        }
+        if (message.message !== undefined && (typeof message.message !== "string" || message.message.length > 4_000)) {
+          throw new Error("Persisted message body is invalid; refusing to continue");
+        }
+        if (message.createdAt !== undefined && (typeof message.createdAt !== "string" || !Number.isFinite(Date.parse(message.createdAt)))) {
+          throw new Error("Persisted message timestamp is invalid; refusing to continue");
+        }
+        let normalizedMessage = message;
+        if (!message.id) {
+          migrated = true;
+          normalizedMessage = { ...message, id: randomUUID(), status: message.status || "unread" };
+        }
+        if (seenIds.has(normalizedMessage.id)) {
+          throw new Error("Persisted message IDs are duplicated; refusing to continue");
+        }
+        seenIds.add(normalizedMessage.id);
+        return normalizedMessage;
       });
       if (migrated || recoveredTail || (!hasTrailingNewline && incompleteTail !== null)) {
         await writeAllUnsafe(normalized);
