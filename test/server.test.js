@@ -280,6 +280,25 @@ test("protects and authenticates the admin CMS", async () => {
   assert.equal(backup.status, 200);
   assert.ok((await backup.json()).exportedAt);
   const currentSite = await (await fetch(`http://127.0.0.1:${port}/api/admin/site`, { headers: { cookie } })).json();
+  const backupCreated = await fetch("http://127.0.0.1:" + port + "/api/admin/backups", { method: "POST", headers: { cookie, "content-type": "application/json" }, body: "{}" });
+  assert.equal(backupCreated.status, 201);
+  const backupMetadata = (await backupCreated.json()).backup;
+  const backupList = await fetch("http://127.0.0.1:" + port + "/api/admin/backups", { headers: { cookie } });
+  assert.ok((await backupList.json()).items.some((item) => item.id === backupMetadata.id && item.valid));
+  const backupPreview = await fetch("http://127.0.0.1:" + port + "/api/admin/backups/" + encodeURIComponent(backupMetadata.id) + "/restore", {
+    method: "POST",
+    headers: { cookie, "content-type": "application/json" },
+    body: JSON.stringify({ dryRun: true, expectedRevision: currentSite.revision })
+  });
+  assert.equal(backupPreview.status, 200);
+  assert.equal((await backupPreview.json()).dryRun, true);
+  const backupRestore = await fetch("http://127.0.0.1:" + port + "/api/admin/backups/" + encodeURIComponent(backupMetadata.id) + "/restore", {
+    method: "POST",
+    headers: { cookie, "content-type": "application/json" },
+    body: JSON.stringify({ dryRun: false, expectedRevision: currentSite.revision })
+  });
+  assert.equal(backupRestore.status, 200);
+  currentSite.revision = (await backupRestore.json()).currentRevision;
   const updated = await fetch(`http://127.0.0.1:${port}/api/admin/site`, {
     method: "PUT",
     headers: { cookie, "content-type": "application/json" },
