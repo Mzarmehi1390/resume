@@ -57,7 +57,7 @@ test("reads bounded JSON bodies and rejects invalid or oversized payloads", asyn
   await assert.rejects(readBody(request({}, "{bad")), (error) => error.message === "invalid_json");
   await assert.rejects(readBody(request({ "content-length": "10001" }, "{}")), (error) => error.message === "body_too_large");
   await assert.rejects(readBody(request({}, JSON.stringify({ value: "x".repeat(10001) }))), (error) => error.message === "body_too_large");
-  await assert.rejects(readBody(request({}, JSON.stringify({ value: "ش".repeat(3000) }))), (error) => error.message === "body_too_large");
+  await assert.rejects(readBody(request({}, JSON.stringify({ value: "ش".repeat(6000) }))), (error) => error.message === "body_too_large");
   await assert.rejects(readBody(request({ "content-length": "not-a-number" }, "{}")), (error) => error.message === "invalid_content_length");
   await assert.rejects(readBody(request({}, Buffer.from([0xc3, 0x28]))), (error) => error.message === "invalid_json");
   await assert.rejects(readBody(request({}, "{}"), 0), TypeError);
