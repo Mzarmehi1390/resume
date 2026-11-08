@@ -3,6 +3,7 @@ import crypto from "node:crypto";
 import { existsSync, mkdirSync, readFile, appendFile, stat } from "node:fs";
 import { extname, join, normalize, relative } from "node:path";
 import { fileURLToPath } from "node:url";
+import { isSafeHref, validProfile, validSite } from "./src/domain/validation.js";
 import { chmod as chmodAsync, readFile as readFileAsync, rename as renameAsync, unlink as unlinkAsync, writeFile as writeFileAsync } from "node:fs/promises";
 
 const root = fileURLToPath(new URL(".", import.meta.url));
@@ -289,10 +290,6 @@ function readBody(req) {
   });
 }
 
-function isSafeHref(value) {
-  return typeof value === "string" && (value === "#" || value.startsWith("/") || /^https?:\/\//i.test(value) || /^mailto:/i.test(value));
-}
-
 function escapeXml(value) {
   return String(value).replace(/[<>&'"]/g, (character) => ({
     "<": "&lt;",
@@ -334,32 +331,6 @@ function requestId(req) {
   return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(candidate)
     ? candidate
     : crypto.randomUUID();
-}
-
-function isStringArray(value, maxItems = 50, maxLength = 500) {
-  return Array.isArray(value) && value.length <= maxItems && value.every((item) => typeof item === "string" && item.trim() && item.length <= maxLength);
-}
-
-function validProfile(value) {
-  return value && typeof value === "object"
-    && ["name", "role", "location", "availability", "bio"].every((key) => typeof value[key] === "string" && value[key].length <= 2_000)
-    && isStringArray(value.skills, 30, 100)
-    && Array.isArray(value.stats) && value.stats.length <= 20 && value.stats.every((item) => item && typeof item.value === "string" && typeof item.label === "string")
-    && Array.isArray(value.projects) && value.projects.length <= 50 && value.projects.every((item) => item && ["title", "type", "description", "tag", "accent"].every((key) => typeof item[key] === "string" && item[key].length <= 500))
-    && Array.isArray(value.experience) && value.experience.length <= 50 && value.experience.every((item) => item && ["period", "company", "role", "description"].every((key) => typeof item[key] === "string" && item[key].length <= 500))
-    && Array.isArray(value.socials) && value.socials.length <= 20 && value.socials.every((item) => item && typeof item.label === "string" && isSafeHref(item.href));
-}
-
-function validSite(value) {
-  return value && typeof value === "object"
-    && value.settings && typeof value.settings === "object"
-    && ["siteName", "tagline", "description", "defaultTheme"].every((key) => typeof value.settings[key] === "string" && value.settings[key].length <= 500)
-    && typeof value.settings.accent === "string" && /^#[0-9a-f]{6}$/i.test(value.settings.accent)
-    && ["dark", "light"].includes(value.settings.defaultTheme)
-    && typeof value.settings.showAvailability === "boolean"
-    && Array.isArray(value.navigation) && value.navigation.length <= 20 && value.navigation.every((item) => item && typeof item.label === "string" && isSafeHref(item.href))
-    && isStringArray(value.services, 30, 300)
-    && Array.isArray(value.posts) && value.posts.length <= 100 && value.posts.every((item) => item && ["slug", "title", "excerpt", "content", "date", "readTime"].every((key) => typeof item[key] === "string" && item[key].length <= 10_000) && /^[a-z0-9-]+$/i.test(item.slug));
 }
 
 function atomicWrite(file, content) {
