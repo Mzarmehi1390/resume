@@ -82,9 +82,10 @@ export function secureStringEqual(left, right) {
   return crypto.timingSafeEqual(leftBuffer, rightBuffer);
 }
 
-export function clientAddress(req, trustProxy = false, trustedProxyHops = 1) {
+export function clientAddress(req, trustProxy = false, trustedProxyHops = 1, trustedProxyAddresses = []) {
   const remoteAddress = req.socket?.remoteAddress || "unknown";
-  if (!trustProxy || !Number.isSafeInteger(trustedProxyHops) || trustedProxyHops < 1) return remoteAddress;
+  if (!trustProxy || !Number.isSafeInteger(trustedProxyHops) || trustedProxyHops < 1 ||
+      !Array.isArray(trustedProxyAddresses) || !trustedProxyAddresses.includes(remoteAddress)) return remoteAddress;
 
   const forwardedFor = req.headers?.["x-forwarded-for"];
   if (typeof forwardedFor !== "string") return remoteAddress;
