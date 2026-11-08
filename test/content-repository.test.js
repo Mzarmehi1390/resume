@@ -148,3 +148,31 @@ test("keeps the canonical schema version during updates and serializes concurren
     await rm(directory, { recursive: true, force: true });
   }
 });
+
+
+test("fails closed when legacy content exists but does not satisfy the schema", async () => {
+  const directory = await mkdtemp(join(tmpdir(), "portfolio-legacy-content-corrupt-"));
+  try {
+    await writeFile(join(directory, "profile.json"), JSON.stringify({ name: "Damaged legacy profile" }));
+    await writeFile(join(directory, "site.json"), JSON.stringify(defaultSite));
+    const repository = createRepository(directory);
+
+    await assert.rejects(repository.load(), /Legacy content is invalid/);
+    await assert.rejects(readFile(join(directory, "content-state.json"), "utf8"), { code: "ENOENT" });
+    assert.equal(repository.get().profile.name, defaultProfile.name);
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
+test("uses defaults only when legacy files are absent", async () => {
+  const directory = await mkdtemp(join(tmpdir(), "portfolio-legacy-content-absent-"));
+  try {
+    const repository = createRepository(directory);
+    const loaded = await repository.load();
+    assert.deepEqual(loaded.profile, defaultProfile);
+    assert.deepEqual(loaded.site, defaultSite);
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});
