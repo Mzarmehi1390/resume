@@ -8,38 +8,55 @@ export function createAuthService({ sessionStore, persistSessions, createToken, 
     throw new TypeError("Auth service requires a session store, persistence, token factory, and clock");
   }
 
+  let mutationQueue = Promise.resolve();
+
+  function serializeMutation(operation) {
+    const result = mutationQueue.then(operation, operation);
+    mutationQueue = result.catch(() => {});
+    return result;
+  }
+
   return Object.freeze({
     isAuthenticated(token) {
       return sessionStore.hasValidToken(token, now());
     },
 
-    async createSession() {
-      const token = createToken();
-      if (typeof token !== "string" || !token) throw new TypeError("Token factory must return a non-empty string");
-      const key = hashSessionToken(token);
-      sessionStore.sessions.set(key, now());
-      try {
-        await persistSessions();
-      } catch (error) {
-        sessionStore.sessions.delete(key);
-        throw error;
-      }
-      return token;
+    createSession() {
+      return serializeMutation(async () => {
+        const token = createToken();
+        if (typeof token !== "string" || !token) throw new TypeError("Token factory must return a non-empty string");
+        const key = hashSessionToken(token);
+        if (sessionStore.sessions.has(key)) {
+          throw Object.assign(new Error("Token factory returned a duplicate session token"), { code: "SESSION_TOKEN_CONFLICT" });
+        }
+        const createdAt = now();
+        if (!Number.isSafeInteger(createdAt) || createdAt < 0) throw new TypeError("Session clock must return a valid timestamp");
+        sessionStore.sessions.set(key, createdAt);
+        try {
+          await persistSessions();
+        } catch (error) {
+          sessionStore.sessions.delete(key);
+          throw error;
+        }
+        return token;
+      });
     },
 
-    async revokeSession(token) {
-      if (typeof token !== "string" || !token) return false;
-      const key = hashSessionToken(token);
-      if (!sessionStore.sessions.has(key)) return false;
-      const createdAt = sessionStore.sessions.get(key);
-      sessionStore.sessions.delete(key);
-      try {
-        await persistSessions();
-      } catch (error) {
-        sessionStore.sessions.set(key, createdAt);
-        throw error;
-      }
-      return true;
+    revokeSession(token) {
+      return serializeMutation(async () => {
+        if (typeof token !== "string" || !token) return false;
+        const key = hashSessionToken(token);
+        if (!sessionStore.sessions.has(key)) return false;
+        const createdAt = sessionStore.sessions.get(key);
+        sessionStore.sessions.delete(key);
+        try {
+          await persistSessions();
+        } catch (error) {
+          sessionStore.sessions.set(key, createdAt);
+          throw error;
+        }
+        return true;
+      });
     }
   });
 }
