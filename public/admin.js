@@ -39,10 +39,30 @@ async function loadDashboard() {
   try { const site = await request("/api/admin/site"); fillSite(site); loginView.hidden = true; dashboard.hidden = false; dashboard.focus(); await loadMessages(); await loadStats(); }
   catch (error) { loginView.hidden = false; dashboard.hidden = true; status($("#login-status"), error.message || "بارگذاری پنل مدیریت ممکن نشد.", true); }
 }
-async function loadMessages() {
-  const messages = await request("/api/admin/messages");
-  $("#messages").innerHTML = messages.length ? messages.map((item, index) => `<article class="message"><strong>${escapeHtml(item.name)}</strong><a href="mailto:${escapeHtml(item.email)}">${escapeHtml(item.email)}</a><time>${new Date(item.createdAt).toLocaleString("fa-IR")} · ${escapeHtml(item.status || "unread")}</time><p>${escapeHtml(item.message)}</p><button class="ghost mark-read" data-index="${index}">علامت‌گذاری به‌عنوان خوانده‌شده</button></article>`).join("") : '<p class="muted">هنوز پیامی دریافت نشده است.</p>';
-  document.querySelectorAll(".mark-read").forEach((button) => button.addEventListener("click", async () => { await request(`/api/admin/messages/${button.dataset.index}`, { method: "PATCH", body: JSON.stringify({ status: "read" }) }); await loadMessages(); await loadStats(); }));
+let messageItems = [];
+let messageTotal = 0;
+const messagePageSize = 20;
+function renderMessages() {
+  $("#messages").innerHTML = messageItems.length ? messageItems.map((item) => `<article class="message"><strong>${escapeHtml(item.name)}</strong><a href="mailto:${escapeHtml(item.email)}">${escapeHtml(item.email)}</a><time>${new Date(item.createdAt).toLocaleString("fa-IR")} · ${escapeHtml(item.status || "unread")}</time><p>${escapeHtml(item.message)}</p><div class="message-actions"><button class="ghost message-action" data-id="${escapeHtml(item.id)}" data-status="read">علامت‌گذاری به‌عنوان خوانده‌شده</button><button class="ghost message-action" data-id="${escapeHtml(item.id)}" data-status="archived">بایگانی</button></div></article>`).join("") : "<p class=\"muted\">پیامی با این فیلتر پیدا نشد.</p>";
+  $("#message-count").textContent = `نمایش ${messageItems.length} از ${messageTotal} پیام`;
+  $("#load-more-messages").hidden = messageItems.length >= messageTotal;
+  document.querySelectorAll(".message-action").forEach((button) => button.addEventListener("click", async () => {
+    button.disabled = true;
+    try {
+      await request(`/api/admin/messages/${encodeURIComponent(button.dataset.id)}`, { method: "PATCH", body: JSON.stringify({ status: button.dataset.status }) });
+      await loadMessages(true);
+      await loadStats();
+    } catch (error) { status($("#save-status"), error.message, true); button.disabled = false; }
+  }));
+}
+async function loadMessages(reset = true) {
+  if (reset) messageItems = [];
+  const filter = $("#message-filter").value;
+  const query = new URLSearchParams({ limit: String(messagePageSize), offset: String(messageItems.length), status: filter });
+  const page = await request(`/api/admin/messages?${query}`);
+  messageTotal = page.total;
+  messageItems.push(...page.items);
+  renderMessages();
 }
 async function loadStats() {
   const [stats, metrics] = await Promise.all([request("/api/admin/stats"), request("/metrics")]);
@@ -51,7 +71,9 @@ async function loadStats() {
 const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;" })[c]);
 $("#login-form").addEventListener("submit", async (event) => { event.preventDefault(); const form = event.currentTarget; const button = form.querySelector("button"); button.disabled = true; try { await request("/api/admin/login", { method: "POST", body: JSON.stringify({ password: new FormData(form).get("password") }) }); await loadDashboard(); } catch (error) { status($("#login-status"), error.message, true); } finally { button.disabled = false; } });
 $("#save-profile").addEventListener("click", async () => { const form = $("#profile-form"); const settings = $("#settings-form"); try { const payload = Object.fromEntries(new FormData(form)); payload.skills = payload.skills.split("\n").map((item) => item.trim()).filter(Boolean); payload.services = payload.services.split("\n").map((item) => item.trim()).filter(Boolean); payload.projects = JSON.parse(payload.projects); payload.experience = JSON.parse(payload.experience); payload.posts = JSON.parse(payload.posts); const nextSettings = Object.fromEntries(new FormData(settings)); nextSettings.showAvailability = settings.elements.showAvailability.checked; nextSettings.navigation = JSON.parse(nextSettings.navigation); await request("/api/admin/site", { method: "PUT", body: JSON.stringify({ ...currentSite, ...payload, profile: payload, settings: { ...currentSite.settings, ...nextSettings }, services: payload.services, posts: payload.posts }) }); status($("#save-status"), "تمام تغییرات ذخیره شد."); status($("#settings-status"), "تنظیمات ذخیره شد."); } catch (error) { status($("#save-status"), error.message, true); status($("#settings-status"), error.message, true); } });
-$("#refresh-messages").addEventListener("click", () => loadMessages().catch((error) => status($("#save-status"), error.message, true)));
+$("#refresh-messages").addEventListener("click", () => loadMessages(true).catch((error) => status($("#save-status"), error.message, true)));
+$("#load-more-messages").addEventListener("click", () => loadMessages(false).catch((error) => status($("#save-status"), error.message, true)));
+$("#message-filter").addEventListener("change", () => loadMessages(true).catch((error) => status($("#save-status"), error.message, true)));
 $("#logout").addEventListener("click", async () => { await request("/api/admin/logout", { method: "POST" }); location.reload(); });
 $("#export-data").addEventListener("click", async () => { try { const data = await request("/api/admin/export"); const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }); const link = document.createElement("a"); link.href = URL.createObjectURL(blob); link.download = `portfolio-backup-${new Date().toISOString().slice(0, 10)}.json`; link.click(); URL.revokeObjectURL(link.href); } catch (error) { status($("#save-status"), error.message, true); } });
 loadDashboard();
