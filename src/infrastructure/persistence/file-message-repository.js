@@ -1,0 +1,63 @@
+import { appendFile, mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
+import { dirname } from "node:path";
+import { randomUUID } from "node:crypto";
+
+export function createFileMessageRepository({ filePath }) {
+  if (typeof filePath !== "string" || !filePath) throw new TypeError("filePath is required");
+
+  let queue = Promise.resolve();
+
+  function serialize(operation) {
+    const result = queue.then(operation, operation);
+    queue = result.catch(() => {});
+    return result;
+  }
+
+  async function readAllUnsafe() {
+    try {
+      const content = await readFile(filePath, "utf8");
+      return content.split("\n").filter(Boolean).map((line) => JSON.parse(line));
+    } catch (error) {
+      if (error.code === "ENOENT") return [];
+      throw error;
+    }
+  }
+
+  async function writeAllUnsafe(messages) {
+    await mkdir(dirname(filePath), { recursive: true });
+    const temporaryPath = `${filePath}.${process.pid}.${randomUUID()}.tmp`;
+    const content = messages.map((message) => JSON.stringify(message)).join("\n");
+    try {
+      await writeFile(temporaryPath, content ? content + "\n" : "", { encoding: "utf8", mode: 0o600 });
+      await rename(temporaryPath, filePath);
+    } catch (error) {
+      await rm(temporaryPath, { force: true }).catch(() => {});
+      throw error;
+    }
+  }
+
+  return Object.freeze({
+    readAll: () => serialize(readAllUnsafe),
+    listRecent: (limit = 100) => {
+      if (!Number.isInteger(limit) || limit < 1 || limit > 1_000) throw new RangeError("limit must be between 1 and 1000");
+      return serialize(async () => (await readAllUnsafe()).reverse().slice(0, limit));
+    },
+    append: (message) => serialize(async () => {
+      await mkdir(dirname(filePath), { recursive: true });
+      await appendFile(filePath, JSON.stringify(message) + "\n", { encoding: "utf8", mode: 0o600 });
+      return message;
+    }),
+    updateStatusAtRecentIndex: (index, status, limit = 100) => serialize(async () => {
+      if (!Number.isInteger(index) || index < 0 || !["read", "archived"].includes(status)) {
+        throw new TypeError("Invalid message update");
+      }
+      const messages = await readAllUnsafe();
+      const visibleCount = Math.min(messages.length, limit);
+      if (index >= visibleCount) return null;
+      const chronologicalIndex = messages.length - 1 - index;
+      messages[chronologicalIndex] = { ...messages[chronologicalIndex], status };
+      await writeAllUnsafe(messages);
+      return messages[chronologicalIndex];
+    })
+  });
+}
