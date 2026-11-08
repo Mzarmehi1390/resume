@@ -66,3 +66,13 @@ test("rejects cross-origin message status updates before reading the body", asyn
   assert.equal(h.calls.at(-1).status, 403);
   assert.equal(bodyRead, false);
 });
+
+
+test("exports current content through injected getters", async () => {
+  const h = harness();
+  const result = await handleAdminMessageRoutes({ method: "GET" }, h.response, new URL("http://localhost/api/admin/export"), h.dependencies);
+  assert.equal(result, true);
+  assert.equal(h.calls[0].status, 200);
+  assert.deepEqual(h.calls[0].body.profile, { name: "Sample" });
+  assert.deepEqual(h.calls[0].body.site, { title: "Sample site" });
+});
