@@ -5,8 +5,7 @@ export async function handleContactRoute(req, res, url, {
   originAllowed,
   clientAddress,
   messageService,
-  recentRequests,
-  requestWindowMs,
+  contactRateLimiter,
   maxMessagesPerWindow,
   createId,
   log
@@ -24,13 +23,11 @@ export async function handleContactRoute(req, res, url, {
 
   try {
     const client = clientAddress(req);
-    const now = Date.now();
-    const recent = (recentRequests.get(client) || []).filter((time) => now - time < requestWindowMs);
-    if (recent.length >= maxMessagesPerWindow) {
+    if (contactRateLimiter.isLimited(client, maxMessagesPerWindow)) {
       sendJson(res, 429, { error: "تعداد درخواست‌ها زیاد است. لطفاً کمی بعد دوباره تلاش کنید." });
       return true;
     }
-    recentRequests.set(client, [...recent, now]);
+    contactRateLimiter.record(client);
 
     const body = await readBody(req);
     if (String(body.website || "").trim()) {
