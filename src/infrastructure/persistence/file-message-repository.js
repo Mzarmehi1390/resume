@@ -93,7 +93,7 @@ export function createFileMessageRepository({ filePath }) {
           throw error;
         }
         await mkdir(dirname(filePath), { recursive: true });
-        await appendFile(filePath, serialized + "\\n", { encoding: "utf8", mode: 0o600 });
+        await appendFile(filePath, serialized + "\n", { encoding: "utf8", mode: 0o600 });
         return structuredClone(snapshot);
       });
     },
