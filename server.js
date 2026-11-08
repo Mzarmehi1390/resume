@@ -32,6 +32,7 @@ import { handleRequestError } from "./src/http/request-error-handler.js";
 import { createContentService } from "./src/application/content-service.js";
 import { createMessageService } from "./src/application/message-service.js";
 import { createAuthService } from "./src/application/auth-service.js";
+import { createRateLimitService } from "./src/application/rate-limit-service.js";
 import { appendFile as appendFileAsync, chmod as chmodAsync, readFile as readFileAsync, rename as renameAsync, unlink as unlinkAsync, writeFile as writeFileAsync } from "node:fs/promises";
 
 const root = fileURLToPath(new URL(".", import.meta.url));
@@ -49,13 +50,14 @@ const { port, host, siteUrl, isProduction, trustProxy, adminPassword } = config;
 const startedAt = new Date().toISOString();
 const sessions = new Map();
 const requestIdHeader = "X-Request-ID";
-const recentRequests = new Map();
-const loginAttempts = new Map();
+
 const writeQueues = new Map();
 const metrics = { requests: 0, errors: 0 };
 const requestWindowMs = 60_000;
 const maxMessagesPerWindow = 5;
 const maxLoginAttempts = 10;
+const contactRateLimiter = createRateLimitService({ windowMs: requestWindowMs });
+const loginRateLimiter = createRateLimitService({ windowMs: requestWindowMs });
 
 
 const contentRepository = createFileContentRepository({
@@ -133,17 +135,8 @@ const authService = createAuthService({
 });
 
 const cleanupTimer = setInterval(() => {
-  const cutoff = Date.now() - requestWindowMs;
-  for (const [client, timestamps] of recentRequests) {
-    const active = timestamps.filter((time) => time > cutoff);
-    if (active.length) recentRequests.set(client, active);
-    else recentRequests.delete(client);
-  }
-  for (const [client, timestamps] of loginAttempts) {
-    const active = timestamps.filter((time) => time > cutoff);
-    if (active.length) loginAttempts.set(client, active);
-    else loginAttempts.delete(client);
-  }
+  contactRateLimiter.pruneExpired();
+  loginRateLimiter.pruneExpired();
   if (sessionStore.pruneExpired()) {
     persistSessions().catch((error) => console.error("Could not persist session cleanup", error));
   }
@@ -178,8 +171,8 @@ const handle = createHttpHandler({
     (req, res, url) => handleAdminAuthRoute(req, res, url, {
       sendJson, readBody, jsonRequestAllowed, originAllowed,
       clientAddress: (request) => clientAddress(request, trustProxy),
-      secureStringEqual, cookies, authService, loginAttempts,
-      requestWindowMs, maxLoginAttempts, adminPassword, isProduction, log
+      secureStringEqual, cookies, authService, loginRateLimiter,
+      maxLoginAttempts, adminPassword, isProduction, log
     }),
     (req, res, url) => handleAdminContentRoutes(req, res, url, {
       sendJson, readBody, jsonRequestAllowed, originAllowed, isAdmin,
@@ -194,7 +187,7 @@ const handle = createHttpHandler({
     }),
     (req, res, url) => handleContactRoute(req, res, url, {
       sendJson, readBody, jsonRequestAllowed, originAllowed, clientAddress,
-      messageService, recentRequests, requestWindowMs, maxMessagesPerWindow,
+      messageService, contactRateLimiter, maxMessagesPerWindow,
       createId: () => crypto.randomUUID(), log
     })
   ],
