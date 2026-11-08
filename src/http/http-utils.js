@@ -13,30 +13,48 @@ export function sendJson(res, status, payload) {
   res.end(JSON.stringify(payload));
 }
 
-export function readBody(req) {
+export function readBody(req, maxBytes = 10_000) {
+  if (!Number.isSafeInteger(maxBytes) || maxBytes < 1) {
+    return Promise.reject(new TypeError("Request body limit must be a positive safe integer"));
+  }
   return new Promise((resolve, reject) => {
-    let body = "";
+    const chunks = [];
+    let receivedBytes = 0;
     let settled = false;
-    const declaredLength = Number(req.headers["content-length"]);
-    if (Number.isFinite(declaredLength) && declaredLength > 10_000) {
-      settled = true;
-      req.resume();
-      reject(new Error("body_too_large"));
-      return;
+    const declaredLengthHeader = req.headers?.["content-length"];
+    if (declaredLengthHeader !== undefined) {
+      const declaredLength = Number(declaredLengthHeader);
+      if (!/^\\d+$/.test(String(declaredLengthHeader)) ||
+          !Number.isSafeInteger(declaredLength) || declaredLength > maxBytes) {
+        settled = true;
+        req.resume();
+        reject(new Error(declaredLength > maxBytes ? "body_too_large" : "invalid_content_length"));
+        return;
+      }
     }
     req.on("data", (chunk) => {
       if (settled) return;
-      body += chunk;
-      if (body.length > 10_000) {
+      const buffer = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+      receivedBytes += buffer.length;
+      if (receivedBytes > maxBytes) {
         settled = true;
+        chunks.length = 0;
         reject(new Error("body_too_large"));
         req.resume();
+        return;
       }
+      chunks.push(buffer);
     });
     req.on("end", () => {
       if (settled) return;
       settled = true;
-      try { resolve(JSON.parse(body || "{}")); } catch { reject(new Error("invalid_json")); }
+      try {
+        const bytes = Buffer.concat(chunks, receivedBytes);
+        const body = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+        resolve(JSON.parse(body || "{}"));
+      } catch {
+        reject(new Error("invalid_json"));
+      }
     });
     req.on("error", (error) => {
       if (settled) return;
