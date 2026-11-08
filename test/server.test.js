@@ -303,7 +303,7 @@ test("protects and authenticates the admin CMS", async () => {
   assert.equal(invalid.status, 400);
   const invalidProfile = await fetch(`http://127.0.0.1:${port}/api/admin/profile`, {
     method: "PUT",
-    headers: { cookie, "content-type": "application/json", "if-match": \"" + currentSite.revision + "\"" },
+    headers: { cookie, "content-type": "application/json", "if-match": String(currentSite.revision) },
     body: JSON.stringify({ bio: "invalid" })
   });
   assert.equal(invalidProfile.status, 400);
