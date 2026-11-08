@@ -1,11 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { handleContactRoute } from "../src/http/routes/contact-routes.js";
+import { createRateLimitService } from "../src/application/rate-limit-service.js";
 
 function harness(overrides = {}) {
   const calls = [];
   const saved = [];
-  const recentRequests = new Map();
+  const contactRateLimiter = createRateLimitService({ windowMs: 60_000 });
   const dependencies = {
     sendJson(_res, status, body) { calls.push({ status, body }); },
     readBody: async () => ({ name: "A User", email: "user@example.com", message: "Hello" }),
@@ -13,14 +14,13 @@ function harness(overrides = {}) {
     originAllowed: () => true,
     clientAddress: () => "127.0.0.1",
     messageService: { append: async (message) => saved.push(message) },
-    recentRequests,
-    requestWindowMs: 60_000,
+    contactRateLimiter,
     maxMessagesPerWindow: 5,
     createId: () => "message-1",
     log() {},
     ...overrides
   };
-  return { calls, saved, recentRequests, dependencies };
+  return { calls, saved, contactRateLimiter, dependencies };
 }
 
 const request = { method: "POST", requestId: "request-1" };
