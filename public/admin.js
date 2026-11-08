@@ -35,8 +35,21 @@ function fillSite(site) {
   settings.elements.showAvailability.checked = site.settings?.showAvailability !== false;
   settings.elements.navigation.value = JSON.stringify(site.navigation || [], null, 2);
 }
+async function refreshBackups() {
+  const result = await request("/api/admin/backups");
+  const select = $("#backup-select");
+  const selected = select.value;
+  select.replaceChildren(new Option("انتخاب نسخه", ""));
+  for (const backup of result.items) {
+    const option = new Option(backup.valid ? new Date(backup.createdAt).toLocaleString("fa-IR") + " — نسخه " + backup.revision : "نسخهٔ ناسالم — " + backup.id, backup.id);
+    option.disabled = !backup.valid;
+    select.add(option);
+  }
+  if ([...select.options].some((option) => option.value === selected && !option.disabled)) select.value = selected;
+}
+let restorePreview = null;
 async function loadDashboard() {
-  try { const site = await request("/api/admin/site"); fillSite(site); loginView.hidden = true; dashboard.hidden = false; dashboard.focus(); await loadMessages(); await loadStats(); }
+  try { const site = await request("/api/admin/site"); fillSite(site); loginView.hidden = true; dashboard.hidden = false; dashboard.focus(); await loadMessages(); await loadStats(); await refreshBackups(); }
   catch (error) { loginView.hidden = false; dashboard.hidden = true; status($("#login-status"), error.message || "بارگذاری پنل مدیریت ممکن نشد.", true); }
 }
 let messageItems = [];
@@ -69,7 +82,57 @@ async function loadStats() {
   $("#metrics").innerHTML = `<div class="metric"><strong>${stats.messages.total}</strong><span>کل پیام‌ها</span></div><div class="metric"><strong>${stats.messages.unread}</strong><span>خوانده‌نشده</span></div><div class="metric"><strong>${metrics.uptimeSeconds}</strong><span>ثانیه uptime</span></div><div class="metric"><strong>${metrics.requests}</strong><span>درخواست‌ها</span></div><div class="metric"><strong>${metrics.errors}</strong><span>خطاهای سرور</span></div>`;
 }
 const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;" })[c]);
-$("#login-form").addEventListener("submit", async (event) => { event.preventDefault(); const form = event.currentTarget; const button = form.querySelector("button"); button.disabled = true; try { await request("/api/admin/login", { method: "POST", body: JSON.stringify({ password: new FormData(form).get("password") }) }); await loadDashboard(); } catch (error) { status($("#login-status"), error.message, true); } finally { button.disabled = false; } });
+$("#login-form").addEventListener("submit", async (event) => { event.preventDefault(); const form = event.currentTarget; const button = form.querySelector("button"); button.disabled = true; try { await request("/api/admin/login", { method: "POST", body: JSON.stringify({ password: new FormData(form).get("password") }) }); await $("#create-backup").addEventListener("click", async () => {
+  try {
+    const result = await request("/api/admin/backups", { method: "POST", body: "{}" });
+    restorePreview = null;
+    $("#confirm-restore").disabled = true;
+    status($("#backup-status"), "نسخهٔ پشتیبان با موفقیت ساخته شد.");
+    await refreshBackups();
+    $("#backup-select").value = result.backup.id;
+  } catch (error) { status($("#backup-status"), error.message, true); }
+});
+$("#preview-restore").addEventListener("click", async () => {
+  try {
+    const id = $("#backup-select").value;
+    if (!id) throw new Error("ابتدا یک نسخهٔ پشتیبان انتخاب کنید.");
+    restorePreview = await request("/api/admin/backups/" + encodeURIComponent(id) + "/restore", {
+      method: "POST",
+      body: JSON.stringify({ dryRun: true, expectedRevision: currentSite.revision })
+    });
+    const changes = Object.entries(restorePreview.changes).filter(([, changed]) => changed).map(([key]) => key === "profile" ? "پروفایل" : "محتوای صفحات");
+    status($("#backup-status"), changes.length ? "پیش‌نمایش آماده است؛ بخش‌های تغییرکننده: " + changes.join(" و ") + ". برای اعمال، تأیید بازیابی را بزنید." : "پیش‌نمایش معتبر است؛ محتوای فعلی با این نسخه یکسان است.");
+    $("#confirm-restore").disabled = false;
+  } catch (error) {
+    restorePreview = null;
+    $("#confirm-restore").disabled = true;
+    status($("#backup-status"), error.message, true);
+  }
+});
+$("#confirm-restore").addEventListener("click", async () => {
+  try {
+    if (!restorePreview) throw new Error("ابتدا پیش‌نمایش بازیابی را اجرا کنید.");
+    if (!window.confirm("محتوای فعلی سایت با نسخهٔ پشتیبان جایگزین شود؟")) return;
+    const id = restorePreview.backup.id;
+    const result = await request("/api/admin/backups/" + encodeURIComponent(id) + "/restore", {
+      method: "POST",
+      body: JSON.stringify({ dryRun: false, expectedRevision: currentSite.revision })
+    });
+    restorePreview = null;
+    $("#confirm-restore").disabled = true;
+    status($("#backup-status"), "بازیابی انجام شد. نسخهٔ محتوا اکنون " + result.currentRevision + " است.");
+    await loadDashboard();
+  } catch (error) {
+    restorePreview = null;
+    $("#confirm-restore").disabled = true;
+    status($("#backup-status"), error.message, true);
+  }
+});
+$("#backup-select").addEventListener("change", () => {
+  restorePreview = null;
+  $("#confirm-restore").disabled = true;
+});
+loadDashboard(); } catch (error) { status($("#login-status"), error.message, true); } finally { button.disabled = false; } });
 $("#save-profile").addEventListener("click", async () => { const form = $("#profile-form"); const settings = $("#settings-form"); try { const payload = Object.fromEntries(new FormData(form)); payload.skills = payload.skills.split("\n").map((item) => item.trim()).filter(Boolean); payload.services = payload.services.split("\n").map((item) => item.trim()).filter(Boolean); payload.projects = JSON.parse(payload.projects); payload.experience = JSON.parse(payload.experience); payload.posts = JSON.parse(payload.posts); const nextSettings = Object.fromEntries(new FormData(settings)); nextSettings.showAvailability = settings.elements.showAvailability.checked; nextSettings.navigation = JSON.parse(nextSettings.navigation); const saved = await request("/api/admin/site", { method: "PUT", body: JSON.stringify({ ...currentSite, ...payload, profile: payload, settings: { ...currentSite.settings, ...nextSettings }, services: payload.services, posts: payload.posts }) }); currentSite.revision = saved.revision; status($("#save-status"), "تمام تغییرات ذخیره شد."); status($("#settings-status"), "تنظیمات ذخیره شد."); } catch (error) { status($("#save-status"), error.message, true); status($("#settings-status"), error.message, true); } });
 $("#refresh-messages").addEventListener("click", () => loadMessages(true).catch((error) => status($("#save-status"), error.message, true)));
 $("#load-more-messages").addEventListener("click", () => loadMessages(false).catch((error) => status($("#save-status"), error.message, true)));
