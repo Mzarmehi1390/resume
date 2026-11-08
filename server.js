@@ -265,11 +265,12 @@ async function handle(req, res) {
   if (await handleAdminContentRoutes(req, res, url, {
     sendJson, readBody, jsonRequestAllowed, originAllowed, isAdmin,
     validProfile, validSite, contentRepository, saveProfile, saveSite,
-    contentBackupManager, audit, log
+    contentBackupManager, audit, log, getProfile: () => profile, getSite: () => site
   })) return;
   if (await handleAdminMessageRoutes(req, res, url, {
     sendJson, readBody, jsonRequestAllowed, originAllowed, isAdmin,
-    messageRepository, messageBackupManager, audit, log, readNdjson
+    messageRepository, messageBackupManager, audit, log, readNdjson,
+    getProfile: () => profile, getSite: () => site
   })) return;
   if (url.pathname === "/api/contact" && req.method === "POST") {
     if (!jsonRequestAllowed(req)) return sendJson(res, 415, { error: "نوع محتوای درخواست باید JSON باشد." });
