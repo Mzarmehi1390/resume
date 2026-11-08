@@ -1,4 +1,5 @@
 import { hashSessionToken } from "./session-tokens.js";
+import { SESSION_TTL_MS } from "./session-policy.js";
 
 const LEGACY_TOKEN_PATTERN = /^[0-9a-f-]{36}$/i;
 const HASHED_TOKEN_PATTERN = /^[0-9a-f]{64}$/i;
@@ -13,7 +14,7 @@ export function createFileSessionStore({
   chmod,
   hashToken = hashSessionToken,
   now = Date.now,
-  ttlMs = 8 * 60 * 60 * 1000,
+  ttlMs = SESSION_TTL_MS,
   log = () => {}
 }) {
   if (!filePath || typeof exists !== "function" || typeof readFile !== "function" ||
