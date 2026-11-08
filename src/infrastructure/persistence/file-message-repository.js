@@ -16,7 +16,15 @@ export function createFileMessageRepository({ filePath }) {
   async function readAllUnsafe() {
     try {
       const content = await readFile(filePath, "utf8");
-      return content.split("\n").filter(Boolean).map((line) => JSON.parse(line));
+      const messages = content.split("\n").filter(Boolean).map((line) => JSON.parse(line));
+      let migrated = false;
+      const normalized = messages.map((message) => {
+        if (message.id && typeof message.id === "string") return message;
+        migrated = true;
+        return { ...message, id: randomUUID(), status: message.status || "unread" };
+      });
+      if (migrated) await writeAllUnsafe(normalized);
+      return normalized;
     } catch (error) {
       if (error.code === "ENOENT") return [];
       throw error;
@@ -42,6 +50,27 @@ export function createFileMessageRepository({ filePath }) {
       if (!Number.isInteger(limit) || limit < 1 || limit > 1_000) throw new RangeError("limit must be between 1 and 1000");
       return serialize(async () => (await readAllUnsafe()).reverse().slice(0, limit));
     },
+    listPage: ({ limit = 20, offset = 0, status = "all" } = {}) => {
+      if (!Number.isInteger(limit) || limit < 1 || limit > 100) throw new RangeError("limit must be between 1 and 100");
+      if (!Number.isInteger(offset) || offset < 0) throw new RangeError("offset must be a non-negative integer");
+      if (!["all", "unread", "read", "archived"].includes(status)) throw new TypeError("Invalid message filter");
+      return serialize(async () => {
+        const messages = (await readAllUnsafe()).reverse();
+        const filtered = status === "all" ? messages : messages.filter((message) => (message.status || "unread") === status);
+        return { items: filtered.slice(offset, offset + limit), total: filtered.length, limit, offset };
+      });
+    },
+    updateStatus: (id, status) => serialize(async () => {
+      if (typeof id !== "string" || !id || !["read", "archived", "unread"].includes(status)) {
+        throw new TypeError("Invalid message update");
+      }
+      const messages = await readAllUnsafe();
+      const index = messages.findIndex((message) => message.id === id);
+      if (index < 0) return null;
+      messages[index] = { ...messages[index], status };
+      await writeAllUnsafe(messages);
+      return messages[index];
+    }),
     append: (message) => serialize(async () => {
       await mkdir(dirname(filePath), { recursive: true });
       await appendFile(filePath, JSON.stringify(message) + "\n", { encoding: "utf8", mode: 0o600 });
