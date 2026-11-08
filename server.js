@@ -1,7 +1,7 @@
 import { createServer } from "node:http";
 import crypto from "node:crypto";
 import { existsSync, mkdirSync, readFile, appendFile, stat } from "node:fs";
-import { extname, join, normalize, relative } from "node:path";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { isSafeHref, validProfile, validSite } from "./src/domain/validation.js";
 import { createFileMessageRepository } from "./src/infrastructure/persistence/file-message-repository.js";
@@ -21,6 +21,7 @@ import { handleAdminContentRoutes } from "./src/http/routes/admin-content-routes
 import { handleAdminAuthRoute } from "./src/http/routes/admin-auth-routes.js";
 import { handleContactRoute } from "./src/http/routes/contact-routes.js";
 import { configureHttpServer, createGracefulShutdown } from "./src/http/server-lifecycle.js";
+import { handleStaticFile } from "./src/http/static-file-handler.js";
 import { appendFile as appendFileAsync, chmod as chmodAsync, readFile as readFileAsync, rename as renameAsync, unlink as unlinkAsync, writeFile as writeFileAsync } from "node:fs/promises";
 
 const root = fileURLToPath(new URL(".", import.meta.url));
@@ -229,20 +230,8 @@ async function handle(req, res) {
     messageRepository, recentRequests, requestWindowMs, maxMessagesPerWindow,
     createId: () => crypto.randomUUID(), log
   })) return;
-  if (!["GET", "HEAD"].includes(req.method)) return sendJson(res, 405, { error: "Method not allowed" });
-  if (url.pathname.startsWith("/api/")) return sendJson(res, 404, { error: "مسیر API پیدا نشد." });
-  const requested = url.pathname === "/" ? "/index.html" : url.pathname;
-  const filePath = normalize(join(publicDir, requested));
-  if (relative(publicDir, filePath).startsWith("..") || !existsSync(filePath)) {
-    const notFound = await new Promise((resolve) => readFile(join(publicDir, "404.html"), "utf8", (_, content) => resolve(content)));
-    res.writeHead(404, { ...headers, "Content-Type": "text/html; charset=utf-8" });
-    return res.end(notFound || "Not found");
-  }
-  readFile(filePath, (error, content) => {
-    if (error) return sendJson(res, 500, { error: "Could not read file" });
-    const cacheControl = url.pathname.startsWith("/admin") ? "no-store" : extname(filePath) === ".html" ? "no-cache" : "public, max-age=86400";
-    res.writeHead(200, { ...headers, "Content-Type": contentTypes[extname(filePath)] || "application/octet-stream", "Cache-Control": cacheControl });
-    res.end(req.method === "HEAD" ? undefined : content);
+  return handleStaticFile(req, res, url, {
+    publicDir, headers, contentTypes, existsSync, readFile, sendJson
   });
 }
 
