@@ -9,6 +9,7 @@ import { createFileContentRepository } from "./src/infrastructure/persistence/fi
 import { createFileContentBackupManager } from "./src/infrastructure/persistence/file-content-backup.js";
 import { createFileMessageBackupManager } from "./src/infrastructure/persistence/file-message-backup.js";
 import { createFileSessionStore } from "./src/infrastructure/security/file-session-store.js";
+import { createFileAuditLog } from "./src/infrastructure/logging/file-audit-log.js";
 import { defaultProfile, defaultSite } from "./src/config/default-content.js";
 import {
   sendJson, readBody, escapeXml, secureStringEqual, clientAddress,
@@ -18,7 +19,7 @@ import { handleAdminMessageRoutes } from "./src/http/routes/admin-message-routes
 import { handleAdminContentRoutes } from "./src/http/routes/admin-content-routes.js";
 import { handleAdminAuthRoute } from "./src/http/routes/admin-auth-routes.js";
 import { handleContactRoute } from "./src/http/routes/contact-routes.js";
-import { chmod as chmodAsync, readFile as readFileAsync, rename as renameAsync, unlink as unlinkAsync, writeFile as writeFileAsync } from "node:fs/promises";
+import { appendFile as appendFileAsync, chmod as chmodAsync, readFile as readFileAsync, rename as renameAsync, unlink as unlinkAsync, writeFile as writeFileAsync } from "node:fs/promises";
 
 const root = fileURLToPath(new URL(".", import.meta.url));
 const publicDir = join(root, "public");
@@ -71,11 +72,13 @@ function log(level, event, details = {}) {
   appendFile(logsFile, line, () => {});
 }
 
-function audit(req, action, details = {}) {
-  const entry = { timestamp: new Date().toISOString(), action, requestId: req.requestId, ip: req.socket.remoteAddress, ...details };
-  mkdirSync(dataDir, { recursive: true });
-  appendFile(auditFile, JSON.stringify(entry) + "\n", () => {});
-}
+const auditLog = createFileAuditLog({
+  filePath: auditFile,
+  mkdir: () => mkdirSync(dataDir, { recursive: true }),
+  appendFile: appendFileAsync,
+  onError: (error, entry) => log("error", "audit.append_failed", { action: entry.action, error: error.message })
+});
+const audit = auditLog.record;
 
 function atomicWrite(file, content) {
   const previous = writeQueues.get(file) || Promise.resolve();
