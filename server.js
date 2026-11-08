@@ -1,14 +1,14 @@
 import { createServer } from "node:http";
 import crypto from "node:crypto";
 import { existsSync, mkdirSync, readFile, appendFile, stat } from "node:fs";
-import { extname, join, normalize, relative } from "node:path";
+import { extname, join, normalize, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { isSafeHref, validProfile, validSite } from "./src/domain/validation.js";
 import { chmod as chmodAsync, readFile as readFileAsync, rename as renameAsync, unlink as unlinkAsync, writeFile as writeFileAsync } from "node:fs/promises";
 
 const root = fileURLToPath(new URL(".", import.meta.url));
 const publicDir = join(root, "public");
-const dataDir = join(root, "data");
+const dataDir = process.env.DATA_DIR ? resolve(process.env.DATA_DIR) : join(root, "data");
 const messagesFile = join(dataDir, "messages.ndjson");
 const profileFile = join(dataDir, "profile.json");
 const siteFile = join(dataDir, "site.json");
