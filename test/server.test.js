@@ -1,12 +1,25 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
+import { createServer } from "node:net";
+import { mkdtemp, rm, stat } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 
-const port = 3197;
+let port;
+let dataDir;
 let server;
 
 test.before(async () => {
-  server = spawn(process.execPath, ["server.js"], { env: { ...process.env, PORT: String(port) }, stdio: "ignore" });
+  dataDir = await mkdtemp(join(tmpdir(), "portfolio-test-"));
+  const probe = createServer();
+  await new Promise((resolve) => probe.listen(0, "127.0.0.1", resolve));
+  port = probe.address().port;
+  await new Promise((resolve, reject) => probe.close((error) => error ? reject(error) : resolve()));
+  server = spawn(process.execPath, ["server.js"], {
+    env: { ...process.env, PORT: String(port), HOST: "127.0.0.1", DATA_DIR: dataDir },
+    stdio: "ignore"
+  });
   for (let attempt = 0; attempt < 20; attempt += 1) {
     try {
       const response = await fetch(`http://localhost:${port}/healthz`);
@@ -17,7 +30,13 @@ test.before(async () => {
   throw new Error("Server did not start");
 });
 
-test.after(() => server?.kill());
+test.after(async () => {
+  if (server && server.exitCode === null) {
+    server.kill();
+    await new Promise((resolve) => server.once("exit", resolve));
+  }
+  if (dataDir) await rm(dataDir, { recursive: true, force: true });
+});
 
 test("serves the portfolio shell and security headers", async () => {
   const response = await fetch(`http://localhost:${port}/`);
@@ -219,8 +238,7 @@ test("protects and authenticates the admin CMS", async () => {
   const cookie = loginCookie.split(";")[0];
   const authenticated = await fetch(`http://localhost:${port}/api/admin/profile`, { headers: { cookie } });
   assert.equal(authenticated.status, 200);
-  const sessionFile = await import("node:fs/promises");
-  const sessionStats = await sessionFile.stat(new URL("../data/sessions.json", import.meta.url));
+  const sessionStats = await stat(join(dataDir, "sessions.json"));
   assert.equal(sessionStats.mode & 0o777, 0o600);
   const site = await fetch(`http://localhost:${port}/api/admin/site`, { headers: { cookie } });
   assert.equal(site.status, 200);
