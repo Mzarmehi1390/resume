@@ -4,7 +4,7 @@ export async function handleContactRoute(req, res, url, {
   jsonRequestAllowed,
   originAllowed,
   clientAddress,
-  messageRepository,
+  messageService,
   recentRequests,
   requestWindowMs,
   maxMessagesPerWindow,
@@ -47,7 +47,7 @@ export async function handleContactRoute(req, res, url, {
       return true;
     }
 
-    await messageRepository.append({
+    await messageService.append({
       id: createId(),
       name,
       email,
