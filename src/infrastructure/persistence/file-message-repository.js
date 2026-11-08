@@ -85,7 +85,7 @@ export function createFileMessageRepository({ filePath }) {
           || ids.has(message.id)
           || typeof message.name !== "string" || !message.name.trim() || message.name.length > 120
           || typeof message.email !== "string" || message.email.length > 254
-          || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(message.email)
+          || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(message.email)
           || typeof message.message !== "string" || !message.message.trim() || message.message.length > 4_000
           || typeof message.createdAt !== "string" || !Number.isFinite(Date.parse(message.createdAt))
           || !["unread", "read", "archived"].includes(message.status || "unread")) {
