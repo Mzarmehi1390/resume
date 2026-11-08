@@ -4,6 +4,7 @@ const SESSION_TOKEN_PATTERN = /^[A-Za-z0-9._~-]{32,256}$/;
 
 export function createAuthService({ sessionStore, persistSessions, createToken, now = Date.now }) {
   if (!sessionStore || typeof sessionStore.hasValidToken !== "function" ||
+      typeof sessionStore.pruneExpired !== "function" ||
       !(sessionStore.sessions instanceof Map) ||
       typeof persistSessions !== "function" || typeof createToken !== "function" ||
       typeof now !== "function") {
@@ -58,6 +59,23 @@ export function createAuthService({ sessionStore, persistSessions, createToken, 
           await persistSessions();
         } catch (error) {
           sessionStore.sessions.set(key, createdAt);
+          throw error;
+        }
+        return true;
+      });
+    },
+
+    pruneExpiredSessions() {
+      return serializeMutation(async () => {
+        const at = now();
+        if (!Number.isSafeInteger(at) || at < 0) throw new TypeError("Session cleanup time must be a valid timestamp");
+        const before = new Map(sessionStore.sessions);
+        if (!sessionStore.pruneExpired(at)) return false;
+        try {
+          await persistSessions();
+        } catch (error) {
+          sessionStore.sessions.clear();
+          for (const [key, createdAt] of before) sessionStore.sessions.set(key, createdAt);
           throw error;
         }
         return true;
