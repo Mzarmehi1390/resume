@@ -19,7 +19,7 @@ The container expects `/app/data` to be mounted as a persistent writable volume.
 - `src/infrastructure/security/session-tokens.js`: SHA-256 session-token key derivation; legacy plaintext session records are migrated at startup.
 - `src/infrastructure/persistence/file-content-repository.js`: validated profile/site state with one atomic, schema-versioned canonical snapshot and monotonically increasing revisions; admin writes require the revision they read, and legacy JSON files are imported on first startup.
 - `src/infrastructure/persistence/file-content-backup.js`: immutable, SHA-256-checksummed content snapshots, integrity listing, dry-run restore previews, and revision-guarded restore.
-- `src/infrastructure/persistence/file-message-repository.js`: serialized NDJSON message storage, legacy-ID migration, stable message IDs, filtered pagination, and atomic status updates.
+- `src/infrastructure/persistence/file-message-repository.js`: serialized NDJSON message storage, legacy-ID migration, stable message IDs, filtered pagination, atomic status updates, and checksum-guarded full replacement.\n- `src/infrastructure/persistence/file-message-backup.js`: checksummed message-only snapshots, integrity listing, dry-run previews, and conflict-safe restore guarded by a fingerprint of the current message set.
 - `public/app.js`: homepage rendering and contact/theme interactions.
 - `public/page.js`: secondary page rendering and page-level interactions.
 - `public/admin.js`: CMS interactions.
