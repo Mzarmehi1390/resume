@@ -9,6 +9,9 @@ import {
 test("validates request origins and JSON content types", () => {
   assert.equal(originAllowed({ headers: { host: "example.test", origin: "https://example.test" } }), true);
   assert.equal(originAllowed({ headers: { host: "example.test", origin: "https://attacker.test" } }), false);
+  assert.equal(originAllowed({ headers: { host: "example.test", origin: "https://user@example.test" } }), false);
+  assert.equal(originAllowed({ headers: { host: "example.test", origin: "https://example.test/path" } }), false);
+  assert.equal(originAllowed({ headers: { host: "example.test", origin: "null" } }), false);
   assert.equal(originAllowed({ headers: { host: "example.test" } }), true);
   assert.equal(jsonRequestAllowed({ headers: { "content-type": "application/json; charset=utf-8" } }), true);
   assert.equal(jsonRequestAllowed({ headers: { "content-type": "text/plain" } }), false);
