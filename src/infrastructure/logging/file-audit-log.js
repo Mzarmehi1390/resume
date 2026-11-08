@@ -73,6 +73,9 @@ export function createFileAuditLog({
     let currentSize = 0;
     try {
       currentSize = (await statFile(filePath)).size;
+      if (!Number.isSafeInteger(currentSize) || currentSize < 0) {
+        throw new TypeError("Audit log file size is invalid");
+      }
     } catch (error) {
       if (error?.code !== "ENOENT") throw error;
     }
