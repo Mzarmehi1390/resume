@@ -27,15 +27,20 @@ const isProduction = process.env.NODE_ENV === "production";
 const trustProxy = process.env.TRUST_PROXY === "true";
 const adminPassword = process.env.ADMIN_PASSWORD || (isProduction ? "" : "change-me-now");
 const sessions = new Map();
+let legacySessionsNeedMigration = false;
 if (existsSync(sessionsFile)) {
   try {
     const savedSessions = JSON.parse(await readFileAsync(sessionsFile, "utf8"));
     if (Array.isArray(savedSessions)) {
       for (const [storedKey, createdAt] of savedSessions) {
+        const isLegacyToken = /^[0-9a-f-]{36}$/i.test(storedKey);
         const key = /^[0-9a-f]{64}$/i.test(storedKey)
           ? storedKey
-          : /^[0-9a-f-]{36}$/i.test(storedKey) ? hashSessionToken(storedKey) : null;
-        if (key && Number.isFinite(createdAt)) sessions.set(key, createdAt);
+          : isLegacyToken ? hashSessionToken(storedKey) : null;
+        if (key && Number.isFinite(createdAt)) {
+          sessions.set(key, createdAt);
+          if (isLegacyToken) legacySessionsNeedMigration = true;
+        }
       }
     }
   } catch {
@@ -244,6 +249,7 @@ function persistSessions() {
   mkdirSync(dataDir, { recursive: true });
   return atomicWrite(sessionsFile, JSON.stringify([...sessions.entries()], null, 2)).then(() => chmodAsync(sessionsFile, 0o600));
 }
+if (legacySessionsNeedMigration) await persistSessions();
 
 async function readNdjson(file, limit = 100) {
   if (!existsSync(file)) return [];
