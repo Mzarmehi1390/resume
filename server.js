@@ -1,7 +1,7 @@
 import { createServer } from "node:http";
 import crypto from "node:crypto";
 import { existsSync, mkdirSync, readFile, appendFile, stat } from "node:fs";
-import { extname, join, normalize, relative, resolve } from "node:path";
+import { extname, join, normalize, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { isSafeHref, validProfile, validSite } from "./src/domain/validation.js";
 import { createFileMessageRepository } from "./src/infrastructure/persistence/file-message-repository.js";
@@ -11,6 +11,7 @@ import { createFileMessageBackupManager } from "./src/infrastructure/persistence
 import { createFileSessionStore } from "./src/infrastructure/security/file-session-store.js";
 import { createFileAuditLog } from "./src/infrastructure/logging/file-audit-log.js";
 import { defaultProfile, defaultSite } from "./src/config/default-content.js";
+import { createServerConfig } from "./src/config/server-config.js";
 import {
   sendJson, readBody, escapeXml, secureStringEqual, clientAddress,
   originAllowed, jsonRequestAllowed, requestId, cookies
@@ -22,8 +23,9 @@ import { handleContactRoute } from "./src/http/routes/contact-routes.js";
 import { appendFile as appendFileAsync, chmod as chmodAsync, readFile as readFileAsync, rename as renameAsync, unlink as unlinkAsync, writeFile as writeFileAsync } from "node:fs/promises";
 
 const root = fileURLToPath(new URL(".", import.meta.url));
+const config = createServerConfig(process.env, root);
 const publicDir = join(root, "public");
-const dataDir = process.env.DATA_DIR ? resolve(process.env.DATA_DIR) : join(root, "data");
+const dataDir = config.dataDir;
 const messagesFile = join(dataDir, "messages.ndjson");
 const messageRepository = createFileMessageRepository({ filePath: messagesFile });
 const profileFile = join(dataDir, "profile.json");
@@ -31,13 +33,8 @@ const siteFile = join(dataDir, "site.json");
 const logsFile = join(dataDir, "application.ndjson");
 const auditFile = join(dataDir, "audit.ndjson");
 const sessionsFile = join(dataDir, "sessions.json");
-const port = Number(process.env.PORT) || 3000;
-const host = process.env.HOST || "0.0.0.0";
-const siteUrl = (process.env.SITE_URL || "http://localhost:3000").replace(/\/$/, "");
+const { port, host, siteUrl, isProduction, trustProxy, adminPassword } = config;
 const startedAt = new Date().toISOString();
-const isProduction = process.env.NODE_ENV === "production";
-const trustProxy = process.env.TRUST_PROXY === "true";
-const adminPassword = process.env.ADMIN_PASSWORD || (isProduction ? "" : "change-me-now");
 const sessions = new Map();
 const requestIdHeader = "X-Request-ID";
 const recentRequests = new Map();
