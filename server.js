@@ -31,6 +31,7 @@ import { createHttpHandler } from "./src/http/create-http-handler.js";
 import { handleRequestError } from "./src/http/request-error-handler.js";
 import { createContentService } from "./src/application/content-service.js";
 import { createMessageService } from "./src/application/message-service.js";
+import { createAuthService } from "./src/application/auth-service.js";
 import { appendFile as appendFileAsync, chmod as chmodAsync, readFile as readFileAsync, rename as renameAsync, unlink as unlinkAsync, writeFile as writeFileAsync } from "node:fs/promises";
 
 const root = fileURLToPath(new URL(".", import.meta.url));
@@ -107,7 +108,7 @@ function atomicWrite(file, content) {
 }
 
 function isAdmin(req) {
-  return sessionStore.hasValidToken(cookies(req).admin_session);
+  return authService.isAuthenticated(cookies(req).admin_session);
 }
 
 const sessionStore = createFileSessionStore({
@@ -125,6 +126,11 @@ function persistSessions() {
   return sessionStore.persist();
 }
 if (legacySessionsNeedMigration) await persistSessions();
+const authService = createAuthService({
+  sessionStore,
+  persistSessions,
+  createToken: () => crypto.randomUUID()
+});
 
 const cleanupTimer = setInterval(() => {
   const cutoff = Date.now() - requestWindowMs;
@@ -172,9 +178,8 @@ const handle = createHttpHandler({
     (req, res, url) => handleAdminAuthRoute(req, res, url, {
       sendJson, readBody, jsonRequestAllowed, originAllowed,
       clientAddress: (request) => clientAddress(request, trustProxy),
-      secureStringEqual, cookies, sessions, loginAttempts,
-      requestWindowMs, maxLoginAttempts, adminPassword, persistSessions,
-      createToken: () => crypto.randomUUID(), isProduction, log
+      secureStringEqual, cookies, authService, loginAttempts,
+      requestWindowMs, maxLoginAttempts, adminPassword, isProduction, log
     }),
     (req, res, url) => handleAdminContentRoutes(req, res, url, {
       sendJson, readBody, jsonRequestAllowed, originAllowed, isAdmin,
