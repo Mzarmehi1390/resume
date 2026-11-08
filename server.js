@@ -30,6 +30,7 @@ import { handlePublicContentRoute } from "./src/http/routes/public-content-route
 import { createHttpHandler } from "./src/http/create-http-handler.js";
 import { handleRequestError } from "./src/http/request-error-handler.js";
 import { createContentService } from "./src/application/content-service.js";
+import { createMessageService } from "./src/application/message-service.js";
 import { appendFile as appendFileAsync, chmod as chmodAsync, readFile as readFileAsync, rename as renameAsync, unlink as unlinkAsync, writeFile as writeFileAsync } from "node:fs/promises";
 
 const root = fileURLToPath(new URL(".", import.meta.url));
@@ -66,6 +67,7 @@ const contentRepository = createFileContentRepository({
 const initialContent = await contentRepository.load();
 const contentBackupManager = createFileContentBackupManager({ directory: join(dataDir, "backups"), contentRepository });
 const messageBackupManager = createFileMessageBackupManager({ directory: join(dataDir, "message-backups"), messageRepository });
+const messageService = createMessageService({ repository: messageRepository, backupManager: messageBackupManager });
 const contentService = createContentService({ repository: contentRepository, initialContent });
 const contentTypes = { ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".svg": "image/svg+xml", ".ico": "image/x-icon", ".xml": "application/xml; charset=utf-8", ".txt": "text/plain; charset=utf-8", ".webmanifest": "application/manifest+json" };
 
@@ -181,13 +183,13 @@ const handle = createHttpHandler({
     }),
     (req, res, url) => handleAdminMessageRoutes(req, res, url, {
       sendJson, readBody, jsonRequestAllowed, originAllowed, isAdmin,
-      messageRepository, messageBackupManager, audit, log, readNdjson,
+      messageService, audit, log, readNdjson,
       readAuditEvents: () => readNdjson(auditFile, 200),
       getProfile: contentService.getProfile, getSite: contentService.getSite
     }),
     (req, res, url) => handleContactRoute(req, res, url, {
       sendJson, readBody, jsonRequestAllowed, originAllowed, clientAddress,
-      messageRepository, recentRequests, requestWindowMs, maxMessagesPerWindow,
+      messageService, recentRequests, requestWindowMs, maxMessagesPerWindow,
       createId: () => crypto.randomUUID(), log
     })
   ],
