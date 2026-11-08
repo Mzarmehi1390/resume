@@ -20,6 +20,7 @@ import { handleAdminMessageRoutes } from "./src/http/routes/admin-message-routes
 import { handleAdminContentRoutes } from "./src/http/routes/admin-content-routes.js";
 import { handleAdminAuthRoute } from "./src/http/routes/admin-auth-routes.js";
 import { handleContactRoute } from "./src/http/routes/contact-routes.js";
+import { configureHttpServer, createGracefulShutdown } from "./src/http/server-lifecycle.js";
 import { appendFile as appendFileAsync, chmod as chmodAsync, readFile as readFileAsync, rename as renameAsync, unlink as unlinkAsync, writeFile as writeFileAsync } from "node:fs/promises";
 
 const root = fileURLToPath(new URL(".", import.meta.url));
@@ -252,29 +253,14 @@ const server = createServer((req, res) => {
     else res.destroy();
   });
 });
-server.keepAliveTimeout = 5_000;
-server.headersTimeout = 10_000;
-server.requestTimeout = 15_000;
-server.maxRequestsPerSocket = 100;
+configureHttpServer(server);
 server.listen(port, host, () => console.log(`Portfolio running on ${host}:${port}`));
 
-function shutdown(signal) {
-  console.log(`${signal} received, shutting down`);
-  clearInterval(cleanupTimer);
-  server.close(async (error) => {
-    if (error) {
-      console.error("Graceful shutdown failed", error);
-      process.exitCode = 1;
-    }
-    try {
-      await auditLog.flush();
-    } catch (auditError) {
-      console.error("Could not flush audit events during shutdown", auditError);
-      process.exitCode = 1;
-    }
-    process.exit();
-  });
-}
+const shutdown = createGracefulShutdown({
+  server,
+  cleanup: () => clearInterval(cleanupTimer),
+  flush: () => auditLog.flush()
+});
 
 process.once("SIGTERM", () => shutdown("SIGTERM"));
 process.once("SIGINT", () => shutdown("SIGINT"));
