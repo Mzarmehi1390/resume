@@ -20,6 +20,7 @@ The container expects `/app/data` to be mounted as a persistent writable volume.
 - `src/http/security-headers.js`: immutable shared response security policy, including production-only HSTS.
 - `src/http/request-context.js`: request ID assignment, baseline header application, request metrics, and completion logging.
 - `src/application/content-service.js`: owns the in-memory profile/site snapshot, coordinates repository writes with optimistic revisions, and refreshes after backup restoration.
+- `src/application/message-service.js`: application boundary for message listing, status updates, contact submissions, and message-backup workflows; HTTP routes depend on this service rather than persistence adapters.
 - `src/http/create-http-handler.js`: composition root for request context, ordered route dispatch, and static-file fallback; route and infrastructure dependencies are injected.
 - `src/http/request-error-handler.js`: isolated unhandled-request error boundary; logs internal details, returns a generic JSON 500 before headers are sent, and safely destroys an already-started response.
 - `src/http/routes/public-metadata-routes.js`: dynamic sitemap and crawler access policy generated from published content.
