@@ -71,7 +71,7 @@ export function createFileContentBackupManager({ directory, contentRepository })
       const target = join(directory, id);
       const temporary = `${target}.tmp`;
       try {
-        await writeFile(temporary, JSON.stringify(backup, null, 2) + "\\n", { encoding: "utf8", mode: 0o600, flag: "wx" });
+        await writeFile(temporary, JSON.stringify(backup, null, 2) + "\n", { encoding: "utf8", mode: 0o600, flag: "wx" });
         await rename(temporary, target);
       } catch (error) {
         await rm(temporary, { force: true }).catch(() => {});
