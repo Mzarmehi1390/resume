@@ -29,9 +29,17 @@ export function createAuthService({ sessionStore, persistSessions, createToken, 
 
     async revokeSession(token) {
       if (typeof token !== "string" || !token) return false;
-      const removed = sessionStore.sessions.delete(hashSessionToken(token));
-      if (removed) await persistSessions();
-      return removed;
+      const key = hashSessionToken(token);
+      if (!sessionStore.sessions.has(key)) return false;
+      const createdAt = sessionStore.sessions.get(key);
+      sessionStore.sessions.delete(key);
+      try {
+        await persistSessions();
+      } catch (error) {
+        sessionStore.sessions.set(key, createdAt);
+        throw error;
+      }
+      return true;
     }
   });
 }
