@@ -7,8 +7,7 @@ export async function handleAdminAuthRoute(req, res, url, {
   secureStringEqual,
   cookies,
   authService,
-  loginAttempts,
-  requestWindowMs,
+  loginRateLimiter,
   maxLoginAttempts,
   adminPassword,
   isProduction,
@@ -26,9 +25,7 @@ export async function handleAdminAuthRoute(req, res, url, {
 
     try {
       const client = clientAddress(req);
-      const now = Date.now();
-      const attempts = (loginAttempts.get(client) || []).filter((time) => now - time < requestWindowMs);
-      if (attempts.length >= maxLoginAttempts) {
+      if (loginRateLimiter.isLimited(client, maxLoginAttempts)) {
         sendJson(res, 429, { error: "تلاش‌های ورود بیش از حد مجاز است. لطفاً کمی بعد دوباره تلاش کنید." });
         return true;
       }
@@ -39,12 +36,12 @@ export async function handleAdminAuthRoute(req, res, url, {
         return true;
       }
       if (!secureStringEqual(body.password || "", adminPassword)) {
-        loginAttempts.set(client, [...attempts, now]);
+        loginRateLimiter.record(client);
         sendJson(res, 401, { error: "رمز عبور نادرست است." });
         return true;
       }
 
-      loginAttempts.delete(client);
+      loginRateLimiter.clear(client);
       let token;
       try {
         token = await authService.createSession();
