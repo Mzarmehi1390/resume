@@ -4,12 +4,14 @@ import { existsSync, mkdirSync, readFile, appendFile, stat } from "node:fs";
 import { extname, join, normalize, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { isSafeHref, validProfile, validSite } from "./src/domain/validation.js";
+import { createFileMessageRepository } from "./src/infrastructure/persistence/file-message-repository.js";
 import { chmod as chmodAsync, readFile as readFileAsync, rename as renameAsync, unlink as unlinkAsync, writeFile as writeFileAsync } from "node:fs/promises";
 
 const root = fileURLToPath(new URL(".", import.meta.url));
 const publicDir = join(root, "public");
 const dataDir = process.env.DATA_DIR ? resolve(process.env.DATA_DIR) : join(root, "data");
 const messagesFile = join(dataDir, "messages.ndjson");
+const messageRepository = createFileMessageRepository({ filePath: messagesFile });
 const profileFile = join(dataDir, "profile.json");
 const siteFile = join(dataDir, "site.json");
 const logsFile = join(dataDir, "application.ndjson");
@@ -388,21 +390,6 @@ function persistSessions() {
   return atomicWrite(sessionsFile, JSON.stringify([...sessions.entries()], null, 2)).then(() => chmodAsync(sessionsFile, 0o600));
 }
 
-async function readAllMessages() {
-  if (!existsSync(messagesFile)) return [];
-  const content = await readFileAsync(messagesFile, "utf8");
-  return content.split("\n").filter(Boolean).map((line) => JSON.parse(line));
-}
-
-async function readMessages() {
-  return (await readAllMessages()).reverse().slice(0, 100);
-}
-
-async function writeMessages(messages) {
-  mkdirSync(dataDir, { recursive: true });
-  await atomicWrite(messagesFile, messages.map((message) => JSON.stringify(message)).join("\n") + (messages.length ? "\n" : ""));
-}
-
 async function readNdjson(file, limit = 100) {
   if (!existsSync(file)) return [];
   const content = await readFileAsync(file, "utf8");
@@ -545,12 +532,12 @@ async function handle(req, res) {
   }
   if (url.pathname === "/api/admin/messages" && req.method === "GET") {
     if (!isAdmin(req)) return sendJson(res, 401, { error: "نیاز به ورود ادمین است." });
-    try { return sendJson(res, 200, await readMessages()); } catch { return sendJson(res, 500, { error: "خواندن پیام‌ها ممکن نشد." }); }
+    try { return sendJson(res, 200, await messageRepository.listRecent()); } catch { return sendJson(res, 500, { error: "خواندن پیام‌ها ممکن نشد." }); }
   }
   if (url.pathname === "/api/admin/stats" && req.method === "GET") {
     if (!isAdmin(req)) return sendJson(res, 401, { error: "نیاز به ورود ادمین است." });
     try {
-      const messages = await readMessages();
+      const messages = await messageRepository.readAll();
       const auditEvents = await readNdjson(auditFile, 200);
       return sendJson(res, 200, { messages: { total: messages.length, unread: messages.filter((item) => item.status !== "read").length }, audit: auditEvents.slice(0, 20), uptimeSeconds: Math.round(process.uptime()) });
     } catch (error) { log("error", "admin.stats_failed", { requestId: req.requestId, error: error.message }); return sendJson(res, 500, { error: "خواندن آمار ممکن نشد." }); }
@@ -559,7 +546,7 @@ async function handle(req, res) {
     if (!isAdmin(req)) return sendJson(res, 401, { error: "نیاز به ورود ادمین است." });
     try {
       audit(req, "backup.exported");
-      return sendJson(res, 200, { exportedAt: new Date().toISOString(), profile, site, messages: await readMessages() });
+      return sendJson(res, 200, { exportedAt: new Date().toISOString(), profile, site, messages: await messageRepository.readAll() });
     } catch { return sendJson(res, 500, { error: "خروجی‌گیری ممکن نشد." }); }
   }
   if (url.pathname.startsWith("/api/admin/messages/") && req.method === "PATCH") {
@@ -568,14 +555,10 @@ async function handle(req, res) {
     if (!isAdmin(req)) return sendJson(res, 401, { error: "نیاز به ورود ادمین است." });
     const messageIndex = Number(url.pathname.split("/").pop());
     try {
-      const messages = await readAllMessages();
-      const visibleMessageCount = Math.min(messages.length, 100);
-      if (!Number.isInteger(messageIndex) || messageIndex < 0 || messageIndex >= visibleMessageCount) return sendJson(res, 404, { error: "پیام پیدا نشد." });
       const body = await readBody(req);
       if (!["read", "archived"].includes(body.status)) return sendJson(res, 400, { error: "وضعیت پیام معتبر نیست." });
-      const chronologicalIndex = messages.length - 1 - messageIndex;
-      messages[chronologicalIndex].status = body.status;
-      await writeMessages(messages);
+      const updatedMessage = await messageRepository.updateStatusAtRecentIndex(messageIndex, body.status);
+      if (!updatedMessage) return sendJson(res, 404, { error: "پیام پیدا نشد." });
       audit(req, "message.status_updated", { status: body.status });
       return sendJson(res, 200, { message: "وضعیت پیام به‌روزرسانی شد." });
     } catch (error) { return sendJson(res, error.message === "body_too_large" ? 413 : 400, { error: "به‌روزرسانی پیام ممکن نشد." }); }
@@ -598,8 +581,7 @@ async function handle(req, res) {
       if (!name || !emailPattern.test(email) || !message || name.length > 120 || email.length > 254 || message.length > 4_000) {
         return sendJson(res, 400, { error: "لطفاً نام، ایمیل معتبر و پیام خود را وارد کنید." });
       }
-      mkdirSync(dataDir, { recursive: true });
-      await new Promise((resolve, reject) => appendFile(messagesFile, JSON.stringify({ name, email, message, createdAt: new Date().toISOString() }) + "\n", reject, resolve));
+      await messageRepository.append({ id: crypto.randomUUID(), name, email, message, createdAt: new Date().toISOString(), status: "unread" });
       log("info", "contact.created", { requestId: req.requestId });
       return sendJson(res, 201, { message: "پیام شما با موفقیت ارسال شد." });
     } catch (error) {
