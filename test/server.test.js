@@ -242,7 +242,9 @@ test("protects and authenticates the admin CMS", async () => {
   assert.equal(sessionStats.mode & 0o777, 0o600);
   const site = await fetch(`http://127.0.0.1:${port}/api/admin/site`, { headers: { cookie } });
   assert.equal(site.status, 200);
-  assert.equal((await site.json()).posts.length, 2);
+  const initialAdminSite = await site.json();
+  assert.equal(initialAdminSite.posts.length, 2);
+  assert.equal(initialAdminSite.revision, 1);
   const stats = await fetch(`http://127.0.0.1:${port}/api/admin/stats`, { headers: { cookie } });
   assert.equal(stats.status, 200);
   const messagePage = await fetch("http://127.0.0.1:" + port + "/api/admin/messages?limit=2&offset=0&status=all", { headers: { cookie } });
@@ -282,7 +284,17 @@ test("protects and authenticates the admin CMS", async () => {
     body: JSON.stringify({ ...currentSite, settings: { ...currentSite.settings, tagline: "چشم‌انداز تازه" } })
   });
   assert.equal(updated.status, 200);
+  const updatedBody = await updated.json();
+  assert.equal(updatedBody.revision, currentSite.revision + 1);
+  currentSite.revision = updatedBody.revision;
   assert.equal((await (await fetch(`http://127.0.0.1:${port}/api/site`)).json()).settings.tagline, "چشم‌انداز تازه");
+  const staleUpdate = await fetch(`http://127.0.0.1:${port}/api/admin/site`, {
+    method: "PUT",
+    headers: { cookie, "content-type": "application/json" },
+    body: JSON.stringify({ ...currentSite, revision: currentSite.revision - 1, settings: { ...currentSite.settings, tagline: "stale overwrite" } })
+  });
+  assert.equal(staleUpdate.status, 409);
+  assert.equal((await staleUpdate.json()).currentRevision, currentSite.revision);
   const invalid = await fetch(`http://127.0.0.1:${port}/api/admin/site`, {
     method: "PUT",
     headers: { cookie, "content-type": "application/json" },
@@ -291,7 +303,7 @@ test("protects and authenticates the admin CMS", async () => {
   assert.equal(invalid.status, 400);
   const invalidProfile = await fetch(`http://127.0.0.1:${port}/api/admin/profile`, {
     method: "PUT",
-    headers: { cookie, "content-type": "application/json" },
+    headers: { cookie, "content-type": "application/json", "if-match": \"" + currentSite.revision + "\"" },
     body: JSON.stringify({ bio: "invalid" })
   });
   assert.equal(invalidProfile.status, 400);
