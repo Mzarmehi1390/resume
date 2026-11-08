@@ -15,6 +15,7 @@ import {
   originAllowed, jsonRequestAllowed, requestId, cookies
 } from "./src/http/http-utils.js";
 import { handleAdminMessageRoutes } from "./src/http/routes/admin-message-routes.js";
+import { handleAdminContentRoutes } from "./src/http/routes/admin-content-routes.js";
 import { chmod as chmodAsync, readFile as readFileAsync, rename as renameAsync, unlink as unlinkAsync, writeFile as writeFileAsync } from "node:fs/promises";
 
 const root = fileURLToPath(new URL(".", import.meta.url));
@@ -261,87 +262,11 @@ async function handle(req, res) {
     res.setHeader("Set-Cookie", `admin_session=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0${isProduction ? "; Secure" : ""}`);
     return sendJson(res, 200, { message: "خروج انجام شد." });
   }
-  if (url.pathname === "/api/admin/profile" && req.method === "GET") {
-    if (!isAdmin(req)) return sendJson(res, 401, { error: "نیاز به ورود ادمین است." });
-    res.setHeader("ETag", `"${contentRepository.get().revision}"`);
-    return sendJson(res, 200, profile);
-  }
-  if (url.pathname === "/api/admin/profile" && req.method === "PUT") {
-    if (!jsonRequestAllowed(req)) return sendJson(res, 415, { error: "نوع محتوای درخواست باید JSON باشد." });
-    if (!originAllowed(req)) return sendJson(res, 403, { error: "مبدأ درخواست معتبر نیست." });
-    if (!isAdmin(req)) return sendJson(res, 401, { error: "نیاز به ورود ادمین است." });
-    try {
-      const nextProfile = await readBody(req);
-      if (!validProfile(nextProfile)) return sendJson(res, 400, { error: "ساختار پروفایل معتبر نیست." });
-      const expectedRevision = Number(String(req.headers["if-match"] || "").replace(/"/g, ""));
-      if (!Number.isSafeInteger(expectedRevision) || expectedRevision < 1) return sendJson(res, 428, { error: "نسخهٔ محتوا ارسال نشده است. ابتدا پروفایل را دوباره دریافت کنید." });
-      await saveProfile(nextProfile, expectedRevision);
-      audit(req, "profile.updated");
-      res.setHeader("ETag", `"${contentRepository.get().revision}"`);
-      return sendJson(res, 200, { message: "پروفایل ذخیره شد.", profile, revision: contentRepository.get().revision });
-    } catch (error) {
-      if (error.code === "REVISION_CONFLICT") return sendJson(res, 409, { error: "پروفایل در نشست دیگری تغییر کرده است. دوباره دریافت و سپس ویرایش کنید.", currentRevision: error.currentRevision });
-      return sendJson(res, error.message === "body_too_large" ? 413 : 400, { error: "اطلاعات پروفایل معتبر نیست." });
-    }
-  }
-  if (url.pathname === "/api/admin/site" && req.method === "GET") {
-    if (!isAdmin(req)) return sendJson(res, 401, { error: "نیاز به ورود ادمین است." });
-    return sendJson(res, 200, { ...site, profile, revision: contentRepository.get().revision });
-  }
-  if (url.pathname === "/api/admin/site" && req.method === "PUT") {
-    if (!jsonRequestAllowed(req)) return sendJson(res, 415, { error: "نوع محتوای درخواست باید JSON باشد." });
-    if (!originAllowed(req)) return sendJson(res, 403, { error: "مبدأ درخواست معتبر نیست." });
-    if (!isAdmin(req)) return sendJson(res, 401, { error: "نیاز به ورود ادمین است." });
-    try {
-      const nextSite = await readBody(req);
-      if (!validSite(nextSite) || (nextSite.profile && !validProfile(nextSite.profile))) return sendJson(res, 400, { error: "ساختار محتوای سایت معتبر نیست." });
-      if (!Number.isSafeInteger(nextSite.revision) || nextSite.revision < 1) return sendJson(res, 428, { error: "نسخهٔ محتوا ارسال نشده است. صفحه را تازه‌سازی کنید." });
-      await saveSite(nextSite, nextSite.revision);
-      audit(req, "site.updated", { sections: Object.keys(nextSite) });
-      return sendJson(res, 200, { message: "محتوای کامل سایت ذخیره شد.", site: { ...site, profile }, revision: contentRepository.get().revision });
-    } catch (error) {
-      if (error.code === "REVISION_CONFLICT") return sendJson(res, 409, { error: "این محتوا در نشست دیگری تغییر کرده است. تغییرات خود را کپی کنید، صفحه را تازه‌سازی و سپس دوباره اعمال کنید.", currentRevision: error.currentRevision });
-      return sendJson(res, error.message === "body_too_large" ? 413 : 400, { error: "اطلاعات سایت معتبر نیست." });
-    }
-  }
-  if (url.pathname === "/api/admin/backups" && req.method === "GET") {
-    if (!isAdmin(req)) return sendJson(res, 401, { error: "نیاز به ورود ادمین است." });
-    try { return sendJson(res, 200, { items: await contentBackupManager.list() }); }
-    catch { return sendJson(res, 500, { error: "خواندن فهرست نسخه‌های پشتیبان ممکن نشد." }); }
-  }
-  if (url.pathname === "/api/admin/backups" && req.method === "POST") {
-    if (!originAllowed(req)) return sendJson(res, 403, { error: "مبدأ درخواست معتبر نیست." });
-    if (!isAdmin(req)) return sendJson(res, 401, { error: "نیاز به ورود ادمین است." });
-    try {
-      const backup = await contentBackupManager.create();
-      audit(req, "content.backup.created", { backupId: backup.id, revision: backup.revision });
-      return sendJson(res, 201, { message: "نسخهٔ پشتیبان ایجاد شد.", backup });
-    } catch (error) {
-      log("error", "content.backup_failed", { requestId: req.requestId, error: error.message });
-      return sendJson(res, 500, { error: "ساخت نسخهٔ پشتیبان ممکن نشد." });
-    }
-  }
-  if (url.pathname.startsWith("/api/admin/backups/") && url.pathname.endsWith("/restore") && req.method === "POST") {
-    if (!jsonRequestAllowed(req)) return sendJson(res, 415, { error: "نوع محتوای درخواست باید JSON باشد." });
-    if (!originAllowed(req)) return sendJson(res, 403, { error: "مبدأ درخواست معتبر نیست." });
-    if (!isAdmin(req)) return sendJson(res, 401, { error: "نیاز به ورود ادمین است." });
-    try {
-      const body = await readBody(req);
-      if (typeof body.dryRun !== "boolean" || !Number.isSafeInteger(body.expectedRevision) || body.expectedRevision < 1) {
-        return sendJson(res, 400, { error: "پیش‌نمایش یا شمارهٔ نسخه برای بازیابی معتبر نیست." });
-      }
-      const backupId = decodeURIComponent(url.pathname.slice("/api/admin/backups/".length, -"/restore".length));
-      const result = await contentBackupManager.restore(backupId, { dryRun: body.dryRun, expectedRevision: body.expectedRevision });
-      if (!body.dryRun) audit(req, "content.backup.restored", { backupId, revision: result.currentRevision });
-      return sendJson(res, 200, result);
-    } catch (error) {
-      if (error.code === "BACKUP_NOT_FOUND") return sendJson(res, 404, { error: "نسخهٔ پشتیبان پیدا نشد." });
-      if (error.code === "BACKUP_INVALID") return sendJson(res, 422, { error: "نسخهٔ پشتیبان خراب یا ناسازگار است." });
-      if (error.code === "REVISION_CONFLICT") return sendJson(res, 409, { error: "محتوا در نشست دیگری تغییر کرده است؛ دوباره دریافت و پیش‌نمایش کنید.", currentRevision: error.currentRevision });
-      log("error", "content.restore_failed", { requestId: req.requestId, error: error.message });
-      return sendJson(res, 500, { error: "بازیابی نسخهٔ پشتیبان انجام نشد." });
-    }
-  }
+  if (await handleAdminContentRoutes(req, res, url, {
+    sendJson, readBody, jsonRequestAllowed, originAllowed, isAdmin,
+    validProfile, validSite, contentRepository, saveProfile, saveSite,
+    contentBackupManager, audit, log
+  })) return;
   if (await handleAdminMessageRoutes(req, res, url, {
     sendJson, readBody, jsonRequestAllowed, originAllowed, isAdmin,
     messageRepository, messageBackupManager, audit, log, readNdjson
