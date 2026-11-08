@@ -12,7 +12,7 @@ function harness(overrides = {}) {
     jsonRequestAllowed: () => true,
     originAllowed: () => true,
     clientAddress: () => "127.0.0.1",
-    messageRepository: { append: async (message) => saved.push(message) },
+    messageService: { append: async (message) => saved.push(message) },
     recentRequests,
     requestWindowMs: 60_000,
     maxMessagesPerWindow: 5,
@@ -76,7 +76,7 @@ test("maps oversized bodies and persistence failures to safe responses", async (
   await handleContactRoute(request, response, url, oversized.dependencies);
   assert.equal(oversized.calls[0].status, 413);
 
-  const failed = harness({ messageRepository: { append: async () => { throw new Error("disk unavailable"); } } });
+  const failed = harness({ messageService: { append: async () => { throw new Error("disk unavailable"); } } });
   await handleContactRoute(request, response, url, failed.dependencies);
   assert.equal(failed.calls[0].status, 500);
 });
