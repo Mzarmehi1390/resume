@@ -12,6 +12,7 @@ export async function handleAdminAuthRoute(req, res, url, {
   maxLoginAttempts,
   adminPassword,
   isProduction,
+  sessionCookieName = "admin_session",
   log
 }) {
   if (url.pathname === "/api/admin/login" && req.method === "POST") {
@@ -53,7 +54,7 @@ export async function handleAdminAuthRoute(req, res, url, {
       }
 
       audit(req, "auth.login.succeeded");
-      res.setHeader("Set-Cookie", `admin_session=${encodeURIComponent(token)}; HttpOnly; SameSite=Strict; Path=/; Max-Age=28800${isProduction ? "; Secure" : ""}`);
+      res.setHeader("Set-Cookie", `${sessionCookieName}=${encodeURIComponent(token)}; HttpOnly; SameSite=Strict; Path=/; Max-Age=28800${isProduction ? "; Secure" : ""}`);
       sendJson(res, 200, { message: "ورود موفق بود." });
       return true;
     } catch (error) {
@@ -68,7 +69,7 @@ export async function handleAdminAuthRoute(req, res, url, {
       return true;
     }
 
-    const token = cookies(req).admin_session;
+    const token = cookies(req)[sessionCookieName];
     if (token) {
       try {
         await authService.revokeSession(token);
@@ -80,7 +81,7 @@ export async function handleAdminAuthRoute(req, res, url, {
     }
 
     audit(req, "auth.logout.succeeded");
-    res.setHeader("Set-Cookie", `admin_session=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0${isProduction ? "; Secure" : ""}`);
+    res.setHeader("Set-Cookie", `${sessionCookieName}=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0${isProduction ? "; Secure" : ""}`);
     sendJson(res, 200, { message: "خروج انجام شد." });
     return true;
   }
