@@ -1,7 +1,7 @@
 const isRecord = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
 
 export function isSafeHref(value) {
-  if (typeof value !== "string" || !value || /[\\u0000-\\u001f\\u007f\\\\]/.test(value)) return false;
+  if (typeof value !== "string" || !value || /[\u0000-\u001f\u007f\\]/.test(value)) return false;
   if (value === "#") return true;
   if (value.startsWith("/") && !value.startsWith("//")) return true;
   try {
