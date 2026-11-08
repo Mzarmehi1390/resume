@@ -142,9 +142,9 @@ const authService = createAuthService({
 const cleanupTimer = setInterval(() => {
   contactRateLimiter.pruneExpired();
   loginRateLimiter.pruneExpired();
-  if (sessionStore.pruneExpired()) {
-    persistSessions().catch((error) => console.error("Could not persist session cleanup", error));
-  }
+  authService.pruneExpiredSessions().catch((error) => {
+    log("error", "session.cleanup_persist_failed", { error: error.message });
+  });
 }, requestWindowMs);
 cleanupTimer.unref();
 
