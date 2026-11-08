@@ -34,18 +34,20 @@ export async function handleAdminAuthRoute(req, res, url, {
         return true;
       }
 
-      const body = await readBody(req);
       if (!adminPassword) {
         sendJson(res, 503, { error: "ورود ادمین هنوز در محیط production تنظیم نشده است." });
         return true;
       }
+
+      // Reserve the attempt synchronously before awaiting request-body I/O so
+      // concurrent requests from the same client cannot all pass the limit.
+      loginRateLimiter.record(client);
+      const body = await readBody(req);
       if (!secureStringEqual(body.password || "", adminPassword)) {
-        loginRateLimiter.record(client);
         sendJson(res, 401, { error: "رمز عبور نادرست است." });
         return true;
       }
 
-      loginRateLimiter.clear(client);
       let token;
       try {
         token = await authService.createSession();
@@ -55,6 +57,7 @@ export async function handleAdminAuthRoute(req, res, url, {
         return true;
       }
 
+      loginRateLimiter.clear(client);
       audit(req, "auth.login.succeeded");
       res.setHeader("Set-Cookie", `${sessionCookieName}=${encodeURIComponent(token)}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${SESSION_COOKIE_MAX_AGE_SECONDS}${isProduction ? "; Secure" : ""}`);
       sendJson(res, 200, { message: "ورود موفق بود." });
