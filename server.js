@@ -28,6 +28,7 @@ import { handlePublicMetadataRoute } from "./src/http/routes/public-metadata-rou
 import { handleSystemRoute } from "./src/http/routes/system-routes.js";
 import { handlePublicContentRoute } from "./src/http/routes/public-content-routes.js";
 import { createHttpHandler } from "./src/http/create-http-handler.js";
+import { handleRequestError } from "./src/http/request-error-handler.js";
 import { createContentService } from "./src/application/content-service.js";
 import { appendFile as appendFileAsync, chmod as chmodAsync, readFile as readFileAsync, rename as renameAsync, unlink as unlinkAsync, writeFile as writeFileAsync } from "node:fs/promises";
 
@@ -197,11 +198,7 @@ const handle = createHttpHandler({
 });
 
 const server = createServer((req, res) => {
-  handle(req, res).catch((error) => {
-    log("error", "request.unhandled_error", { error: error.message });
-    if (!res.headersSent) sendJson(res, 500, { error: "خطای داخلی سرور." });
-    else res.destroy();
-  });
+  handle(req, res).catch((error) => handleRequestError(error, res, { log, sendJson }));
 });
 configureHttpServer(server);
 server.listen(port, host, () => console.log(`Portfolio running on ${host}:${port}`));
