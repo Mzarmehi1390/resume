@@ -16,7 +16,7 @@ function fixture(overrides = {}) {
   const service = createAuthService({
     sessionStore,
     persistSessions: async () => { persisted += 1; },
-    createToken: () => "opaque-session-token",
+    createToken: () => "opaque-session-token-with-at-least-32-chars",
     now: () => 100,
     ...overrides
   });
@@ -26,10 +26,19 @@ function fixture(overrides = {}) {
 test("creates and persists only a hash of a new session token", async () => {
   const h = fixture();
   const token = await h.service.createSession();
-  assert.equal(token, "opaque-session-token");
+  assert.equal(token, "opaque-session-token-with-at-least-32-chars");
   assert.equal(h.sessions.has(hashSessionToken(token)), true);
   assert.equal(h.sessions.has(token), false);
   assert.equal(h.persisted, 1);
+});
+
+test("rejects weak or malformed tokens from the token factory", async () => {
+  for (const token of ["short-token", "x".repeat(257), "token with spaces and more than thirty-two characters"]) {
+    const h = fixture({ createToken: () => token });
+    await assert.rejects(h.service.createSession(), /URL-safe token/);
+    assert.equal(h.sessions.size, 0);
+    assert.equal(h.persisted, 0);
+  }
 });
 
 test("rolls back a newly created session when persistence fails", async () => {
@@ -47,12 +56,18 @@ test("revokes a session and persists the change", async () => {
   assert.equal(h.persisted, 2);
 });
 
-test("does not persist when revoking an unknown token", async () => {
+test("does not hash, authenticate, or persist malformed session tokens", async () => {
   const h = fixture();
-  assert.equal(await h.service.revokeSession("unknown-token"), false);
+  assert.equal(h.service.isAuthenticated("short"), false);
+  assert.equal(await h.service.revokeSession("x".repeat(10_000)), false);
   assert.equal(h.persisted, 0);
 });
 
+test("does not persist when revoking an unknown token", async () => {
+  const h = fixture();
+  assert.equal(await h.service.revokeSession("unknown-token-that-is-long-enough-32"), false);
+  assert.equal(h.persisted, 0);
+});
 
 test("serializes concurrent mutations and rejects duplicate generated tokens", async () => {
   let persistCalls = 0;
@@ -82,12 +97,10 @@ test("continues processing queued mutations after a persistence failure", async 
       return Number.isFinite(createdAt) && at >= createdAt && at - createdAt < 1000;
     }
   };
+  let tokenCount = 0;
   const service = createAuthService({
     sessionStore,
-    createToken: (() => {
-      let count = 0;
-      return () => `queued-token-${++count}`;
-    })(),
+    createToken: () => `queued-session-token-${++tokenCount}-with-sufficient-length`,
     now: () => 100,
     persistSessions: async () => {
       attempts += 1;
