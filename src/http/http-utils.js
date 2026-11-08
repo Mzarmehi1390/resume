@@ -1,4 +1,5 @@
 import crypto from "node:crypto";
+import { isIP } from "node:net";
 
 export function sendJson(res, status, payload) {
   res.writeHead(status, {
@@ -81,9 +82,18 @@ export function secureStringEqual(left, right) {
   return crypto.timingSafeEqual(leftBuffer, rightBuffer);
 }
 
-export function clientAddress(req, trustProxy = false) {
-  if (trustProxy && req.headers["x-forwarded-for"]) return String(req.headers["x-forwarded-for"]).split(",")[0].trim();
-  return req.socket.remoteAddress || "unknown";
+export function clientAddress(req, trustProxy = false, trustedProxyHops = 1) {
+  const remoteAddress = req.socket?.remoteAddress || "unknown";
+  if (!trustProxy || !Number.isSafeInteger(trustedProxyHops) || trustedProxyHops < 1) return remoteAddress;
+
+  const forwardedFor = req.headers?.["x-forwarded-for"];
+  if (typeof forwardedFor !== "string") return remoteAddress;
+  const addresses = forwardedFor.split(",").map((value) => value.trim());
+  if (addresses.some((address) => isIP(address) === 0) || addresses.length < trustedProxyHops) return remoteAddress;
+
+  // The trusted edge proxy must append the address it observed. Select from
+  // the right so client-supplied values at the left cannot spoof the limiter key.
+  return addresses[addresses.length - trustedProxyHops];
 }
 
 export function originAllowed(req) {
