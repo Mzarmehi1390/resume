@@ -1,0 +1,71 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { handleAdminContentRoutes } from "../src/http/routes/admin-content-routes.js";
+
+function harness(overrides = {}) {
+  const calls = [];
+  const response = { headers: {}, setHeader(name, value) { this.headers[name] = value; } };
+  const contentRepository = { get: () => ({ revision: 7 }) };
+  const dependencies = {
+    sendJson(_res, status, body) { calls.push({ status, body }); return { status, body }; },
+    readBody: async () => ({}),
+    jsonRequestAllowed: () => true,
+    originAllowed: () => true,
+    isAdmin: () => true,
+    validProfile: () => true,
+    validSite: () => true,
+    contentRepository,
+    saveProfile: async (profile) => profile,
+    saveSite: async (site) => ({ profile: { name: "Sample" }, site }),
+    contentBackupManager: {
+      list: async () => [],
+      create: async () => ({ id: "content-backup-1", revision: 7 }),
+      restore: async (_id, options) => ({ preview: options.dryRun })
+    },
+    audit() {},
+    log() {},
+    ...overrides
+  };
+  return { calls, response, dependencies };
+}
+
+test("returns false for routes outside the admin content group", async () => {
+  const h = harness();
+  assert.equal(await handleAdminContentRoutes({ method: "GET" }, h.response, new URL("http://localhost/api/profile"), h.dependencies), false);
+  assert.deepEqual(h.calls, []);
+});
+
+test("requires an authenticated admin for profile reads", async () => {
+  const h = harness({ isAdmin: () => false });
+  assert.equal(await handleAdminContentRoutes({ method: "GET" }, h.response, new URL("http://localhost/api/admin/profile"), h.dependencies), true);
+  assert.equal(h.calls[0].status, 401);
+});
+
+test("returns profile with its revision ETag", async () => {
+  const h = harness();
+  assert.equal(await handleAdminContentRoutes({ method: "GET" }, h.response, new URL("http://localhost/api/admin/profile"), h.dependencies), true);
+  assert.equal(h.response.headers.ETag, '"7"');
+  assert.equal(h.calls[0].status, 200);
+});
+
+test("rejects profile writes from untrusted origins before reading body", async () => {
+  let bodyRead = false;
+  const h = harness({ originAllowed: () => false, readBody: async () => { bodyRead = true; return {}; } });
+  assert.equal(await handleAdminContentRoutes({ method: "PUT", headers: {} }, h.response, new URL("http://localhost/api/admin/profile"), h.dependencies), true);
+  assert.equal(h.calls[0].status, 403);
+  assert.equal(bodyRead, false);
+});
+
+test("requires an If-Match revision before saving profile content", async () => {
+  let saved = false;
+  const h = harness({ readBody: async () => ({ name: "Updated" }), saveProfile: async () => { saved = true; } });
+  assert.equal(await handleAdminContentRoutes({ method: "PUT", headers: {} }, h.response, new URL("http://localhost/api/admin/profile"), h.dependencies), true);
+  assert.equal(h.calls[0].status, 428);
+  assert.equal(saved, false);
+});
+
+test("validates content-backup restore preview input", async () => {
+  const h = harness({ readBody: async () => ({ dryRun: "yes", expectedRevision: 7 }) });
+  assert.equal(await handleAdminContentRoutes({ method: "POST", headers: {} }, h.response, new URL("http://localhost/api/admin/backups/backup-1/restore"), h.dependencies), true);
+  assert.equal(h.calls[0].status, 400);
+});
