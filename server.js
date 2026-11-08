@@ -22,6 +22,7 @@ import { handleAdminAuthRoute } from "./src/http/routes/admin-auth-routes.js";
 import { handleContactRoute } from "./src/http/routes/contact-routes.js";
 import { configureHttpServer, createGracefulShutdown } from "./src/http/server-lifecycle.js";
 import { handleStaticFile } from "./src/http/static-file-handler.js";
+import { createSecurityHeaders } from "./src/http/security-headers.js";
 import { appendFile as appendFileAsync, chmod as chmodAsync, readFile as readFileAsync, rename as renameAsync, unlink as unlinkAsync, writeFile as writeFileAsync } from "node:fs/promises";
 
 const root = fileURLToPath(new URL(".", import.meta.url));
@@ -159,18 +160,7 @@ async function handle(req, res) {
   res.setHeader(requestIdHeader, req.requestId);
   const requestStarted = Date.now();
   metrics.requests += 1;
-  const headers = {
-    "X-Content-Type-Options": "nosniff",
-    "X-Frame-Options": "DENY",
-    "Referrer-Policy": "strict-origin-when-cross-origin",
-    "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
-    "Content-Security-Policy": "default-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self' 'sha256-cXfVi7CtKK3vj9PAQ1oB5SZ6Hs8QCHTdLxH3qvThsDw='; img-src 'self' data:; connect-src 'self'; base-uri 'self'; form-action 'self'"
-  };
-  if (isProduction) headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains";
-  headers["Cross-Origin-Opener-Policy"] = "same-origin";
-  headers["Cross-Origin-Resource-Policy"] = "same-origin";
-  headers["X-Permitted-Cross-Domain-Policies"] = "none";
-  headers["Origin-Agent-Cluster"] = "?1";
+  const headers = createSecurityHeaders({ isProduction });
   for (const [name, value] of Object.entries(headers)) res.setHeader(name, value);
   res.once("finish", () => {
     if (res.statusCode >= 500) metrics.errors += 1;
