@@ -78,7 +78,7 @@ export async function handleAdminAuthRoute(req, res, url, {
     return true;
   }
 
-  const sessionMatch = url.pathname.match(/^\\/api\\/admin\\/sessions\\/([0-9a-f-]{36})$/i);
+  const sessionMatch = url.pathname.match(/^\/api\/admin\/sessions\/([0-9a-f-]{36})$/i);
   if (sessionMatch && req.method === "DELETE") {
     if (!originAllowed(req)) {
       sendJson(res, 403, { error: "مبدأ درخواست معتبر نیست." });
