@@ -71,11 +71,32 @@ export function createFileMessageRepository({ filePath }) {
       await writeAllUnsafe(messages);
       return messages[index];
     }),
-    append: (message) => serialize(async () => {
-      await mkdir(dirname(filePath), { recursive: true });
-      await appendFile(filePath, JSON.stringify(message) + "\n", { encoding: "utf8", mode: 0o600 });
-      return message;
-    }),
+    append: (message) => {
+      if (!message || typeof message !== "object" || Array.isArray(message)
+        || typeof message.id !== "string" || !message.id || message.id.length > 100) {
+        throw new TypeError("Message must be an object with a valid stable ID");
+      }
+      let snapshot;
+      let serialized;
+      try {
+        snapshot = structuredClone(message);
+        serialized = JSON.stringify(snapshot);
+      } catch {
+        throw new TypeError("Message must contain only serializable data");
+      }
+      if (typeof serialized !== "string") throw new TypeError("Message must contain only serializable data");
+      return serialize(async () => {
+        const messages = await readAllUnsafe();
+        if (messages.some((entry) => entry.id === snapshot.id)) {
+          const error = new Error("Message ID already exists");
+          error.code = "MESSAGE_ID_CONFLICT";
+          throw error;
+        }
+        await mkdir(dirname(filePath), { recursive: true });
+        await appendFile(filePath, serialized + "\\n", { encoding: "utf8", mode: 0o600 });
+        return structuredClone(snapshot);
+      });
+    },
     replaceAll: (nextMessages, expectedChecksum) => serialize(async () => {
       if (!Array.isArray(nextMessages) || nextMessages.length > 50_000) throw new TypeError("Invalid message snapshot");
       const ids = new Set();
