@@ -366,7 +366,17 @@ test("protects and authenticates the admin CMS", async () => {
     body: JSON.stringify(currentSite)
   });
   assert.equal(crossOriginUpdate.status, 403);
-  const logout = await fetch(`http://127.0.0.1:${port}/api/admin/logout`, { method: "POST", headers: { cookie } });
-  assert.equal(logout.status, 200);
-  assert.match(logout.headers.get("set-cookie"), /Max-Age=0/);
+  const secondCookie = secondLogin.headers.get("set-cookie").split(";")[0];
+  const logoutAll = await fetch(`http://127.0.0.1:${port}/api/admin/logout-all`, {
+    method: "POST",
+    headers: { cookie, "content-type": "application/json" },
+    body: "{}"
+  });
+  assert.equal(logoutAll.status, 200);
+  assert.equal((await logoutAll.json()).revokedSessions, 2);
+  assert.match(logoutAll.headers.get("set-cookie"), /Max-Age=0/);
+  const revokedFirstSession = await fetch(`http://127.0.0.1:${port}/api/admin/site`, { headers: { cookie } });
+  const revokedSecondSession = await fetch(`http://127.0.0.1:${port}/api/admin/site`, { headers: { cookie: secondCookie } });
+  assert.equal(revokedFirstSession.status, 401);
+  assert.equal(revokedSecondSession.status, 401);
 });
