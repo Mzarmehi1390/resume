@@ -58,7 +58,7 @@ test("migrates legacy messages and supports stable-ID filtering and pagination",
       JSON.stringify({ name: "Legacy unread", status: "unread" }),
       JSON.stringify({ name: "Legacy read", status: "read" }),
       JSON.stringify({ id: "known-id", name: "Known unread", status: "unread" })
-    ].join("\\n") + "\\n");
+    ].join("\n") + "\n");
     const repository = createFileMessageRepository({ filePath });
 
     const firstPage = await repository.listPage({ limit: 1, offset: 0, status: "unread" });
