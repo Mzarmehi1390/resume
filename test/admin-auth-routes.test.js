@@ -27,6 +27,7 @@ function harness(overrides = {}) {
     persistSessions: async () => { persistCount += 1; },
     createToken: () => "11111111-2222-4333-8444-555555555555",
     isProduction: false,
+    sessionCookieName: "admin_session",
     log() {},
     ...overrides
   };
@@ -69,13 +70,13 @@ test("records failed login attempts and enforces the attempt limit", async () =>
 });
 
 test("stores only a hash of a successful session token and sets secure cookie attributes", async () => {
-  const h = harness({ isProduction: true });
+  const h = harness({ isProduction: true, sessionCookieName: "__Host-admin_session" });
   await handleAdminAuthRoute({ method: "POST", requestId: "request-1" }, h.response, login, h.dependencies);
   const token = "11111111-2222-4333-8444-555555555555";
   assert.equal(h.calls[0].status, 200);
   assert.equal(h.sessions.has(hashSessionToken(token)), true);
   assert.equal(h.sessions.has(token), false);
-  assert.match(h.headers["Set-Cookie"], /HttpOnly; SameSite=Strict; Path=\/; Max-Age=28800; Secure$/);
+  assert.match(h.headers["Set-Cookie"], /^__Host-admin_session=.*; HttpOnly; SameSite=Strict; Path=\/; Max-Age=28800; Secure$/);
   assert.equal(h.persistCount, 1);
   assert.deepEqual(h.auditEvents, ["auth.login.succeeded"]);
 });
