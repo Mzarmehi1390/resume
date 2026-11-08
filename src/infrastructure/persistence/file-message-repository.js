@@ -1,6 +1,6 @@
 import { appendFile, mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 
 export function createFileMessageRepository({ filePath }) {
   if (typeof filePath !== "string" || !filePath) throw new TypeError("filePath is required");
@@ -75,6 +75,34 @@ export function createFileMessageRepository({ filePath }) {
       await mkdir(dirname(filePath), { recursive: true });
       await appendFile(filePath, JSON.stringify(message) + "\n", { encoding: "utf8", mode: 0o600 });
       return message;
+    }),
+    replaceAll: (nextMessages, expectedChecksum) => serialize(async () => {
+      if (!Array.isArray(nextMessages) || nextMessages.length > 50_000) throw new TypeError("Invalid message snapshot");
+      const ids = new Set();
+      for (const message of nextMessages) {
+        if (!message || typeof message !== "object" || Array.isArray(message)
+          || typeof message.id !== "string" || !message.id || message.id.length > 100
+          || ids.has(message.id)
+          || typeof message.name !== "string" || !message.name.trim() || message.name.length > 120
+          || typeof message.email !== "string" || message.email.length > 254
+          || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(message.email)
+          || typeof message.message !== "string" || !message.message.trim() || message.message.length > 4_000
+          || typeof message.createdAt !== "string" || !Number.isFinite(Date.parse(message.createdAt))
+          || !["unread", "read", "archived"].includes(message.status || "unread")) {
+          throw new TypeError("Invalid message snapshot");
+        }
+        ids.add(message.id);
+      }
+      const current = await readAllUnsafe();
+      const currentChecksum = createHash("sha256").update(JSON.stringify(current)).digest("hex");
+      if (typeof expectedChecksum !== "string" || currentChecksum !== expectedChecksum) {
+        const error = new Error("Message snapshot conflict");
+        error.code = "MESSAGE_CONFLICT";
+        error.currentChecksum = currentChecksum;
+        throw error;
+      }
+      await writeAllUnsafe(nextMessages);
+      return structuredClone(nextMessages);
     }),
     updateStatusAtRecentIndex: (index, status, limit = 100) => serialize(async () => {
       if (!Number.isInteger(index) || index < 0 || !["read", "archived"].includes(status)) {
