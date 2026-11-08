@@ -298,6 +298,26 @@ test("protects and authenticates the admin CMS", async () => {
     body: JSON.stringify({ dryRun: false, expectedRevision: currentSite.revision })
   });
   assert.equal(backupRestore.status, 200);
+  const messageBackupCreated = await fetch(`http://127.0.0.1:${port}/api/admin/message-backups`, {
+    method: "POST", headers: { cookie, "content-type": "application/json" }, body: "{}"
+  });
+  assert.equal(messageBackupCreated.status, 201);
+  const messageBackup = (await messageBackupCreated.json()).backup;
+  assert.ok(messageBackup.count >= 1);
+  const messageBackupList = await fetch(`http://127.0.0.1:${port}/api/admin/message-backups`, { headers: { cookie } });
+  assert.ok((await messageBackupList.json()).items.some((item) => item.id === messageBackup.id && item.valid));
+  const messageBackupPreviewResponse = await fetch(`http://127.0.0.1:${port}/api/admin/message-backups/${encodeURIComponent(messageBackup.id)}/restore`, {
+    method: "POST", headers: { cookie, "content-type": "application/json" }, body: JSON.stringify({ dryRun: true })
+  });
+  assert.equal(messageBackupPreviewResponse.status, 200);
+  const messageBackupPreview = await messageBackupPreviewResponse.json();
+  assert.equal(messageBackupPreview.dryRun, true);
+  const messageBackupRestore = await fetch(`http://127.0.0.1:${port}/api/admin/message-backups/${encodeURIComponent(messageBackup.id)}/restore`, {
+    method: "POST", headers: { cookie, "content-type": "application/json" },
+    body: JSON.stringify({ dryRun: false, expectedChecksum: messageBackupPreview.currentChecksum })
+  });
+  assert.equal(messageBackupRestore.status, 200);
+  assert.equal((await messageBackupRestore.json()).restored, true);
   currentSite.revision = (await backupRestore.json()).currentRevision;
   const updated = await fetch(`http://127.0.0.1:${port}/api/admin/site`, {
     method: "PUT",
