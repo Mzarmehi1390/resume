@@ -1,4 +1,5 @@
 import test from "node:test";
+import { createHash } from "node:crypto";
 import assert from "node:assert/strict";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -79,6 +80,38 @@ test("migrates legacy messages and supports stable-ID filtering and pagination",
     assert.equal(await repository.updateStatus("missing-id", "read"), null);
     assert.throws(() => repository.listPage({ limit: 101 }), /limit/);
     assert.throws(() => repository.listPage({ status: "invalid" }), /filter/);
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
+test("allows only one concurrent checksum-guarded message replacement", async () => {
+  const directory = await mkdtemp(join(tmpdir(), "portfolio-message-replace-race-"));
+  try {
+    const repository = createFileMessageRepository({ filePath: join(directory, "messages.ndjson") });
+    const original = {
+      id: "original",
+      name: "Original Sender",
+      email: "original@example.com",
+      message: "Original message",
+      createdAt: "2026-01-01T00:00:00.000Z",
+      status: "unread"
+    };
+    await repository.append(original);
+    const current = await repository.readAll();
+    const checksum = createHash("sha256").update(JSON.stringify(current)).digest("hex");
+    const replacementA = [{ ...original, message: "Replacement A" }];
+    const replacementB = [{ ...original, message: "Replacement B" }];
+
+    const results = await Promise.allSettled([
+      repository.replaceAll(replacementA, checksum),
+      repository.replaceAll(replacementB, checksum)
+    ]);
+    assert.equal(results.filter((result) => result.status === "fulfilled").length, 1);
+    assert.equal(results.filter((result) => result.status === "rejected" && result.reason.code === "MESSAGE_CONFLICT").length, 1);
+    const finalMessages = await repository.readAll();
+    assert.equal(finalMessages.length, 1);
+    assert.ok(["Replacement A", "Replacement B"].includes(finalMessages[0].message));
   } finally {
     await rm(directory, { recursive: true, force: true });
   }
