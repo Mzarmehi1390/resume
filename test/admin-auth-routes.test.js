@@ -99,6 +99,20 @@ test("logout revokes hashed session and expires the cookie", async () => {
   assert.deepEqual(h.auditEvents, ["auth.logout.succeeded"]);
 });
 
+test("production logout expires the host-prefixed session cookie", async () => {
+  const token = "11111111-2222-4333-8444-555555555555";
+  const h = harness({
+    isProduction: true,
+    sessionCookieName: "__Host-admin_session",
+    cookies: () => ({ "__Host-admin_session": token })
+  });
+  h.sessions.set(hashSessionToken(token), Date.now());
+  await handleAdminAuthRoute({ method: "POST" }, h.response, logout, h.dependencies);
+  assert.equal(h.calls[0].status, 200);
+  assert.equal(h.sessions.size, 0);
+  assert.match(h.headers["Set-Cookie"], /^__Host-admin_session=; HttpOnly; SameSite=Strict; Path=\/; Max-Age=0; Secure$/);
+});
+
 test("logout rejects an untrusted origin without revoking the session", async () => {
   const token = "11111111-2222-4333-8444-555555555555";
   const h = harness({ cookies: () => ({ admin_session: token }), originAllowed: () => false });
