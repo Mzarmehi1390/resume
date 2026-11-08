@@ -176,7 +176,7 @@ const handle = createHttpHandler({
     (req, res, url) => handleAdminAuthRoute(req, res, url, {
       sendJson, readBody, jsonRequestAllowed, originAllowed,
       clientAddress: (request) => clientAddress(request, trustProxy),
-      secureStringEqual, cookies, authService, loginRateLimiter,
+      secureStringEqual, cookies, authService, audit, loginRateLimiter,
       maxLoginAttempts, adminPassword, isProduction, log
     }),
     (req, res, url) => handleAdminContentRoutes(req, res, url, {
