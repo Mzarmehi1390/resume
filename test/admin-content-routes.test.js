@@ -72,3 +72,35 @@ test("validates content-backup restore preview input", async () => {
   assert.equal(await handleAdminContentRoutes({ method: "POST", headers: {} }, h.response, new URL("http://localhost/api/admin/backups/backup-1/restore"), h.dependencies), true);
   assert.equal(h.calls[0].status, 400);
 });
+
+test("refreshes the application content snapshot after a successful backup restore", async () => {
+  let refreshed = 0;
+  const h = harness({
+    readBody: async () => ({ dryRun: false, expectedRevision: 7 }),
+    refreshContent: () => { refreshed += 1; }
+  });
+  const handled = await handleAdminContentRoutes(
+    { method: "POST", headers: {}, requestId: "req-restore" },
+    h.response,
+    new URL("http://localhost/api/admin/backups/content-backup-1/restore"),
+    h.dependencies
+  );
+  assert.equal(handled, true);
+  assert.equal(h.calls[0].status, 200);
+  assert.equal(refreshed, 1);
+});
+
+test("does not refresh application content during a dry-run backup preview", async () => {
+  let refreshed = 0;
+  const h = harness({
+    readBody: async () => ({ dryRun: true, expectedRevision: 7 }),
+    refreshContent: () => { refreshed += 1; }
+  });
+  await handleAdminContentRoutes(
+    { method: "POST", headers: {} },
+    h.response,
+    new URL("http://localhost/api/admin/backups/content-backup-1/restore"),
+    h.dependencies
+  );
+  assert.equal(refreshed, 0);
+});
