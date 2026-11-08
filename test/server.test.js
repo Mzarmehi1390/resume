@@ -262,7 +262,7 @@ test("protects and authenticates the admin CMS", async () => {
   assert.ok((await archivedPage.json()).items.some((item) => item.id === messagePageBody.items[0].id));
   const updatedStats = await fetch("http://127.0.0.1:" + port + "/api/admin/stats", { headers: { cookie } });
   const updatedStatsBody = await updatedStats.json();
-  assert.equal(updatedStatsBody.messages.unread, updatedStatsBody.messages.total - updatedStatsBody.messages.audit.length + updatedStatsBody.messages.audit.length - 1);
+  assert.equal(updatedStatsBody.messages.unread, updatedStatsBody.messages.total - 1);
   const invalidPage = await fetch("http://127.0.0.1:" + port + "/api/admin/messages?limit=500&status=unknown", { headers: { cookie } });
   assert.equal(invalidPage.status, 400);
   const metrics = await fetch(`http://127.0.0.1:${port}/metrics`);
