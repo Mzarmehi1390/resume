@@ -35,7 +35,12 @@ test("uses constant-time string comparison and validates request IDs", () => {
 test("resolves client addresses according to explicit proxy trust", () => {
   const req = { headers: { "x-forwarded-for": "203.0.113.4, 10.0.0.1" }, socket: { remoteAddress: "127.0.0.1" } };
   assert.equal(clientAddress(req), "127.0.0.1");
-  assert.equal(clientAddress(req, true), "203.0.113.4");
+  assert.equal(clientAddress(req, true), "10.0.0.1");
+  assert.equal(clientAddress(req, true, 2), "203.0.113.4");
+  assert.equal(clientAddress({ ...req, headers: { "x-forwarded-for": "198.51.100.9, 10.0.0.1" } }, true), "10.0.0.1");
+  assert.equal(clientAddress({ ...req, headers: { "x-forwarded-for": "spoofed, 10.0.0.1" } }, true), "127.0.0.1");
+  assert.equal(clientAddress({ ...req, headers: { "x-forwarded-for": "203.0.113.4" } }, true, 2), "127.0.0.1");
+  assert.equal(clientAddress(req, true, 0), "127.0.0.1");
 });
 
 test("reads bounded JSON bodies and rejects invalid or oversized payloads", async () => {
