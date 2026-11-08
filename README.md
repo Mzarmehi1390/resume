@@ -60,7 +60,9 @@ docker run --rm -p 3000:3000 -v portfolio-data:/app/data liquid-glass-portfolio
 
 ## ساختار
 
-- `server.js`: سرور Node.js و APIهای پروفایل و تماس
+- `server.js`: نقطه ورود HTTP، مسیریابی API و هماهنگی سرویس‌ها
+- `src/domain/validation.js`: قوانین اعتبارسنجی داده‌های دامنه
+- `src/infrastructure/persistence/file-message-repository.js`: ذخیره‌سازی سریال‌شده پیام‌ها در NDJSON
 - `public/index.html`: ساختار ماژول‌های صفحه
 - `public/styles.css`: سیستم طراحی Liquid Glass و responsive layout
 - `public/app.js`: دریافت داده‌ها، تم، و ارسال فرم تماس
