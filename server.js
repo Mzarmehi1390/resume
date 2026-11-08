@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 import { isSafeHref, validProfile, validSite } from "./src/domain/validation.js";
 import { createFileMessageRepository } from "./src/infrastructure/persistence/file-message-repository.js";
 import { createFileContentRepository } from "./src/infrastructure/persistence/file-content-repository.js";
+import { hashSessionToken } from "./src/infrastructure/security/session-tokens.js";
 import { defaultProfile, defaultSite } from "./src/config/default-content.js";
 import { chmod as chmodAsync, readFile as readFileAsync, rename as renameAsync, unlink as unlinkAsync, writeFile as writeFileAsync } from "node:fs/promises";
 
@@ -162,7 +163,7 @@ function escapeXml(value) {
   })[character]);
 }
 
-function hashSessionToken(token) {\n  return crypto.createHash("sha256").update(String(token)).digest("hex");\n}\n\nfunction secureStringEqual(left, right) {
+function secureStringEqual(left, right) {
   const leftBuffer = Buffer.from(String(left));
   const rightBuffer = Buffer.from(String(right));
   if (leftBuffer.length !== rightBuffer.length) return false;
