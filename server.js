@@ -46,7 +46,7 @@ const siteFile = join(dataDir, "site.json");
 const logsFile = join(dataDir, "application.ndjson");
 const auditFile = join(dataDir, "audit.ndjson");
 const sessionsFile = join(dataDir, "sessions.json");
-const { port, host, siteUrl, isProduction, trustProxy, trustedProxyHops, adminPassword } = config;
+const { port, host, siteUrl, isProduction, trustProxy, trustedProxyHops, trustedProxyAddresses, adminPassword } = config;
 const startedAt = new Date().toISOString();
 const sessions = new Map();
 const requestIdHeader = "X-Request-ID";
@@ -175,7 +175,7 @@ const handle = createHttpHandler({
     }),
     (req, res, url) => handleAdminAuthRoute(req, res, url, {
       sendJson, readBody, jsonRequestAllowed, originAllowed,
-      clientAddress: (request) => clientAddress(request, trustProxy, trustedProxyHops),
+      clientAddress: (request) => clientAddress(request, trustProxy, trustedProxyHops, trustedProxyAddresses),
       secureStringEqual, cookies, authService, audit, loginRateLimiter,
       maxLoginAttempts, adminPassword, isProduction, log
     }),
