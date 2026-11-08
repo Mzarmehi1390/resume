@@ -16,14 +16,31 @@ export function createFileMessageRepository({ filePath }) {
   async function readAllUnsafe() {
     try {
       const content = await readFile(filePath, "utf8");
-      const messages = content.split("\n").filter(Boolean).map((line) => JSON.parse(line));
+      const lines = content.split("\n");
+      const hasTrailingNewline = content.endsWith("\n");
+      const incompleteTail = hasTrailingNewline ? null : lines.pop();
+      const messages = lines.filter(Boolean).map((line) => JSON.parse(line));
+
+      let recoveredTail = false;
+      if (incompleteTail) {
+        try {
+          messages.push(JSON.parse(incompleteTail));
+        } catch {
+          // A crash may leave only the final NDJSON record partially written.
+          // Complete records remain strict: malformed newline-terminated lines still fail closed.
+          recoveredTail = true;
+        }
+      }
+
       let migrated = false;
       const normalized = messages.map((message) => {
-        if (message.id && typeof message.id === "string") return message;
+        if (message && message.id && typeof message.id === "string") return message;
         migrated = true;
         return { ...message, id: randomUUID(), status: message.status || "unread" };
       });
-      if (migrated) await writeAllUnsafe(normalized);
+      if (migrated || recoveredTail || (!hasTrailingNewline && incompleteTail !== null)) {
+        await writeAllUnsafe(normalized);
+      }
       return normalized;
     } catch (error) {
       if (error.code === "ENOENT") return [];
