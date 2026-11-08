@@ -45,3 +45,47 @@ test("requires a non-empty key when recording", () => {
   const limiter = createRateLimitService({ windowMs: 100 });
   assert.throws(() => limiter.record(""), /key is required/);
 });
+
+
+test("bounds the number of tracked clients and evicts the least recently used key", () => {
+  const limiter = createRateLimitService({ windowMs: 1_000, now: () => 10, maxEntries: 2 });
+  limiter.record("first");
+  limiter.record("second");
+  limiter.count("first");
+  limiter.record("third");
+  assert.equal(limiter.size(), 2);
+  assert.equal(limiter.count("first"), 1);
+  assert.equal(limiter.count("second"), 0);
+  assert.equal(limiter.count("third"), 1);
+});
+
+test("bounds events per client without growing memory indefinitely", () => {
+  const limiter = createRateLimitService({ windowMs: 10_000, now: () => 10, maxEventsPerKey: 2 });
+  limiter.record("client");
+  limiter.record("client");
+  limiter.record("client");
+  assert.equal(limiter.count("client"), 2);
+  assert.equal(limiter.size(), 1);
+});
+
+test("validates key lengths, timestamps, and capacity configuration", () => {
+  const limiter = createRateLimitService({ windowMs: 100, now: () => 10 });
+  assert.throws(() => limiter.record("x".repeat(257)), /at most 256/);
+  assert.throws(() => limiter.record("client", -1), /valid non-negative integer/);
+  assert.throws(() => limiter.count("client", Number.NaN), /valid non-negative integer/);
+  assert.throws(() => createRateLimitService({ windowMs: 100, maxEntries: 0 }), /positive limits/);
+  assert.throws(() => createRateLimitService({ windowMs: 100, maxEventsPerKey: 0 }), /positive limits/);
+});
+
+test("prunes active and expired clients safely while refreshing active recency", () => {
+  let now = 0;
+  const limiter = createRateLimitService({ windowMs: 50, now: () => now, maxEntries: 3 });
+  limiter.record("active");
+  limiter.record("expired");
+  now = 25;
+  limiter.record("active");
+  now = 50;
+  assert.equal(limiter.pruneExpired(), 1);
+  assert.equal(limiter.count("active"), 1);
+  assert.equal(limiter.size(), 1);
+});
