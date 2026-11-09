@@ -8,7 +8,7 @@
 npm run dev
 ```
 
-سایت در `http://localhost:3000` در دسترس است. اطلاعات نمونه رزومه از `data/profile.json` و محتوای سایت از `data/site.json` خوانده می‌شوند و از طریق `GET /api/profile` و `GET /api/site` در دسترس هستند و پیام‌های فرم تماس در `data/messages.ndjson` ذخیره می‌شوند. برای استقرار production از `npm start` استفاده کنید.
+سایت در `http://localhost:3000` در دسترس است. محتوای جاری در snapshot نسخه‌دار `data/content-state.json` نگهداری می‌شود؛ فایل‌های `data/profile.json` و `data/site.json` فقط برای واردکردن داده‌های قدیمی در اولین راه‌اندازی استفاده می‌شوند. APIهای عمومی از مسیرهای `GET /api/profile` و `GET /api/site` در دسترس‌اند و پیام‌های فرم تماس در `data/messages.ndjson` ذخیره می‌شوند. برای اجرای مستقیم سرور نیز می‌توانید از `npm start` استفاده کنید.
 
 ## وضعیت و ادامه توسعه
 
