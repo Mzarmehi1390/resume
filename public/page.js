@@ -17,7 +17,15 @@ if (main) {
   skipLink.textContent = "پرش به محتوای اصلی";
   document.body.prepend(skipLink);
 }
-const getPreferredTheme = (defaultTheme = "dark") => localStorage.getItem("theme") || defaultTheme;
+const safeStorageGet = (key) => { try { return localStorage.getItem(key); } catch { return null; } };
+const safeStorageSet = (key, value) => { try { localStorage.setItem(key, value); return true; } catch { return false; } };
+const getPreferredTheme = (defaultTheme = "dark") => safeStorageGet("theme") || defaultTheme;
+const isSafeNavigationHref = (value) => {
+  if (typeof value !== "string" || !value || /[\\u0000-\\u001f\\u007f\\\\]/.test(value)) return false;
+  if (value === "#") return true;
+  if (value.startsWith("/") && !value.startsWith("//")) return true;
+  try { return ["http:", "https:", "mailto:"].includes(new URL(value).protocol); } catch { return false; }
+};
 const applyTheme = (theme) => { document.body.classList.toggle("light", theme === "light"); $("#theme-toggle").textContent = theme === "light" ? "☾" : "☼"; $("#theme-toggle").setAttribute("aria-label", theme === "light" ? "تغییر به تم تیره" : "تغییر به تم روشن"); };
 const showLoadError = () => { $("#page-content").innerHTML = '<p class="muted" role="alert">بارگذاری اطلاعات ممکن نشد. لطفاً صفحه را دوباره بارگذاری کنید.</p>'; };
 
@@ -39,7 +47,7 @@ try {
   $("#site-name").textContent = site.profile.name;
   const currentPath = location.pathname === "/index.html" ? "/" : location.pathname;
   const renderNavLink = (item) => {
-    const href = escapeHtml(item.href);
+    const href = escapeHtml(isSafeNavigationHref(item.href) ? item.href : "#");
     const current = item.href === currentPath ? ' aria-current="page"' : "";
     return `<a href="${href}"${current}>${escapeHtml(item.label)}</a>`;
   };
@@ -59,7 +67,7 @@ try {
   if (page === "contact") $("#page-content").innerHTML = `<div class="contact-layout"><div><p class="large-copy">برای شروع یک همکاری خوب، چند خط درباره ایده یا چالش‌تان بنویسید.</p><p class="muted">پاسخ‌گویی معمولاً در کمتر از ۲۴ ساعت انجام می‌شود.</p></div><form id="contact-form" class="glass page-form"><div class="honeypot" aria-hidden="true"><label>وب‌سایت<input name="website" tabindex="-1" autocomplete="off"></label></div><label>نام شما<input name="name" autocomplete="name" required></label><label>ایمیل<input name="email" type="email" autocomplete="email" required></label><label>پیام شما<textarea name="message" rows="7" required></textarea></label><button class="button button-accent" type="submit">ارسال پیام ↗</button><output class="form-status" role="status" aria-live="polite"></output></form></div>`;
   $("#year").textContent = new Intl.DateTimeFormat("fa-IR", { year: "numeric" }).format(new Date());
   applyTheme(getPreferredTheme(site.settings.defaultTheme));
-  $("#theme-toggle").addEventListener("click", () => { const theme = document.body.classList.contains("light") ? "dark" : "light"; localStorage.setItem("theme", theme); applyTheme(theme); });
+  $("#theme-toggle").addEventListener("click", () => { const theme = document.body.classList.contains("light") ? "dark" : "light"; safeStorageSet("theme", theme); applyTheme(theme); });
   $("#contact-form")?.addEventListener("submit", async (event) => { event.preventDefault(); const form = event.currentTarget; const status = $(".form-status"); const button = form.querySelector("button"); button.disabled = true; status.textContent = "در حال ارسال..."; try { const response = await fetchWithTimeout("/api/contact", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(Object.fromEntries(new FormData(form))) }); const data = await response.json(); if (!response.ok) throw new Error(data.error); status.textContent = data.message; form.reset(); } catch (error) { status.textContent = error.name === "AbortError" ? "پاسخ‌گویی سرور طول کشید. لطفاً دوباره تلاش کنید." : error.message || "ارسال پیام ناموفق بود."; } finally { button.disabled = false; } });
 } catch {
   showLoadError();
