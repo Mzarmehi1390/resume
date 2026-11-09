@@ -1,6 +1,8 @@
 const $ = (selector) => document.querySelector(selector);
 const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;" })[char]);
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
+const safeStorageGet = (key) => { try { return localStorage.getItem(key); } catch { return null; } };
+const safeStorageSet = (key, value) => { try { localStorage.setItem(key, value); } catch { /* Storage may be unavailable in private or restricted contexts. */ } };
 const fetchWithTimeout = (url, options = {}, timeoutMs = 8_000) => {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), timeoutMs);
@@ -11,7 +13,7 @@ async function loadProfile() {
   const response = await fetchWithTimeout("/api/site");
   if (!response.ok) throw new Error("profile_load_failed");
   const { profile, settings } = await response.json();
-  const savedTheme = localStorage.getItem("theme") || settings.defaultTheme;
+  const savedTheme = safeStorageGet("theme") || settings.defaultTheme;
   document.documentElement.style.setProperty("--accent", settings.accent);
   document.querySelector('meta[name="theme-color"]')?.setAttribute("content", settings.accent);
   document.body.classList.toggle("light", savedTheme === "light");
@@ -41,7 +43,7 @@ async function loadProfile() {
 
 $("#theme-toggle").addEventListener("click", () => {
   const theme = document.body.classList.contains("light") ? "dark" : "light";
-  localStorage.setItem("theme", theme);
+  safeStorageSet("theme", theme);
   document.body.classList.toggle("light", theme === "light");
   $("#theme-toggle").textContent = theme === "light" ? "☾" : "☼";
   $("#theme-toggle").setAttribute("aria-label", theme === "light" ? "تغییر به تم تیره" : "تغییر به تم روشن");
@@ -65,6 +67,8 @@ $("#contact-form").addEventListener("submit", async (event) => {
   const form = event.currentTarget;
   const status = $(".form-status");
   const button = form.querySelector("button");
+  status.setAttribute("role", "status");
+  status.setAttribute("aria-live", "polite");
   button.disabled = true; status.textContent = "در حال ارسال...";
   try {
     const response = await fetchWithTimeout("/api/contact", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(Object.fromEntries(new FormData(form))) });
