@@ -20,6 +20,12 @@ export function createAuthService({ sessionStore, persistSessions, createToken, 
     return publicSessionIds.get(key);
   }
 
+  function prunePublicSessionIds() {
+    for (const key of publicSessionIds.keys()) {
+      if (!sessionStore.sessions.has(key)) publicSessionIds.delete(key);
+    }
+  }
+
   function serializeMutation(operation) {
     const result = mutationQueue.then(operation, operation);
     mutationQueue = result.catch(() => {});
@@ -64,8 +70,10 @@ export function createAuthService({ sessionStore, persistSessions, createToken, 
           for (const [existingKey, existingCreatedAt] of before) {
             sessionStore.sessions.set(existingKey, existingCreatedAt);
           }
+          prunePublicSessionIds();
           throw error;
         }
+        prunePublicSessionIds();
         return token;
       });
     },
@@ -141,9 +149,7 @@ export function createAuthService({ sessionStore, persistSessions, createToken, 
           for (const [key, createdAt] of before) sessionStore.sessions.set(key, createdAt);
           throw error;
         }
-        for (const key of publicSessionIds.keys()) {
-          if (!sessionStore.sessions.has(key)) publicSessionIds.delete(key);
-        }
+        prunePublicSessionIds();
         return true;
       });
     }
