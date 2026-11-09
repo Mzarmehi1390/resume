@@ -30,6 +30,7 @@ export async function handleAdminAuthRoute(req, res, url, {
     try {
       const client = clientAddress(req);
       if (loginRateLimiter.isLimited(client, maxLoginAttempts)) {
+        audit(req, "auth.login.rate_limited");
         sendJson(res, 429, { error: "تلاش‌های ورود بیش از حد مجاز است. لطفاً کمی بعد دوباره تلاش کنید." });
         return true;
       }
@@ -44,6 +45,7 @@ export async function handleAdminAuthRoute(req, res, url, {
       loginRateLimiter.record(client);
       const body = await readBody(req);
       if (!secureStringEqual(body.password || "", adminPassword)) {
+        audit(req, "auth.login.failed");
         sendJson(res, 401, { error: "رمز عبور نادرست است." });
         return true;
       }
