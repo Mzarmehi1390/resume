@@ -395,3 +395,32 @@ test("restores a selected session when individual revocation persistence fails",
   await assert.rejects(service.revokeSessionById(session.id), /disk unavailable/);
   assert.equal(service.listSessions().length, 1);
 });
+
+
+test("drops public identifiers for sessions evicted by the active-session ceiling", async () => {
+  let tokenCount = 0;
+  let timestamp = 100;
+  const sessions = new Map();
+  const service = createAuthService({
+    sessionStore: {
+      sessions,
+      hasValidToken(token, at = timestamp) {
+        const createdAt = sessions.get(hashSessionToken(token));
+        return Number.isSafeInteger(createdAt) && at >= createdAt && at - createdAt < 1000;
+      },
+      pruneExpired() { return false; }
+    },
+    persistSessions: async () => {},
+    createToken: () => `session-ceiling-token-${String(++tokenCount).padStart(20, "0")}`,
+    now: () => timestamp,
+    maxSessions: 1
+  });
+  const firstToken = await service.createSession();
+  const [firstSession] = service.listSessions();
+  timestamp += 1;
+  const secondToken = await service.createSession();
+  assert.equal(service.isAuthenticated(firstToken), false);
+  assert.equal(service.isAuthenticated(secondToken), true);
+  assert.equal(service.listSessions().length, 1);
+  assert.equal(await service.revokeSessionById(firstSession.id), false);
+});
