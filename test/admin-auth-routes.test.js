@@ -85,6 +85,7 @@ test("records failed login attempts and enforces the attempt limit", async () =>
   await handleAdminAuthRoute({ method: "POST" }, h.response, login, h.dependencies);
   await handleAdminAuthRoute({ method: "POST" }, h.response, login, h.dependencies);
   assert.deepEqual(h.calls.map((call) => call.status), [401, 401, 429]);
+  assert.deepEqual(h.auditEvents, ["auth.login.failed", "auth.login.failed", "auth.login.rate_limited"]);
 });
 
 test("stores only a hash of a successful session token and sets secure cookie attributes", async () => {
