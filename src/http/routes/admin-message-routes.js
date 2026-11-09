@@ -7,17 +7,19 @@ function respond(sendJson, res, status, body) {
 
 export async function handleAdminMessageRoutes(req, res, url, dependencies) {
   const {
-    sendJson, readBody, jsonRequestAllowed, originAllowed, isAdmin,
+    sendJson, readBody, jsonRequestAllowed, originAllowed, authorize,
     messageService, audit, log, readAuditEvents, getProfile, getSite
   } = dependencies;
+  const forbidden = () => respond(sendJson, res, 403, { error: "دسترسی به این بخش برای حساب شما مجاز نیست." });
+
   if (url.pathname === "/api/admin/message-backups" && req.method === "GET") {
-    if (!isAdmin(req)) return respond(sendJson, res, 401, { error: "نیاز به ورود ادمین است." });
+    if (!authorize(req, "backups:manage")) return forbidden();
     try { return respond(sendJson, res, 200, { items: await messageService.listBackups() }); }
     catch { return respond(sendJson, res, 500, { error: "خواندن فهرست پشتیبان پیام‌ها ممکن نشد." }); }
   }
   if (url.pathname === "/api/admin/message-backups" && req.method === "POST") {
     if (!originAllowed(req)) return respond(sendJson, res, 403, { error: "مبدأ درخواست معتبر نیست." });
-    if (!isAdmin(req)) return respond(sendJson, res, 401, { error: "نیاز به ورود ادمین است." });
+    if (!authorize(req, "backups:manage")) return forbidden();
     try {
       const backup = await messageService.createBackup();
       audit(req, "messages.backup.created", { backupId: backup.id, count: backup.count });
@@ -30,7 +32,7 @@ export async function handleAdminMessageRoutes(req, res, url, dependencies) {
   if (url.pathname.startsWith("/api/admin/message-backups/") && url.pathname.endsWith("/restore") && req.method === "POST") {
     if (!jsonRequestAllowed(req)) return respond(sendJson, res, 415, { error: "نوع محتوای درخواست باید JSON باشد." });
     if (!originAllowed(req)) return respond(sendJson, res, 403, { error: "مبدأ درخواست معتبر نیست." });
-    if (!isAdmin(req)) return respond(sendJson, res, 401, { error: "نیاز به ورود ادمین است." });
+    if (!authorize(req, "backups:manage")) return forbidden();
     try {
       const body = await readBody(req);
       if (typeof body.dryRun !== "boolean" || (body.expectedChecksum !== undefined && typeof body.expectedChecksum !== "string")) {
@@ -49,7 +51,7 @@ export async function handleAdminMessageRoutes(req, res, url, dependencies) {
     }
   }
   if (url.pathname === "/api/admin/messages" && req.method === "GET") {
-    if (!isAdmin(req)) return respond(sendJson, res, 401, { error: "نیاز به ورود ادمین است." });
+    if (!authorize(req, "messages:read")) return forbidden();
     try {
       const limit = Number(url.searchParams.get("limit") || 20);
       const offset = Number(url.searchParams.get("offset") || 0);
@@ -61,7 +63,7 @@ export async function handleAdminMessageRoutes(req, res, url, dependencies) {
     } catch { return respond(sendJson, res, 500, { error: "خواندن پیام‌ها ممکن نشد." }); }
   }
   if (url.pathname === "/api/admin/stats" && req.method === "GET") {
-    if (!isAdmin(req)) return respond(sendJson, res, 401, { error: "نیاز به ورود ادمین است." });
+    if (!authorize(req, "stats:read")) return forbidden();
     try {
       const messages = await messageService.getAll();
       const auditEvents = await readAuditEvents();
@@ -69,7 +71,7 @@ export async function handleAdminMessageRoutes(req, res, url, dependencies) {
     } catch (error) { log("error", "admin.stats_failed", { requestId: req.requestId, error: error.message }); return respond(sendJson, res, 500, { error: "خواندن آمار ممکن نشد." }); }
   }
   if (url.pathname === "/api/admin/export" && req.method === "GET") {
-    if (!isAdmin(req)) return respond(sendJson, res, 401, { error: "نیاز به ورود ادمین است." });
+    if (!authorize(req, "messages:read")) return forbidden();
     try {
       audit(req, "backup.exported");
       return respond(sendJson, res, 200, { exportedAt: new Date().toISOString(), profile: getProfile(), site: getSite(), messages: await messageService.getAll() });
@@ -78,7 +80,7 @@ export async function handleAdminMessageRoutes(req, res, url, dependencies) {
   if (url.pathname.startsWith("/api/admin/messages/") && req.method === "PATCH") {
     if (!jsonRequestAllowed(req)) return respond(sendJson, res, 415, { error: "نوع محتوای درخواست باید JSON باشد." });
     if (!originAllowed(req)) return respond(sendJson, res, 403, { error: "مبدأ درخواست معتبر نیست." });
-    if (!isAdmin(req)) return respond(sendJson, res, 401, { error: "نیاز به ورود ادمین است." });
+    if (!authorize(req, "messages:write")) return forbidden();
     let messageId;
     try { messageId = decodeURIComponent(url.pathname.slice("/api/admin/messages/".length)); } catch { return respond(sendJson, res, 400, { error: "شناسه پیام معتبر نیست." }); }
     try {

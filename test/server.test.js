@@ -208,11 +208,11 @@ test("rate limits repeated contact submissions", async () => {
 
 test("protects and authenticates the admin CMS", async () => {
   const denied = await fetch(`http://127.0.0.1:${port}/api/admin/profile`);
-  assert.equal(denied.status, 401);
+  assert.equal(denied.status, 403);
   const malformedCookie = await fetch(`http://127.0.0.1:${port}/api/admin/profile`, {
     headers: { cookie: "admin_session=%E0%A4%A" }
   });
-  assert.equal(malformedCookie.status, 401);
+  assert.equal(malformedCookie.status, 403);
   const oversizedLogin = await fetch(`http://127.0.0.1:${port}/api/admin/login`, {
     method: "POST",
     headers: { "content-type": "application/json" },
@@ -241,7 +241,8 @@ test("protects and authenticates the admin CMS", async () => {
   const initialProfileRevision = authenticated.headers.get("etag");
   assert.equal(initialProfileRevision, "\"1\"");
   const sessionStats = await stat(join(dataDir, "sessions.json"));
-  assert.equal(sessionStats.mode & 0o777, 0o600);
+  // POSIX permission bits are not enforced on Windows; assert them only where supported.
+  if (process.platform !== "win32") assert.equal(sessionStats.mode & 0o777, 0o600);
   const site = await fetch(`http://127.0.0.1:${port}/api/admin/site`, { headers: { cookie } });
   assert.equal(site.status, 200);
   const initialAdminSite = await site.json();
@@ -377,6 +378,101 @@ test("protects and authenticates the admin CMS", async () => {
   assert.match(logoutAll.headers.get("set-cookie"), /Max-Age=0/);
   const revokedFirstSession = await fetch(`http://127.0.0.1:${port}/api/admin/site`, { headers: { cookie } });
   const revokedSecondSession = await fetch(`http://127.0.0.1:${port}/api/admin/site`, { headers: { cookie: secondCookie } });
-  assert.equal(revokedFirstSession.status, 401);
-  assert.equal(revokedSecondSession.status, 401);
+  assert.equal(revokedFirstSession.status, 403);
+  assert.equal(revokedSecondSession.status, 403);
+});
+
+test("supports member accounts, role-scoped staff access, and user lifecycle", async () => {
+  const base = `http://127.0.0.1:${port}`;
+  const suffix = String(Date.now());
+  const memberEmail = `member-${suffix}@example.com`;
+  const editorEmail = `editor-${suffix}@example.com`;
+
+  const registered = await fetch(`${base}/api/auth/register`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ name: "Member", email: memberEmail, password: "a-strong-password" })
+  });
+  assert.equal(registered.status, 201);
+  const memberCookie = registered.headers.get("set-cookie").split(";")[0];
+  const memberBody = await registered.json();
+  assert.equal(memberBody.role, "member");
+  assert.ok(memberBody.capabilities.includes("profile:self"));
+  assert.equal(memberBody.capabilities.includes("users:manage"), false);
+
+  const memberMe = await fetch(`${base}/api/auth/me`, { headers: { cookie: memberCookie } });
+  assert.equal(memberMe.status, 200);
+  assert.equal((await memberMe.json()).user.email, memberEmail);
+  assert.equal((await fetch(`${base}/api/admin/site`, { headers: { cookie: memberCookie } })).status, 403);
+  assert.equal((await fetch(`${base}/api/admin/users`, { headers: { cookie: memberCookie } })).status, 403);
+
+  const adminLogin = await fetch(`${base}/api/admin/login`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ email: "admin@example.com", password: "change-me-now" })
+  });
+  assert.equal(adminLogin.status, 200);
+  const adminCookie = adminLogin.headers.get("set-cookie").split(";")[0];
+  const adminMe = await (await fetch(`${base}/api/admin/me`, { headers: { cookie: adminCookie } })).json();
+  assert.equal(adminMe.role, "admin");
+  assert.ok(adminMe.capabilities.includes("users:manage"));
+
+  const created = await fetch(`${base}/api/admin/users`, {
+    method: "POST",
+    headers: { cookie: adminCookie, "content-type": "application/json" },
+    body: JSON.stringify({ name: "Editor", email: editorEmail, password: "a-strong-password", role: "editor" })
+  });
+  assert.equal(created.status, 201);
+  const editorId = (await created.json()).user.id;
+
+  const editorLogin = await fetch(`${base}/api/admin/login`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ email: editorEmail, password: "a-strong-password" })
+  });
+  assert.equal(editorLogin.status, 200);
+  const editorCookie = editorLogin.headers.get("set-cookie").split(";")[0];
+  assert.equal((await editorLogin.json()).role, "editor");
+  assert.equal((await fetch(`${base}/api/admin/site`, { headers: { cookie: editorCookie } })).status, 200);
+  assert.equal((await fetch(`${base}/api/admin/users`, { headers: { cookie: editorCookie } })).status, 403);
+  assert.equal((await fetch(`${base}/api/admin/backups`, {
+    method: "POST",
+    headers: { cookie: editorCookie, "content-type": "application/json" },
+    body: "{}"
+  })).status, 403);
+
+  const editorSite = await (await fetch(`${base}/api/admin/site`, { headers: { cookie: editorCookie } })).json();
+  const settingsChange = await fetch(`${base}/api/admin/site`, {
+    method: "PUT",
+    headers: { cookie: editorCookie, "content-type": "application/json" },
+    body: JSON.stringify({ ...editorSite, settings: { ...editorSite.settings, tagline: "changed by editor" } })
+  });
+  assert.equal(settingsChange.status, 403);
+
+  const memberId = memberBody.user.id;
+  const disabled = await fetch(`${base}/api/admin/users/${memberId}`, {
+    method: "PATCH",
+    headers: { cookie: adminCookie, "content-type": "application/json" },
+    body: JSON.stringify({ status: "disabled" })
+  });
+  assert.equal(disabled.status, 200);
+  assert.equal((await fetch(`${base}/api/auth/me`, { headers: { cookie: memberCookie } })).status, 401);
+  const disabledLogin = await fetch(`${base}/api/auth/login`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ email: memberEmail, password: "a-strong-password" })
+  });
+  assert.equal(disabledLogin.status, 403);
+
+  const admins = await (await fetch(`${base}/api/admin/users?role=admin`, { headers: { cookie: adminCookie } })).json();
+  const lastAdmin = admins.items.find((user) => user.email === "admin@example.com");
+  assert.ok(lastAdmin);
+  const selfDemotion = await fetch(`${base}/api/admin/users/${lastAdmin.id}`, {
+    method: "PATCH",
+    headers: { cookie: adminCookie, "content-type": "application/json" },
+    body: JSON.stringify({ role: "editor" })
+  });
+  assert.equal(selfDemotion.status, 403);
+  assert.equal((await fetch(`${base}/api/admin/users/${editorId}`, { method: "DELETE", headers: { cookie: adminCookie } })).status, 200);
+  assert.equal((await fetch(`${base}/api/admin/users/${editorId}`, { headers: { cookie: adminCookie } })).status, 404);
 });

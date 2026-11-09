@@ -424,3 +424,97 @@ test("drops public identifiers for sessions evicted by the active-session ceilin
   assert.equal(service.listSessions().length, 1);
   assert.equal(await service.revokeSessionById(firstSession.id), false);
 });
+
+function scopedFixture() {
+  const sessions = new Map();
+  let persisted = 0;
+  const createdAt = (value) => (typeof value === "number" ? value : value?.createdAt);
+  const sessionStore = {
+    sessions,
+    hasValidToken(token, at = 100) {
+      const value = sessions.get(hashSessionToken(token));
+      const created = createdAt(value);
+      return Number.isSafeInteger(created) && at >= created && at - created < 1000;
+    },
+    pruneExpired(at = 100) {
+      let changed = false;
+      for (const [key, value] of sessions) {
+        if (createdAt(value) <= at - 1000) { sessions.delete(key); changed = true; }
+      }
+      return changed;
+    }
+  };
+  let tokenCount = 0;
+  const service = createAuthService({
+    sessionStore,
+    persistSessions: async () => { persisted += 1; },
+    createToken: () => `scoped-session-token-${++tokenCount}-long-enough`,
+    now: () => 100
+  });
+  return { service, sessions, get persisted() { return persisted; } };
+}
+
+test("stores the owning user and role on new sessions", async () => {
+  const h = scopedFixture();
+  const token = await h.service.createSession({ userId: "user-1", role: "editor" });
+  assert.deepEqual(h.sessions.get(hashSessionToken(token)), { userId: "user-1", role: "editor", createdAt: 100 });
+  assert.deepEqual(h.service.getSession(token), { userId: "user-1", role: "editor", createdAt: 100, legacy: false });
+  const [listed] = h.service.listSessions(token);
+  assert.equal(listed.userId, "user-1");
+  assert.equal(listed.role, "editor");
+  assert.equal(listed.current, true);
+});
+
+test("rejects sessions without a valid owner or role", async () => {
+  const h = scopedFixture();
+  await assert.rejects(() => h.service.createSession({ userId: "", role: "editor" }), /valid user ID/);
+  await assert.rejects(() => h.service.createSession({ userId: "user-1", role: "owner" }), /valid role/);
+  await assert.rejects(() => h.service.createSession("user-1"), /must be an object/);
+  assert.equal(h.sessions.size, 0);
+});
+
+test("resolves legacy numeric sessions as legacy admin sessions", async () => {
+  const h = scopedFixture();
+  const token = "legacy-session-token-with-enough-characters";
+  h.sessions.set(hashSessionToken(token), 90);
+  assert.deepEqual(h.service.getSession(token), { userId: null, role: "admin", createdAt: 90, legacy: true });
+  assert.equal(h.service.listSessions(token)[0].userId, null);
+});
+
+test("revokes only the sessions owned by one user", async () => {
+  const h = scopedFixture();
+  const first = await h.service.createSession({ userId: "user-1", role: "member" });
+  const second = await h.service.createSession({ userId: "user-2", role: "member" });
+  const third = await h.service.createSession({ userId: "user-1", role: "admin" });
+  assert.equal(await h.service.revokeSessionsForUser("user-1"), 2);
+  assert.equal(h.service.isAuthenticated(first), false);
+  assert.equal(h.service.isAuthenticated(third), false);
+  assert.equal(h.service.isAuthenticated(second), true);
+  assert.equal(await h.service.revokeSessionsForUser("user-1"), 0);
+});
+
+test("restores user sessions when bulk user revocation cannot persist", async () => {
+  const sessions = new Map();
+  let fail = false;
+  let tokenCount = 0;
+  const store = {
+    sessions,
+    hasValidToken(token, at = 100) {
+      const value = sessions.get(hashSessionToken(token));
+      const created = typeof value === "number" ? value : value.createdAt;
+      return Number.isSafeInteger(created) && at >= created && at - created < 1000;
+    },
+    pruneExpired() { return false; }
+  };
+  const service = createAuthService({
+    sessionStore: store,
+    persistSessions: async () => { if (fail) throw new Error("disk unavailable"); },
+    createToken: () => `revoke-user-session-${++tokenCount}-long-enough`,
+    now: () => 100
+  });
+  const token = await service.createSession({ userId: "user-1", role: "member" });
+  fail = true;
+  await assert.rejects(() => service.revokeSessionsForUser("user-1"), /disk unavailable/);
+  assert.equal(service.isAuthenticated(token), true);
+  assert.equal(sessions.size, 1);
+});

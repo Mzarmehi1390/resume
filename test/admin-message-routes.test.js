@@ -11,6 +11,7 @@ function harness(overrides = {}) {
     jsonRequestAllowed: () => true,
     originAllowed: () => true,
     isAdmin: () => true,
+    authorize: () => true,
     getProfile: () => ({ name: "Sample" }),
     getSite: () => ({ title: "Sample site" }),
     messageService: {
@@ -34,10 +35,10 @@ test("returns false for routes outside the admin message group", async () => {
 });
 
 test("requires an authenticated admin for message listing", async () => {
-  const h = harness({ isAdmin: () => false });
+  const h = harness({ authorize: () => false });
   const result = await handleAdminMessageRoutes({ method: "GET" }, h.response, new URL("http://localhost/api/admin/messages"), h.dependencies);
   assert.equal(result, true);
-  assert.equal(h.calls.at(-1).status, 401);
+  assert.equal(h.calls.at(-1).status, 403);
 });
 
 test("validates message pagination before querying the repository", async () => {

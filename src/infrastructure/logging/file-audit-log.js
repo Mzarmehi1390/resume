@@ -1,3 +1,5 @@
+import { rotateLogIfNeeded } from "./log-rotation.js";
+
 // Serialized, bounded NDJSON audit writer with injectable filesystem operations.
 export function createFileAuditLog({
   filePath,
@@ -59,42 +61,6 @@ export function createFileAuditLog({
     return { entry, line };
   }
 
-  async function exists(path) {
-    try {
-      await statFile(path);
-      return true;
-    } catch (error) {
-      if (error?.code === "ENOENT") return false;
-      throw error;
-    }
-  }
-
-  async function rotateIfNeeded(lineBytes) {
-    let currentSize = 0;
-    try {
-      currentSize = (await statFile(filePath)).size;
-      if (!Number.isSafeInteger(currentSize) || currentSize < 0) {
-        throw new TypeError("Audit log file size is invalid");
-      }
-    } catch (error) {
-      if (error?.code !== "ENOENT") throw error;
-    }
-    if (currentSize + lineBytes <= maxBytes) return;
-
-    if (maxBackups === 0) {
-      if (await exists(filePath)) await removeFile(filePath);
-      return;
-    }
-
-    const oldest = `${filePath}.${maxBackups}`;
-    if (await exists(oldest)) await removeFile(oldest);
-    for (let index = maxBackups - 1; index >= 1; index -= 1) {
-      const source = `${filePath}.${index}`;
-      if (await exists(source)) await renameFile(source, `${filePath}.${index + 1}`);
-    }
-    if (await exists(filePath)) await renameFile(filePath, `${filePath}.1`);
-  }
-
   function record(req, action, details = {}) {
     let event;
     try {
@@ -105,7 +71,15 @@ export function createFileAuditLog({
 
     const write = queue.then(async () => {
       await mkdir();
-      await rotateIfNeeded(Buffer.byteLength(event.line, "utf8"));
+      await rotateLogIfNeeded({
+        filePath,
+        incomingBytes: Buffer.byteLength(event.line, "utf8"),
+        maxBytes,
+        maxBackups,
+        statFile,
+        renameFile,
+        removeFile
+      });
       await appendFile(filePath, event.line, "utf8");
     });
     queue = write.catch((error) => {

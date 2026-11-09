@@ -7,3 +7,5 @@
 .error-page{min-height:60vh;width:min(680px,calc(100% - 32px));margin:15vh auto;padding:56px;border-radius:28px}.error-page h1{font-size:clamp(48px,8vw,82px);margin:18px 0}.error-page p{max-width:420px;color:var(--muted);margin-bottom:28px}
 @media print{body,body.light{background:#fff;color:#111;--muted:#444;--line:#ccc}body:before{display:none}.site-header,.ambient,.hero-visual,.hero-actions,.contact-card,footer,.spark,.socials{display:none!important}.hero{display:block;min-height:auto;padding:20px 0 35px}.section,.stats-row{margin-bottom:35px}.glass,.project-card{background:#fff;box-shadow:none;border-color:#ccc}.stats-row{padding:15px}.project-visual{height:130px}.project-card{min-height:0}.about-layout{gap:30px}.large-copy{margin:15px 0;font-size:16px}.section-heading{margin-bottom:20px}h1{font-size:42px}h2{font-size:34px}.contact-card{padding:0}.kicker{color:#333}}
 .social-link.is-disabled{cursor:not-allowed;opacity:.5}
+
+.account-link{font-size:11px;color:var(--muted);border-bottom:1px solid var(--line)}

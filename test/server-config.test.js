@@ -1,12 +1,15 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { resolve } from "node:path";
 import { createServerConfig } from "../src/config/server-config.js";
 
+const root = resolve("/srv/portfolio");
+
 test("uses safe development defaults", () => {
-  const config = createServerConfig({}, "/srv/portfolio");
+  const config = createServerConfig({}, root);
   assert.equal(config.port, 3000);
   assert.equal(config.host, "0.0.0.0");
-  assert.equal(config.dataDir, "/srv/portfolio/data");
+  assert.equal(config.dataDir, resolve(root, "data"));
   assert.equal(config.siteUrl, "http://localhost:3000");
   assert.equal(config.isProduction, false);
   assert.equal(config.trustProxy, false);
@@ -27,8 +30,8 @@ test("resolves configured values and normalizes the site URL", () => {
     TRUST_PROXY_HOPS: "2",
     TRUST_PROXY_ADDRESSES: "127.0.0.1, ::1",
     ADMIN_PASSWORD: "configured-secret"
-  }, "/srv/portfolio");
-  assert.equal(config.dataDir, "/srv/portfolio/runtime-data");
+  }, root);
+  assert.equal(config.dataDir, resolve(root, "runtime-data"));
   assert.equal(config.port, 8080);
   assert.equal(config.host, "127.0.0.1");
   assert.equal(config.siteUrl, "https://portfolio.example");
@@ -66,4 +69,28 @@ test("rejects invalid or duplicate trusted proxy addresses", () => {
 test("production without an explicit admin password remains unconfigured", () => {
   const config = createServerConfig({ NODE_ENV: "production" });
   assert.equal(config.adminPassword, "");
+});
+
+test("exposes account, registration, and logging configuration defaults", () => {
+  const config = createServerConfig({}, root);
+  assert.equal(config.adminEmail, "admin@example.com");
+  assert.equal(config.adminName, "Site administrator");
+  assert.equal(config.allowRegistration, true);
+  assert.equal(config.logLevel, "info");
+
+  const configured = createServerConfig({
+    ADMIN_EMAIL: "Owner@Example.COM",
+    ADMIN_NAME: "Owner",
+    ALLOW_REGISTRATION: "false",
+    LOG_LEVEL: "warn"
+  }, root);
+  assert.equal(configured.adminEmail, "owner@example.com");
+  assert.equal(configured.adminName, "Owner");
+  assert.equal(configured.allowRegistration, false);
+  assert.equal(configured.logLevel, "warn");
+});
+
+test("rejects invalid admin e-mail and log level values", () => {
+  assert.throws(() => createServerConfig({ ADMIN_EMAIL: "not-an-email" }, root), /ADMIN_EMAIL must be/);
+  assert.throws(() => createServerConfig({ LOG_LEVEL: "verbose" }, root), /LOG_LEVEL must be/);
 });

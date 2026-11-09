@@ -1,9 +1,25 @@
 import { isIP } from "node:net";
 import { isAbsolute, resolve } from "node:path";
+import { isValidEmail, normalizeEmail } from "../domain/identity.js";
 
 const DEFAULT_PORT = 3000;
 const DEFAULT_HOST = "0.0.0.0";
 const DEFAULT_SITE_URL = "http://localhost:3000";
+const DEFAULT_ADMIN_EMAIL = "admin@example.com";
+const LOG_LEVELS = ["debug", "info", "warn", "error", "silent"];
+
+function parseLogLevel(value) {
+  if (value === undefined || value === null || value === "") return "info";
+  const level = String(value).toLowerCase();
+  if (!LOG_LEVELS.includes(level)) throw new TypeError(`LOG_LEVEL must be one of: ${LOG_LEVELS.join(", ")}`);
+  return level;
+}
+
+function parseAdminEmail(value) {
+  const email = normalizeEmail(value || DEFAULT_ADMIN_EMAIL);
+  if (!isValidEmail(email)) throw new TypeError("ADMIN_EMAIL must be a valid e-mail address.");
+  return email;
+}
 
 function parsePort(value) {
   if (value === undefined || value === null || value === "") return DEFAULT_PORT;
@@ -67,6 +83,10 @@ export function createServerConfig(env = process.env, rootDirectory = process.cw
     trustProxy: env.TRUST_PROXY === "true",
     trustedProxyHops: parseTrustedProxyHops(env.TRUST_PROXY_HOPS),
     trustedProxyAddresses: parseTrustedProxyAddresses(env.TRUST_PROXY_ADDRESSES),
-    adminPassword: env.ADMIN_PASSWORD || (isProduction ? "" : "change-me-now")
+    adminPassword: env.ADMIN_PASSWORD || (isProduction ? "" : "change-me-now"),
+    adminEmail: parseAdminEmail(env.ADMIN_EMAIL),
+    adminName: (env.ADMIN_NAME || "Site administrator").slice(0, 120),
+    allowRegistration: env.ALLOW_REGISTRATION !== "false",
+    logLevel: parseLogLevel(env.LOG_LEVEL)
   });
 }

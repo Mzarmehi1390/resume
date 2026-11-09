@@ -1,5 +1,10 @@
 // Admin profile, site content, and content-backup HTTP routes.
 // Dependencies are injected so the handlers can be tested independently.
+
+// The domain permits ~100 posts of up to 10k characters each, so the default
+// 10 KB request-body limit used for login is far too small for content saves.
+export const CONTENT_BODY_LIMIT_BYTES = 2 * 1024 * 1024;
+
 function respond(sendJson, res, status, body) {
   sendJson(res, status, body);
   return true;
@@ -7,21 +12,25 @@ function respond(sendJson, res, status, body) {
 
 export async function handleAdminContentRoutes(req, res, url, dependencies) {
   const {
-    sendJson, readBody, jsonRequestAllowed, originAllowed, isAdmin,
+    sendJson, readBody, jsonRequestAllowed, originAllowed, authorize,
     validProfile, validSite, contentRepository, saveProfile, saveSite,
     contentBackupManager, audit, log, getProfile, getSite, refreshContent = () => {}
   } = dependencies;
+  const canRead = (request) => authorize(request, "content:read");
+  const canWrite = (request) => authorize(request, "content:write");
+  const forbidden = () => respond(sendJson, res, 403, { error: "دسترسی به این بخش برای حساب شما مجاز نیست." });
+
   if (url.pathname === "/api/admin/profile" && req.method === "GET") {
-    if (!isAdmin(req)) return respond(sendJson, res, 401, { error: "نیاز به ورود ادمین است." });
+    if (!canRead(req)) return forbidden();
     res.setHeader("ETag", `"${contentRepository.get().revision}"`);
     return respond(sendJson, res, 200, getProfile());
   }
   if (url.pathname === "/api/admin/profile" && req.method === "PUT") {
     if (!jsonRequestAllowed(req)) return respond(sendJson, res, 415, { error: "نوع محتوای درخواست باید JSON باشد." });
     if (!originAllowed(req)) return respond(sendJson, res, 403, { error: "مبدأ درخواست معتبر نیست." });
-    if (!isAdmin(req)) return respond(sendJson, res, 401, { error: "نیاز به ورود ادمین است." });
+    if (!canWrite(req)) return forbidden();
     try {
-      const nextProfile = await readBody(req);
+      const nextProfile = await readBody(req, CONTENT_BODY_LIMIT_BYTES);
       if (!validProfile(nextProfile)) return respond(sendJson, res, 400, { error: "ساختار پروفایل معتبر نیست." });
       const expectedRevision = Number(String(req.headers["if-match"] || "").replace(/"/g, ""));
       if (!Number.isSafeInteger(expectedRevision) || expectedRevision < 1) return respond(sendJson, res, 428, { error: "نسخهٔ محتوا ارسال نشده است. ابتدا پروفایل را دوباره دریافت کنید." });
@@ -35,17 +44,22 @@ export async function handleAdminContentRoutes(req, res, url, dependencies) {
     }
   }
   if (url.pathname === "/api/admin/site" && req.method === "GET") {
-    if (!isAdmin(req)) return respond(sendJson, res, 401, { error: "نیاز به ورود ادمین است." });
+    if (!canRead(req)) return forbidden();
     return respond(sendJson, res, 200, { ...getSite(), profile: getProfile(), revision: contentRepository.get().revision });
   }
   if (url.pathname === "/api/admin/site" && req.method === "PUT") {
     if (!jsonRequestAllowed(req)) return respond(sendJson, res, 415, { error: "نوع محتوای درخواست باید JSON باشد." });
     if (!originAllowed(req)) return respond(sendJson, res, 403, { error: "مبدأ درخواست معتبر نیست." });
-    if (!isAdmin(req)) return respond(sendJson, res, 401, { error: "نیاز به ورود ادمین است." });
+    if (!canWrite(req)) return forbidden();
     try {
-      const nextSite = await readBody(req);
+      const nextSite = await readBody(req, CONTENT_BODY_LIMIT_BYTES);
       if (!validSite(nextSite) || (nextSite.profile && !validProfile(nextSite.profile))) return respond(sendJson, res, 400, { error: "ساختار محتوای سایت معتبر نیست." });
       if (!Number.isSafeInteger(nextSite.revision) || nextSite.revision < 1) return respond(sendJson, res, 428, { error: "نسخهٔ محتوا ارسال نشده است. صفحه را تازه‌سازی کنید." });
+      // Branding and navigation are administrator-only settings; editors may
+      // change content but must not silently alter the site identity.
+      if (!authorize(req, "settings:write") && JSON.stringify(nextSite.settings) !== JSON.stringify(getSite().settings)) {
+        return respond(sendJson, res, 403, { error: "تغییر تنظیمات سایت فقط برای مدیر مجاز است." });
+      }
       await saveSite(nextSite, nextSite.revision);
       audit(req, "site.updated", { sections: Object.keys(nextSite) });
       return respond(sendJson, res, 200, { message: "محتوای کامل سایت ذخیره شد.", site: { ...getSite(), profile: getProfile() }, revision: contentRepository.get().revision });
@@ -55,13 +69,13 @@ export async function handleAdminContentRoutes(req, res, url, dependencies) {
     }
   }
   if (url.pathname === "/api/admin/backups" && req.method === "GET") {
-    if (!isAdmin(req)) return respond(sendJson, res, 401, { error: "نیاز به ورود ادمین است." });
+    if (!authorize(req, "backups:manage")) return forbidden();
     try { return respond(sendJson, res, 200, { items: await contentBackupManager.list() }); }
     catch { return respond(sendJson, res, 500, { error: "خواندن فهرست نسخه‌های پشتیبان ممکن نشد." }); }
   }
   if (url.pathname === "/api/admin/backups" && req.method === "POST") {
     if (!originAllowed(req)) return respond(sendJson, res, 403, { error: "مبدأ درخواست معتبر نیست." });
-    if (!isAdmin(req)) return respond(sendJson, res, 401, { error: "نیاز به ورود ادمین است." });
+    if (!authorize(req, "backups:manage")) return forbidden();
     try {
       const backup = await contentBackupManager.create();
       audit(req, "content.backup.created", { backupId: backup.id, revision: backup.revision });
@@ -74,7 +88,7 @@ export async function handleAdminContentRoutes(req, res, url, dependencies) {
   if (url.pathname.startsWith("/api/admin/backups/") && url.pathname.endsWith("/restore") && req.method === "POST") {
     if (!jsonRequestAllowed(req)) return respond(sendJson, res, 415, { error: "نوع محتوای درخواست باید JSON باشد." });
     if (!originAllowed(req)) return respond(sendJson, res, 403, { error: "مبدأ درخواست معتبر نیست." });
-    if (!isAdmin(req)) return respond(sendJson, res, 401, { error: "نیاز به ورود ادمین است." });
+    if (!authorize(req, "backups:manage")) return forbidden();
     try {
       const body = await readBody(req);
       if (typeof body.dryRun !== "boolean" || !Number.isSafeInteger(body.expectedRevision) || body.expectedRevision < 1) {

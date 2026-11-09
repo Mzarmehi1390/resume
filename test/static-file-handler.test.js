@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import { join } from "node:path";
 import { handleStaticFile } from "../src/http/static-file-handler.js";
 
+const publicDir = join(process.cwd(), "test-public-fixture");
+
 function response() {
   return {
     status: null, headers: null, body: null,
@@ -11,9 +13,12 @@ function response() {
   };
 }
 
-function dependencies(files = { "/public/index.html": "<main>home</main>", "/public/404.html": "<h1>missing</h1>" }) {
+function dependencies(files = {
+  [join(publicDir, "index.html")]: "<main>home</main>",
+  [join(publicDir, "404.html")]: "<h1>missing</h1>"
+}) {
   return {
-    publicDir: "/public",
+    publicDir,
     headers: { "X-Content-Type-Options": "nosniff" },
     contentTypes: { ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8" },
     existsSync: (path) => Object.hasOwn(files, path),
@@ -43,7 +48,7 @@ test("serves the index document with HTML cache policy", async () => {
 });
 
 test("serves assets with a one-day cache and defaults unknown types to binary", async () => {
-  const deps = dependencies({ "/public/site.css": "body{}", "/public/file.bin": "bytes" });
+  const deps = dependencies({ [join(publicDir, "site.css")]: "body{}", [join(publicDir, "file.bin")]: "bytes" });
   const css = response();
   await handleStaticFile({ method: "GET" }, css, new URL("http://example.test/site.css"), deps);
   assert.equal(css.headers["Content-Type"], "text/css; charset=utf-8");
@@ -54,7 +59,7 @@ test("serves assets with a one-day cache and defaults unknown types to binary", 
 });
 
 test("uses no-store for admin documents and suppresses HEAD response bodies", async () => {
-  const deps = dependencies({ "/public/admin.html": "<main>admin</main>" });
+  const deps = dependencies({ [join(publicDir, "admin.html")]: "<main>admin</main>" });
   const admin = response();
   await handleStaticFile({ method: "GET" }, admin, new URL("http://example.test/admin.html"), deps);
   assert.equal(admin.headers["Cache-Control"], "no-store");
@@ -76,7 +81,7 @@ test("returns the branded 404 page for missing and traversal paths", async () =>
 });
 
 test("returns JSON errors for API misses, unsupported methods, and read failures", async () => {
-  const deps = dependencies({ "/public/broken.css": "unreadable" });
+  const deps = dependencies({ [join(publicDir, "broken.css")]: "unreadable" });
   const api = response();
   await handleStaticFile({ method: "GET" }, api, new URL("http://example.test/api/missing"), deps);
   assert.equal(api.status, 404);

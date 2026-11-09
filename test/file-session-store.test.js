@@ -119,3 +119,43 @@ test("prunes expired sessions and validates tokens against the configured lifeti
   assert.equal(store.hasValidToken(active, 199_999), false);
   assert.equal(store.pruneExpired(cleanupTime), false);
 });
+
+test("persists and reloads user-scoped session records", async () => {
+  const hash = "c".repeat(64);
+  const { store, sessions, files } = harness();
+  sessions.set(hash, { userId: "user-1", role: "editor", createdAt: 123 });
+  await store.persist();
+  assert.deepEqual(JSON.parse(files.get("/data/sessions.json")), [
+    { key: hash, userId: "user-1", role: "editor", createdAt: 123 }
+  ]);
+
+  const reloaded = harness(files.get("/data/sessions.json"));
+  assert.deepEqual(await reloaded.store.load(), { migrated: false });
+  assert.deepEqual(reloaded.sessions.get(hash), { userId: "user-1", role: "editor", createdAt: 123 });
+  assert.equal(reloaded.store.hasValidToken("some-opaque-token", 200), false);
+});
+
+test("rejects session records with an invalid owner or role", async () => {
+  const hash = "d".repeat(64);
+  const { store, sessions } = harness();
+  sessions.set(hash, { userId: "", role: "editor", createdAt: 1 });
+  await assert.rejects(() => store.persist(), /invalid record/);
+  sessions.set(hash, { userId: "user-1", role: "owner", createdAt: 1 });
+  await assert.rejects(() => store.persist(), /invalid record/);
+
+  const fromFile = harness(JSON.stringify([{ key: hash, userId: "user-1", role: "owner", createdAt: 1 }]));
+  await assert.rejects(() => fromFile.store.load(), /invalid values/);
+});
+
+test("keeps legacy numeric and user-scoped records side by side", async () => {
+  const legacyHash = "e".repeat(64);
+  const scopedHash = "f".repeat(64);
+  const { store, sessions, files } = harness();
+  sessions.set(legacyHash, 10);
+  sessions.set(scopedHash, { userId: "user-2", role: "admin", createdAt: 20 });
+  await store.persist();
+  assert.deepEqual(JSON.parse(files.get("/data/sessions.json")), [
+    [legacyHash, 10],
+    { key: scopedHash, userId: "user-2", role: "admin", createdAt: 20 }
+  ]);
+});

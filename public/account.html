@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex,nofollow,noarchive" />
+    <meta name="theme-color" content="#111018" />
+    <title>حساب کاربری — آریا نادری</title>
+    <link rel="stylesheet" href="/admin.css" />
+    <link rel="stylesheet" href="/account.css" />
+  </head>
+  <body class="account-page">
+    <a class="skip-link" href="#account-main">پرش به محتوای اصلی</a>
+    <main id="account-main" class="admin-shell" tabindex="-1">
+      <nav class="account-top" aria-label="ناوبری حساب">
+        <a class="brand" href="/"><span class="brand-mark">AN</span> بازگشت به سایت</a>
+        <span class="eyebrow">ACCOUNT / FA</span>
+      </nav>
+
+      <section class="panel auth-panel" id="auth-view">
+        <h1>حساب کاربری</h1>
+        <p>برای دیدن پیام‌هایتان، مدیریت نشست‌ها و ویرایش مشخصات وارد شوید.</p>
+        <div class="tabs" role="tablist" aria-label="ورود یا ثبت‌نام">
+          <button class="tab active" id="login-tab" role="tab" aria-selected="true" aria-controls="login-form" data-auth-tab="login">ورود</button>
+          <button class="tab" id="register-tab" role="tab" aria-selected="false" aria-controls="register-form" data-auth-tab="register">ثبت‌نام</button>
+        </div>
+        <form id="login-form" aria-labelledby="login-tab">
+          <label>ایمیل<input name="email" type="email" autocomplete="username" required /></label>
+          <label>رمز عبور<input name="password" type="password" autocomplete="current-password" required /></label>
+          <button type="submit">ورود به حساب</button>
+        </form>
+        <form id="register-form" aria-labelledby="register-tab" hidden>
+          <label>نام<input name="name" autocomplete="name" maxlength="120" required /></label>
+          <label>ایمیل<input name="email" type="email" autocomplete="email" required /></label>
+          <label>رمز عبور <small>حداقل ۱۰ نویسه</small><input name="password" type="password" minlength="10" autocomplete="new-password" required /></label>
+          <div class="honeypot" aria-hidden="true"><label>وب‌سایت<input name="website" tabindex="-1" autocomplete="off" /></label></div>
+          <button type="submit">ساخت حساب</button>
+        </form>
+        <output id="auth-status" role="status" aria-live="polite"></output>
+      </section>
+
+      <section id="dashboard-view" hidden>
+        <header class="dashboard-top">
+          <div><span class="eyebrow">MEMBER AREA</span><h1 id="welcome">خوش آمدید</h1><p class="muted" id="account-email"></p></div>
+          <button class="ghost" id="logout" type="button">خروج</button>
+        </header>
+        <div class="grid">
+          <section class="panel" aria-labelledby="profile-heading">
+            <div class="panel-title"><h2 id="profile-heading">مشخصات حساب</h2></div>
+            <form id="profile-form">
+              <label>نام<input name="name" maxlength="120" required /></label>
+              <label>ایمیل<input name="email" type="email" required /></label>
+              <button type="submit">ذخیره تغییرات</button>
+            </form>
+            <output id="profile-status" role="status" aria-live="polite"></output>
+          </section>
+          <section class="panel" aria-labelledby="password-heading">
+            <div class="panel-title"><h2 id="password-heading">تغییر رمز عبور</h2></div>
+            <form id="password-form">
+              <label>رمز فعلی<input name="currentPassword" type="password" autocomplete="current-password" required /></label>
+              <label>رمز جدید <small>حداقل ۱۰ نویسه</small><input name="newPassword" type="password" minlength="10" autocomplete="new-password" required /></label>
+              <button type="submit">تغییر رمز</button>
+            </form>
+            <output id="password-status" role="status" aria-live="polite"></output>
+          </section>
+        </div>
+        <section class="panel" aria-labelledby="sessions-heading">
+          <div class="panel-title"><h2 id="sessions-heading">نشست‌های فعال</h2><button class="ghost" id="refresh-sessions" type="button">به‌روزرسانی</button></div>
+          <div id="sessions" aria-live="polite"><p class="muted">در حال بارگذاری...</p></div>
+        </section>
+      </section>
+    </main>
+    <script type="module" src="/account.js"></script>
+  </body>
+</html>

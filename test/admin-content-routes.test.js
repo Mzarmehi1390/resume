@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { handleAdminContentRoutes } from "../src/http/routes/admin-content-routes.js";
+import { handleAdminContentRoutes, CONTENT_BODY_LIMIT_BYTES } from "../src/http/routes/admin-content-routes.js";
 
 function harness(overrides = {}) {
   const calls = [];
@@ -12,6 +12,7 @@ function harness(overrides = {}) {
     jsonRequestAllowed: () => true,
     originAllowed: () => true,
     isAdmin: () => true,
+    authorize: () => true,
     validProfile: () => true,
     validSite: () => true,
     contentRepository,
@@ -38,9 +39,9 @@ test("returns false for routes outside the admin content group", async () => {
 });
 
 test("requires an authenticated admin for profile reads", async () => {
-  const h = harness({ isAdmin: () => false });
+  const h = harness({ authorize: () => false });
   assert.equal(await handleAdminContentRoutes({ method: "GET" }, h.response, new URL("http://localhost/api/admin/profile"), h.dependencies), true);
-  assert.equal(h.calls[0].status, 401);
+  assert.equal(h.calls[0].status, 403);
 });
 
 test("returns profile with its revision ETag", async () => {
@@ -90,6 +91,24 @@ test("refreshes the application content snapshot after a successful backup resto
   assert.equal(refreshed, 1);
 });
 
+test("allows content saves that exceed the small login-body limit", async () => {
+  const limits = [];
+  const h = harness({
+    readBody: async (_req, maxBytes) => {
+      limits.push(maxBytes);
+      return { ...{}, revision: 7, settings: {} };
+    }
+  });
+  await handleAdminContentRoutes(
+    { method: "PUT", headers: {} },
+    h.response,
+    new URL("http://localhost/api/admin/site"),
+    h.dependencies
+  );
+  assert.deepEqual(limits, [CONTENT_BODY_LIMIT_BYTES]);
+  assert.ok(CONTENT_BODY_LIMIT_BYTES > 10_000, "content limit must exceed the login limit");
+});
+
 test("does not refresh application content during a dry-run backup preview", async () => {
   let refreshed = 0;
   const h = harness({
@@ -104,3 +123,4 @@ test("does not refresh application content during a dry-run backup preview", asy
   );
   assert.equal(refreshed, 0);
 });
+

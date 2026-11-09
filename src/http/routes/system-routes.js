@@ -4,6 +4,7 @@ export function handleSystemRoute(req, res, url, {
   uptime = () => process.uptime(),
   metrics,
   isAdmin,
+  authorize = (request) => isAdmin(request),
   dataDir,
   mkdir,
   stat,
@@ -47,7 +48,7 @@ export function handleSystemRoute(req, res, url, {
   }
 
   if (url.pathname === "/metrics") {
-    if (!isAdmin(req)) {
+    if (!authorize(req, "stats:read")) {
       sendJson(res, 401, { error: "نیاز به ورود ادمین است." });
       return true;
     }
