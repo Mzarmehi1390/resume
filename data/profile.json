@@ -84,5 +84,81 @@
       "label": "Dribbble",
       "href": "#"
     }
-  ]
+  ],
+  "i18n": {
+    "en": {
+      "name": "Aria Naderi",
+      "role": "Web Developer & Product Designer",
+      "location": "Tehran, Iran · Open to remote work",
+      "availability": "Sample profile — ready to personalize",
+      "bio": "I am a web developer and product designer who enjoys building simple, fast, and useful digital experiences. From understanding the problem and designing the interface to implementing the front end and back end, I try to turn every idea into a usable and dependable product. This résumé is demonstration content and its details are written for sample purposes.",
+      "stats": [
+        {
+          "value": "5+",
+          "label": "years of sample experience"
+        },
+        {
+          "value": "18",
+          "label": "sample projects"
+        },
+        {
+          "value": "6",
+          "label": "teammates"
+        }
+      ],
+      "skills": [
+        "JavaScript",
+        "TypeScript",
+        "React",
+        "Next.js",
+        "Node.js",
+        "HTML & CSS",
+        "REST API",
+        "UI/UX Design"
+      ],
+      "projects": [
+        {
+          "title": "Nova Online Store",
+          "type": "E-commerce · 2025",
+          "description": "Designed and built a sample online store with product search, a shopping cart, and a simple checkout flow.",
+          "tag": "Full-stack",
+          "accent": "violet"
+        },
+        {
+          "title": "Didar Dashboard",
+          "type": "Data management & analytics · 2024",
+          "description": "Built a responsive admin dashboard for metrics, reports, and the activity status of a fictional team.",
+          "tag": "Frontend",
+          "accent": "cyan"
+        },
+        {
+          "title": "Reservino Booking",
+          "type": "Online booking · 2023",
+          "description": "Designed a service booking experience with an interactive calendar, simple forms, and a scheduling admin panel.",
+          "tag": "Product design",
+          "accent": "peach"
+        }
+      ],
+      "experience": [
+        {
+          "period": "2024 — present",
+          "company": "Sepehr Studio (sample)",
+          "role": "Senior Web Developer",
+          "description": "Built responsive interfaces, designed APIs, and worked with the design team to improve digital product experiences."
+        },
+        {
+          "period": "2022 — 2024",
+          "company": "Dadehnegar Solutions (sample)",
+          "role": "Front-end Developer",
+          "description": "Implemented reusable components, integrated back-end services, and optimized page performance."
+        },
+        {
+          "period": "2020 — 2022",
+          "company": "Independent projects (sample)",
+          "role": "UI Designer & Developer",
+          "description": "Designed and built marketing sites, landing pages, and prototypes for fictional businesses."
+        }
+      ]
+    }
+  }
 }

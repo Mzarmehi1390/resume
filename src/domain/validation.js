@@ -1,4 +1,5 @@
 const isRecord = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
+const TRANSLATED_LOCALES = ["en"];
 
 export function isSafeHref(value) {
   if (typeof value !== "string" || !value || /[\u0000-\u001f\u007f\\]/.test(value)) return false;
@@ -18,11 +19,20 @@ export function isStringArray(value, maxItems = 50, maxLength = 500) {
     && value.every((item) => typeof item === "string" && item.trim().length > 0 && item.length <= maxLength);
 }
 
-export function validProfile(value) {
+/** Accept an uploaded media path or an absolute HTTPS image URL. */
+export function isSafeImageUrl(value) {
+  if (typeof value !== "string" || value.length === 0 || value.length > 300) return false;
+  if (/^\/uploads\/[0-9a-f-]{36}\.(png|jpg|webp|gif)$/i.test(value)) return true;
+  return /^https:\/\/[^\s]+$/i.test(value);
+}
+
+/** Validate the canonical (untranslated) profile document. */
+function validProfileContent(value) {
   return isRecord(value)
     && ["name", "role", "location", "availability", "bio"].every(
       (key) => typeof value[key] === "string" && value[key].trim().length > 0 && value[key].length <= 2_000
     )
+    && (value.avatar === undefined || value.avatar === "" || isSafeImageUrl(value.avatar))
     && isStringArray(value.skills, 30, 100)
     && Array.isArray(value.stats)
     && value.stats.length <= 20
@@ -48,7 +58,23 @@ export function validProfile(value) {
       && isSafeHref(item.href));
 }
 
-export function validSite(value) {
+/**
+ * A profile plus optional per-locale overrides. Each override is merged over the
+ * canonical document and must still satisfy the same schema, so a translation
+ * cannot introduce unsafe links or unbounded fields.
+ */
+export function validProfile(value) {
+  if (!validProfileContent(value)) return false;
+  if (value.i18n === undefined) return true;
+  if (!isRecord(value.i18n)) return false;
+  return Object.entries(value.i18n).every(([locale, override]) => {
+    if (!TRANSLATED_LOCALES.includes(locale) || !isRecord(override)) return false;
+    return validProfileContent({ ...value, ...override });
+  });
+}
+
+/** Validate the canonical (untranslated) site document. */
+function validSiteContent(value) {
   return isRecord(value)
     && isRecord(value.settings)
     && ["siteName", "tagline", "description", "defaultTheme"].every(
@@ -77,4 +103,20 @@ export function validSite(value) {
       && value.testimonials.every((item) => isRecord(item)
         && ["quote", "author", "role"].every((key) => typeof item[key] === "string" && item[key].length <= 2_000))
     ));
+}
+
+/** A site document plus optional per-locale overrides (settings merge deeply). */
+export function validSite(value) {
+  if (!validSiteContent(value)) return false;
+  if (value.i18n === undefined) return true;
+  if (!isRecord(value.i18n)) return false;
+  return Object.entries(value.i18n).every(([locale, override]) => {
+    if (!TRANSLATED_LOCALES.includes(locale) || !isRecord(override)) return false;
+    const merged = {
+      ...value,
+      ...override,
+      settings: override.settings ? { ...value.settings, ...override.settings } : value.settings
+    };
+    return validSiteContent(merged);
+  });
 }

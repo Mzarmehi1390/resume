@@ -2,6 +2,17 @@
 
 رزومه/پورتفولیوی فول‌استک و ماژولار با رابط کاربری Liquid Glass. محتوای فعلی یک نمونه کاملاً ساختگی برای نمایش قابلیت‌های سایت است.
 
+## نسخه ۱.۲ — یک پلتفرم کامل
+
+- **حساب کاربری و نقش‌ها**: `admin`, `editor`, `member` با ماتریس دسترسی، ثبت‌نام عمومی، پنل کاربر (`/account.html`) و مدیریت کاربران در پنل ادمین.
+- **دوزبانه**: فارسی و انگلیسی با مسیرهای `/en/…`، محتوای ترجمه‌شده در `site.i18n.en`/`profile.i18n.en`، hreflang و sitemap چندزبانه.
+- **جستجو**: جستجوی فارسی/انگلیسی در پروژه‌ها، یادداشت‌ها، خدمات و تجربه‌ها با فیلتر و صفحه‌بندی.
+- **اعلان‌ها**: پیام جدید، ثبت‌نام کاربر و تغییر وضعیت پیام در پنل ادمین و پنل کاربر.
+- **رسانه**: آپلود تصویر پروفایل با اعتبارسنجی magic bytes و سرو امن.
+- **سخت‌سازی**: scrypt، نشست‌های مالک‌دار، ETag/304، gzip، CSP سخت، محدودیت نرخ، لاگ چرخشی و audit.
+
+مستندات کلیدی: [تحلیل و ممیزی](./docs/AUDIT.md) · [وضعیت ۱.۲](./docs/AUDIT-1.2.md) · [مدل داده](./docs/DATA-MODEL.md) · [استقرار](./docs/DEPLOYMENT.md) · [امنیت](./docs/SECURITY.md) · [تست](./docs/TESTING.md) · [معماری](./docs/ARCHITECTURE.md)
+
 ## اجرا
 
 ```bash
@@ -42,14 +53,41 @@ npm run dev
 - `/` صفحه اصلی
 - `/work.html` پروژه‌ها
 - `/about.html` درباره و خدمات
-- `/journal.html` یادداشت‌ها
+- `/journal.html` یادداشت‌ها (با صفحه‌بندی)
+- `/post.html?slug=…` مطلب
 - `/contact.html` تماس
+- `/search.html` جستجو
+- `/account.html` پنل کاربر
 - `/privacy.html` حریم خصوصی
 - `/terms.html` شرایط استفاده
+- `/en/…` نسخه انگلیسی همه صفحات بالا
 
 سایت به‌صورت progressive web app قابل نصب است و Service Worker برای shell عمومی و داده‌های عمومی API، fallback آفلاین دارد. صفحات عمومی شناخته‌شده در حالت آفلاین به نسخه cache‌شده خودشان برمی‌گردند و مسیرهای ناشناخته به صفحه 404 آفلاین می‌روند. مسیرهای `/admin.html` و تمام APIهای مدیریتی عمداً cache نمی‌شوند.
 
 مدل CMS شامل تنظیمات برند و تم، منوی قابل ویرایش، خدمات، پروژه‌ها، تجربه‌ها، مطالب وبلاگ، testimonials و پیام‌های تماس است. از بخش تنظیمات پنل می‌توان ساختار محتوایی را بدون تغییر کد بازطراحی کرد.
+
+### API
+
+| مسیر | دسترسی | توضیح |
+| --- | --- | --- |
+| `GET /api/profile`, `GET /api/site` | عمومی | محتوای pubblic؛ `?lang=en` نسخه انگلیسی |
+| `GET /api/v1/profile`, `GET /api/v1/site` | عمومی | alias نسخه‌دار |
+| `GET /api/search?q=&type=&page=&limit=` | عمومی | جستجو و صفحه‌بندی |
+| `POST /api/contact` | عمومی | فرم تماس (نرخ‌محدود + honeypot) |
+| `POST /api/auth/register` | عمومی (قابل بستن) | ثبت‌نام عضو |
+| `POST /api/auth/login`, `POST /api/auth/logout` | عمومی | ورود/خروج عضو و کارکنان |
+| `GET/PATCH /api/auth/me`, `POST /api/auth/password` | عضو | حساب شخصی و تغییر رمز |
+| `GET /api/auth/sessions`, `DELETE /api/auth/sessions/:id` | عضو | نشست‌های خود |
+| `GET /api/notifications`, `PATCH /:id`, `POST /read-all` | عضو | صندوق اعلان |
+| `GET /uploads/:uuid.ext` | عمومی | تصویر بارگذاری‌شده |
+| `POST /api/admin/login`, `/me`, `/sessions` | کارکنان | ورود و نشست‌های مدیریتی |
+| `GET/PUT /api/admin/profile`, `/site` | content | ویرایش محتوا با `If-Match`/revision |
+| `GET/PATCH /api/admin/messages`, `/stats`, `/export` | messages | پیام‌ها، آمار و خروجی |
+| `GET/POST/DELETE /api/admin/uploads` | content | کتابخانه رسانه |
+| `GET/POST/PATCH/DELETE /api/admin/users` | `admin` | مدیریت کاربران و نقش‌ها |
+| `GET/POST /api/admin/backups`, `…/restore` | `admin` | پشتیبان/بازیابی محتوا |
+| `GET /healthz`, `/readyz` | عمومی | سلامت و آمادگی |
+| `GET /metrics` | `stats:read` | متریک‌های عملیاتی |
 
 ### عملیات و مانیتورینگ
 
@@ -87,7 +125,7 @@ npm run check
 npm test
 ```
 
-`npm run check` فایل‌های اصلی برنامه و تست‌ها را از نظر syntax بررسی می‌کند؛ `npm test` مجموعه تست‌های واحد و یکپارچه را اجرا می‌کند. گردش‌کار GitHub Actions هر دو دستور را پس از نصب قفل‌شده وابستگی‌ها روی Node.js 22 و 24 اجرا می‌کند.
+`npm run check` همه فایل‌های JavaScript را از نظر syntax بررسی می‌کند؛ `npm test` مجموعه تست‌های واحد و یکپارچه (۲۸۳ تست) را اجرا می‌کند. گردش‌کار GitHub Actions هر دو دستور را پس از نصب قفل‌شده وابستگی‌ها روی Node.js 22 و 24 اجرا می‌کند.
 
 فایل `package-lock.json` عمداً در repository نگهداری می‌شود تا CI و Docker با `npm ci` نسخه‌های وابستگی را دقیقاً یکسان نصب کنند.
 

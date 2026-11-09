@@ -65,8 +65,55 @@ export function readBody(req, maxBytes = 10_000) {
   });
 }
 
-export function escapeXml(value) {
-  return String(value).replace(/[<>&'"]/g, (character) => ({
+/**
+ * Read a raw binary body with a hard byte limit.
+ * Used for image uploads where the payload is not JSON; the declared length is
+ * checked before receiving data and the streaming limit is enforced as well.
+ */
+export function readBinaryBody(req, maxBytes = 2 * 1024 * 1024) {
+  if (!Number.isSafeInteger(maxBytes) || maxBytes < 1) {
+    return Promise.reject(new TypeError("Binary body limit must be a positive safe integer"));
+  }
+  return new Promise((resolve, reject) => {
+    const chunks = [];
+    let receivedBytes = 0;
+    let settled = false;
+    const declaredLengthHeader = req.headers?.["content-length"];
+    if (declaredLengthHeader !== undefined) {
+      const declaredLength = Number(declaredLengthHeader);
+      if (!/^\d+$/.test(String(declaredLengthHeader)) || !Number.isSafeInteger(declaredLength) || declaredLength > maxBytes) {
+        req.resume();
+        reject(new Error("body_too_large"));
+        return;
+      }
+    }
+    req.on("data", (chunk) => {
+      if (settled) return;
+      const buffer = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+      receivedBytes += buffer.length;
+      if (receivedBytes > maxBytes) {
+        settled = true;
+        chunks.length = 0;
+        reject(new Error("body_too_large"));
+        req.resume();
+        return;
+      }
+      chunks.push(buffer);
+    });
+    req.on("end", () => {
+      if (settled) return;
+      settled = true;
+      resolve(Buffer.concat(chunks, receivedBytes));
+    });
+    req.on("error", (error) => {
+      if (settled) return;
+      settled = true;
+      reject(error);
+    });
+  });
+}
+
+export function escapeXml(value) {  return String(value).replace(/[<>&'"]/g, (character) => ({
     "<": "&lt;",
     ">": "&gt;",
     "&": "&amp;",

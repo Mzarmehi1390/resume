@@ -8,7 +8,9 @@ test("creates the shared defensive response header policy", () => {
   assert.equal(headers["X-Frame-Options"], "DENY");
   assert.equal(headers["Referrer-Policy"], "strict-origin-when-cross-origin");
   assert.match(headers["Content-Security-Policy"], /default-src 'self'/);
-  assert.match(headers["Content-Security-Policy"], /sha256-cXfVi7CtKK3vj9PAQ1oB5SZ6Hs8QCHTdLxH3qvThsDw=/);
+  assert.match(headers["Content-Security-Policy"], /object-src 'none'/);
+  assert.match(headers["Content-Security-Policy"], /frame-ancestors 'none'/);
+  assert.doesNotMatch(headers["Content-Security-Policy"], /sha256-/);
   assert.equal(headers["Cross-Origin-Opener-Policy"], "same-origin");
   assert.equal(headers["Cross-Origin-Resource-Policy"], "same-origin");
   assert.equal(headers["X-Permitted-Cross-Domain-Policies"], "none");

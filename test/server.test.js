@@ -45,7 +45,8 @@ test("serves the portfolio shell and security headers", async () => {
   const suppliedId = await fetch(`http://127.0.0.1:${port}/healthz`, { headers: { "x-request-id": "not-a-uuid" } });
   assert.match(suppliedId.headers.get("x-request-id"), /^[0-9a-f-]{36}$/);
   assert.match(response.headers.get("content-security-policy"), /default-src 'self'/);
-  assert.match(response.headers.get("content-security-policy"), /sha256-cXfVi7CtKK3vj9PAQ1oB5SZ6Hs8QCHTdLxH3qvThsDw=/);
+  assert.match(response.headers.get("content-security-policy"), /object-src 'none'/);
+  assert.doesNotMatch(response.headers.get("content-security-policy"), /sha256-/);
   assert.equal(response.headers.get("cross-origin-opener-policy"), "same-origin");
   assert.match(await response.text(), /آریا نادری/);
   const appScript = await (await fetch(`http://127.0.0.1:${port}/app.js`)).text();
@@ -71,7 +72,7 @@ test("returns profile data and health status", async () => {
   const site = await fetch(`http://127.0.0.1:${port}/api/site`);
   assert.equal(site.status, 200);
   assert.equal((await site.json()).navigation.length, 5);
-  for (const pathname of ["/about.html", "/work.html", "/journal.html", "/contact.html", "/privacy.html", "/terms.html", "/post.html?slug=designing-for-clarity", "/admin.html"]) {
+  for (const pathname of ["/about.html", "/work.html", "/journal.html", "/contact.html", "/search.html", "/privacy.html", "/terms.html", "/post.html?slug=designing-for-clarity", "/admin.html"]) {
     const page = await fetch(`http://127.0.0.1:${port}${pathname}`);
     assert.equal(page.status, 200);
     if (pathname === "/admin.html") assert.equal(page.headers.get("cache-control"), "no-store");
@@ -86,8 +87,8 @@ test("returns profile data and health status", async () => {
   const serviceWorker = await fetch(`http://127.0.0.1:${port}/sw.js`);
   assert.equal(serviceWorker.status, 200);
   const serviceWorkerBody = await serviceWorker.text();
-  assert.match(serviceWorkerBody, /portfolio-shell-v4/);
-  for (const pathname of ["/work.html", "/about.html", "/journal.html", "/contact.html", "/post.html"]) {
+  assert.match(serviceWorkerBody, /portfolio-shell-v\d+/);
+  for (const pathname of ["/work.html", "/about.html", "/journal.html", "/contact.html", "/search.html", "/post.html"]) {
     assert.match(serviceWorkerBody, new RegExp(`"${pathname.replace(".", "\\.")}"`));
   }
   assert.match(serviceWorkerBody, /api\/site/);

@@ -47,6 +47,11 @@
 
         <section class="metrics" id="metrics"></section>
 
+        <section class="panel" aria-labelledby="notifications-heading">
+          <div class="panel-title"><h2 id="notifications-heading">اعلان‌ها</h2><button class="ghost" id="mark-notifications-read" type="button">خواندن همه</button></div>
+          <div id="notifications" aria-live="polite"><p class="muted">در حال بارگذاری...</p></div>
+        </section>
+
         <nav class="tabs" aria-label="بخش‌های مدیریت" role="tablist">
           <button class="tab active" id="editor-tab" role="tab" aria-selected="true" aria-controls="editor" data-tab="editor">ویرایشگر محتوا</button>
           <button class="tab" id="messages-tab-tab" role="tab" aria-selected="false" aria-controls="messages-tab" data-tab="messages-tab">پیام‌ها</button>
@@ -62,6 +67,8 @@
               <label>عنوان شغلی<input name="role" /></label>
               <label>موقعیت<input name="location" /></label>
               <label>متن معرفی<textarea name="bio" rows="5"></textarea></label>
+              <label>تصویر پروفایل <small>نشانی /uploads/… یا https</small><input name="avatar" placeholder="/uploads/…" /></label>
+              <label>بارگذاری تصویر <small>PNG، JPEG، WebP یا GIF تا ۲ مگابایت</small><input type="file" id="avatar-upload" accept="image/png,image/jpeg,image/webp,image/gif" /></label>
               <label>مهارت‌ها <small>هر مهارت در یک خط</small><textarea name="skills" rows="5"></textarea></label>
               <label>پروژه‌ها <small>JSON معتبر</small><textarea name="projects" rows="10"></textarea></label>
               <label>تجربه‌ها <small>JSON معتبر</small><textarea name="experience" rows="10"></textarea></label>

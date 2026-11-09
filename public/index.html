@@ -32,12 +32,12 @@
     <link rel="stylesheet" href="/styles.css" />
   </head>
   <body>
-    <a class="skip-link" href="#top">پرش به محتوای اصلی</a>
+    <a class="skip-link" href="#top" data-i18n="skip">پرش به محتوای اصلی</a>
     <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
     <header class="site-header glass">
       <a class="brand" href="#top"><span class="brand-mark">AN</span><span id="brand-name">آریا نادری</span></a>
       <nav class="desktop-nav" aria-label="ناوبری اصلی"><a href="/work.html">پروژه‌ها</a><a href="/about.html">درباره من</a><a href="/journal.html">یادداشت‌ها</a><a href="/contact.html">ارتباط</a></nav>
-      <div class="header-actions"><button class="icon-button" id="theme-toggle" aria-label="تغییر تم">☼</button><button class="icon-button menu-button" id="menu-toggle" aria-label="باز کردن منو" aria-expanded="false" aria-controls="mobile-nav">☰</button><a class="button button-small button-accent desktop-cta" href="#contact">همکاری کنیم <span>↗</span></a></div>
+      <div class="header-actions"><a class="icon-button" href="/search.html" aria-label="جستجو">⌕</a><button class="icon-button" id="theme-toggle" aria-label="تغییر تم">☼</button><button class="icon-button menu-button" id="menu-toggle" aria-label="باز کردن منو" aria-expanded="false" aria-controls="mobile-nav">☰</button><a class="button button-small button-accent desktop-cta" href="#contact"><span data-i18n="header.cta">همکاری کنیم</span> <span>↗</span></a></div>
     </header>
     <nav class="mobile-nav glass" id="mobile-nav" aria-label="ناوبری موبایل" hidden><a href="/work.html">پروژه‌ها</a><a href="/about.html">درباره من</a><a href="/journal.html">یادداشت‌ها</a><a href="/contact.html">ارتباط</a></nav>
 
@@ -47,7 +47,7 @@
           <div class="eyebrow"><span class="status-dot"></span> <span id="availability">برای پروژه‌های جدید آماده‌ام</span></div>
           <h1 id="hero-tagline">ایده‌های بزرگ،<br /><em>تجربه‌های ماندگار.</em></h1>
           <p class="hero-lede" id="bio">محصولات دیجیتال را از اولین اسکچ تا تجربه‌ای سریع، قابل اعتماد و دوست‌داشتنی می‌سازم.</p>
-          <div class="hero-actions"><a class="button button-accent" href="#work">مشاهده پروژه‌ها <span>←</span></a><a class="text-link" href="#about">بیشتر درباره من <span>↓</span></a><button class="text-link print-button" id="print-resume" type="button">ذخیره رزومه <span>⌘P</span></button></div>
+          <div class="hero-actions"><a class="button button-accent" href="#work"><span data-i18n="hero.work">مشاهده پروژه‌ها</span> <span>←</span></a><a class="text-link" href="#about"><span data-i18n="hero.about">بیشتر درباره من</span> <span>↓</span></a><button class="text-link print-button" id="print-resume" type="button"><span data-i18n="hero.print">ذخیره رزومه</span> <span>⌘P</span></button></div>
         </div>
         <div class="hero-visual glass" role="img" aria-label="تصویر انتزاعی از یک کره رنگارنگ">
           <div class="visual-top"><span class="mono-label">AVAILABLE / 2026</span><span class="spark">✦</span></div>
@@ -74,8 +74,8 @@
       </section>
 
       <section class="contact-card glass" id="contact">
-        <div><span class="kicker">04 / تماس</span><h2>بیایید چیزی<br /><em>خوب بسازیم.</em></h2><p>یک ایده، پروژه یا حتی یک سوال دارید؟ من با اشتیاق می‌شنوم.</p><div class="socials" id="socials"></div></div>
-        <form id="contact-form"><div class="honeypot" aria-hidden="true"><label>وب‌سایت<input name="website" tabindex="-1" autocomplete="off"></label></div><label>نام شما<input name="name" type="text" autocomplete="name" placeholder="مثلاً سارا احمدی" required /></label><label>ایمیل<input name="email" type="email" autocomplete="email" placeholder="you@example.com" required /></label><label>پیام شما<textarea name="message" rows="4" placeholder="درباره پروژه‌تان بنویسید..." required></textarea></label><button class="button button-accent" type="submit">ارسال پیام <span>↗</span></button><p class="form-status" role="status" aria-live="polite"></p></form>
+        <div><span class="kicker">04 / تماس</span><h2>بیایید چیزی<br /><em>خوب بسازیم.</em></h2><p data-i18n="contact.intro">یک ایده، پروژه یا حتی یک سوال دارید؟ من با اشتیاق می‌شنوم.</p><div class="socials" id="socials"></div></div>
+        <form id="contact-form"><div class="honeypot" aria-hidden="true"><label>وب‌سایت<input name="website" tabindex="-1" autocomplete="off"></label></div><label><span data-i18n="form.name">نام شما</span><input name="name" type="text" autocomplete="name" placeholder="مثلاً سارا احمدی" required /></label><label><span data-i18n="form.email">ایمیل</span><input name="email" type="email" autocomplete="email" placeholder="you@example.com" required /></label><label><span data-i18n="form.message">پیام شما</span><textarea name="message" rows="4" placeholder="درباره پروژه‌تان بنویسید..." required></textarea></label><button class="button button-accent" type="submit"><span data-i18n="form.submit">ارسال پیام</span> <span>↗</span></button><p class="form-status" role="status" aria-live="polite"></p></form>
       </section>
     </main>
     <footer><span>© ۲۰۲۶ آریا نادری</span><span><a href="/account.html">حساب کاربری</a> · <a href="/terms.html">شرایط استفاده</a> · <a href="/privacy.html">حریم خصوصی</a> · <span class="mono-label">DESIGNED & BUILT WITH INTENTION</span></span></footer>

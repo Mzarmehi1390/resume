@@ -82,3 +82,6 @@ button:disabled { opacity: .55; cursor: not-allowed; }
   .message-tools { width: 100%; }
   .message-tools select { flex: 1; min-width: 0; }
 }
+
+.notification.is-read{opacity:.6}
+.notification .message-actions a{font-size:11px;color:var(--accent)}

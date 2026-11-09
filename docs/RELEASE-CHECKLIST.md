@@ -1,4 +1,4 @@
-# Release checklist — v1.1.0
+# Release checklist — v1.2.0
 
 This checklist separates code validation from production deployment. Completing CI does not mean the site has been deployed or that production configuration is correct.
 
@@ -18,6 +18,8 @@ This checklist separates code validation from production deployment. Completing 
 - [ ] Require the Node.js 22 and 24 jobs to complete `npm ci`, `npm run check`, and `npm test` successfully.
 - [ ] Run a production build/start smoke test in a staging environment using production-like settings.
 - [ ] Verify `/healthz` and `/readyz`, public content APIs, contact form validation, admin login/logout, backup creation, and restore preview.
+- [ ] Verify member registration/login, role restrictions (editor vs admin), user disable/delete, and notification delivery.
+- [ ] Verify `/en/…` pages, language switch, search, profile image upload, and conditional requests (ETag/304, gzip).
 - [ ] Check responsive layouts, keyboard navigation, visible focus, reduced-motion behavior, and browser console/network errors on desktop and mobile.
 
 ## 3. Production configuration
@@ -43,11 +45,11 @@ This checklist separates code validation from production deployment. Completing 
 ## 5. Release record and rollback
 
 - [ ] Merge the approved PR using the repository's agreed merge policy.
-- [ ] Create the `v1.1.0` release tag from the exact reviewed commit only after all release gates pass.
+- [ ] Create the `v1.2.0` release tag from the exact reviewed commit only after all release gates pass.
 - [ ] Record the deployed commit SHA, deployment time, environment, and smoke-test results.
 - [ ] If verification fails, roll back to the recorded commit and restore data only from a verified backup when necessary.
 - [ ] Re-run health checks and confirm the site is stable after rollback.
 
 ## Current status
 
-The v1.1.0 code and documentation are prepared on the feature branch. CI success is evidence for the tested commit only. Production content review, hosting secrets, persistent-volume verification, deployment smoke tests, merge, tagging, and live deployment remain separate release gates. No production deployment is implied by this checklist.
+The v1.2.0 code and documentation are prepared on the feature branch. CI success is evidence for the tested commit only. Production content review, hosting secrets, persistent-volume verification, deployment smoke tests, merge, tagging, and live deployment remain separate release gates. No production deployment is implied by this checklist.

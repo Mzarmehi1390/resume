@@ -5,6 +5,7 @@ let sessionExpired = false;
 function expireAdminSession() {
   if (sessionExpired) return;
   sessionExpired = true;
+  clearInterval(notificationTimer);
   currentSite = null;
   restorePreview = null;
   messageBackupPreview = null;
@@ -72,7 +73,7 @@ async function loadIdentity() {
 }
 function fillProfile(profile) {
   const form = $("#profile-form");
-  for (const key of ["name", "role", "location", "bio"]) form.elements[key].value = profile[key] || "";
+  for (const key of ["name", "role", "location", "bio", "avatar"]) form.elements[key].value = profile[key] || "";
   form.elements.skills.value = (profile.skills || []).join("\n");
   form.elements.projects.value = JSON.stringify(profile.projects || [], null, 2);
   form.elements.experience.value = JSON.stringify(profile.experience || [], null, 2);
@@ -112,6 +113,9 @@ async function loadDashboard() {
     await loadMessages();
     await loadStats();
     await loadSessions();
+    await loadNotifications();
+    clearInterval(notificationTimer);
+    notificationTimer = setInterval(loadNotifications, 60_000);
     if (can("backups:manage")) {
       try {
         await refreshBackups();
@@ -249,6 +253,66 @@ async function loadStats() {
   const [stats, metrics] = await Promise.all([request("/api/admin/stats"), request("/metrics")]);
   $("#metrics").innerHTML = `<div class="metric"><strong>${stats.messages.total}</strong><span>کل پیام‌ها</span></div><div class="metric"><strong>${stats.messages.unread}</strong><span>خوانده‌نشده</span></div><div class="metric"><strong>${metrics.uptimeSeconds}</strong><span>ثانیه uptime</span></div><div class="metric"><strong>${metrics.requests}</strong><span>درخواست‌ها</span></div><div class="metric"><strong>${metrics.errors}</strong><span>خطاهای سرور</span></div>`;
 }
+let notificationTimer;
+async function loadNotifications() {
+  try {
+    const result = await request("/api/notifications?limit=8");
+    const container = $("#notifications");
+    container.replaceChildren();
+    if (!result.items.length) {
+      container.innerHTML = '<p class="muted">اعلان جدیدی ندارید.</p>';
+      return;
+    }
+    for (const item of result.items) {
+      const row = document.createElement("article");
+      row.className = `message notification${item.read ? " is-read" : ""}`;
+      const title = document.createElement("strong");
+      title.textContent = item.title;
+      const time = document.createElement("time");
+      time.textContent = new Date(item.createdAt).toLocaleString("fa-IR");
+      const body = document.createElement("p");
+      body.textContent = item.body;
+      const actions = document.createElement("div");
+      actions.className = "message-actions";
+      if (item.link) {
+        const link = document.createElement("a");
+        link.href = item.link;
+        link.textContent = "مشاهده ↗";
+        actions.append(link);
+      }
+      if (!item.read) {
+        const button = document.createElement("button");
+        button.className = "ghost";
+        button.type = "button";
+        button.textContent = "خوانده شد";
+        button.addEventListener("click", async () => {
+          button.disabled = true;
+          try {
+            await request(`/api/notifications/${encodeURIComponent(item.id)}`, { method: "PATCH", body: JSON.stringify({ read: true }) });
+            await loadNotifications();
+          } catch (error) {
+            status($("#backup-status"), error.message, true);
+            button.disabled = false;
+          }
+        });
+        actions.append(button);
+      }
+      row.append(title, time, body, actions);
+      container.append(row);
+    }
+  } catch (error) {
+    $("#notifications").textContent = error.message;
+  }
+}
+$("#mark-notifications-read").addEventListener("click", async () => {
+  try {
+    await request("/api/notifications/read-all", { method: "POST", body: "{}" });
+    await loadNotifications();
+  } catch (error) {
+    status($("#backup-status"), error.message, true);
+  }
+});
+
 const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;" })[c]);
 $("#login-form").addEventListener("submit", async (event) => {
   event.preventDefault();
@@ -322,7 +386,29 @@ $("#backup-select").addEventListener("change", () => {
   restorePreview = null;
   $("#confirm-restore").disabled = true;
 });
-$("#save-profile").addEventListener("click", async () => { const form = $("#profile-form"); const settings = $("#settings-form"); try { const payload = Object.fromEntries(new FormData(form)); payload.skills = payload.skills.split("\n").map((item) => item.trim()).filter(Boolean); payload.services = payload.services.split("\n").map((item) => item.trim()).filter(Boolean); payload.projects = JSON.parse(payload.projects); payload.experience = JSON.parse(payload.experience); payload.posts = JSON.parse(payload.posts); const nextSettings = Object.fromEntries(new FormData(settings)); nextSettings.showAvailability = settings.elements.showAvailability.checked; nextSettings.navigation = JSON.parse(nextSettings.navigation); const saved = await request("/api/admin/site", { method: "PUT", body: JSON.stringify({ ...currentSite, ...payload, profile: payload, settings: { ...currentSite.settings, ...nextSettings }, services: payload.services, posts: payload.posts }) }); currentSite.revision = saved.revision; status($("#save-status"), "تمام تغییرات ذخیره شد."); status($("#settings-status"), "تنظیمات ذخیره شد."); } catch (error) { status($("#save-status"), error.message, true); status($("#settings-status"), error.message, true); } });
+$("#avatar-upload").addEventListener("change", async (event) => {
+  const file = event.target.files?.[0];
+  if (!file) return;
+  const message = $("#save-status");
+  try {
+    status(message, "در حال بارگذاری تصویر...");
+    const response = await fetch("/api/admin/uploads", {
+      method: "POST",
+      headers: { "Content-Type": file.type },
+      body: file
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.error || "بارگذاری تصویر انجام نشد.");
+    $("#profile-form").elements.avatar.value = data.file.url;
+    status(message, "تصویر بارگذاری شد؛ برای ذخیره، «ذخیره تغییرات» را بزنید.");
+  } catch (error) {
+    status(message, error.message, true);
+  } finally {
+    event.target.value = "";
+  }
+});
+
+$("#save-profile").addEventListener("click", async () => { const form = $("#profile-form"); const settings = $("#settings-form"); try { const payload = Object.fromEntries(new FormData(form)); payload.skills = payload.skills.split("\n").map((item) => item.trim()).filter(Boolean); payload.services = payload.services.split("\n").map((item) => item.trim()).filter(Boolean); payload.projects = JSON.parse(payload.projects); payload.experience = JSON.parse(payload.experience); payload.posts = JSON.parse(payload.posts); const nextSettings = Object.fromEntries(new FormData(settings)); nextSettings.showAvailability = settings.elements.showAvailability.checked; nextSettings.navigation = JSON.parse(nextSettings.navigation); const saved = await request("/api/admin/site", { method: "PUT", body: JSON.stringify({ ...currentSite, ...payload, profile: { ...currentSite.profile, ...payload }, settings: { ...currentSite.settings, ...nextSettings }, services: payload.services, posts: payload.posts }) }); currentSite.revision = saved.revision; status($("#save-status"), "تمام تغییرات ذخیره شد."); status($("#settings-status"), "تنظیمات ذخیره شد."); } catch (error) { status($("#save-status"), error.message, true); status($("#settings-status"), error.message, true); } });
 $("#refresh-messages").addEventListener("click", () => loadMessages(true).catch((error) => status($("#save-status"), error.message, true)));
 $("#load-more-messages").addEventListener("click", () => loadMessages(false).catch((error) => status($("#save-status"), error.message, true)));
 $("#message-filter").addEventListener("change", () => loadMessages(true).catch((error) => status($("#save-status"), error.message, true)));

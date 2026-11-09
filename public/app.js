@@ -1,3 +1,5 @@
+import { t, currentLocale } from "/i18n.js";
+
 const $ = (selector) => document.querySelector(selector);
 const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;" })[char]);
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
@@ -10,7 +12,7 @@ const fetchWithTimeout = (url, options = {}, timeoutMs = 8_000) => {
 };
 
 async function loadProfile() {
-  const response = await fetchWithTimeout("/api/site");
+  const response = await fetchWithTimeout(`/api/site?lang=${encodeURIComponent(currentLocale)}`);
   if (!response.ok) throw new Error("profile_load_failed");
   const { profile, settings } = await response.json();
   const savedTheme = safeStorageGet("theme") || settings.defaultTheme;
@@ -18,7 +20,7 @@ async function loadProfile() {
   document.querySelector('meta[name="theme-color"]')?.setAttribute("content", settings.accent);
   document.body.classList.toggle("light", savedTheme === "light");
   $("#theme-toggle").textContent = savedTheme === "light" ? "☾" : "☼";
-  $("#theme-toggle").setAttribute("aria-label", savedTheme === "light" ? "تغییر به تم تیره" : "تغییر به تم روشن");
+  $("#theme-toggle").setAttribute("aria-label", savedTheme === "light" ? t("theme.dark") : t("theme.light"));
   document.title = `${settings.siteName} — ${profile.role}`;
   document.querySelector('meta[name="description"]')?.setAttribute("content", settings.description);
   document.querySelector('meta[property="og:title"]')?.setAttribute("content", document.title);
@@ -39,6 +41,15 @@ async function loadProfile() {
   $("#socials").innerHTML = profile.socials.map((social) => social.href === "#"
     ? `<span class="social-link is-disabled" aria-disabled="true" title="لینک هنوز تنظیم نشده">${escapeHtml(social.label)} <span aria-hidden="true">↗</span></span>`
     : `<a class="social-link" href="${escapeHtml(social.href)}"${/^https?:\/\//i.test(social.href) ? ' target="_blank" rel="noopener noreferrer"' : ""}>${escapeHtml(social.label)} <span aria-hidden="true">↗</span></a>`).join("");
+  const visual = document.querySelector(".hero-visual");
+  if (visual && profile.avatar && !visual.querySelector(".hero-avatar")) {
+    const image = document.createElement("img");
+    image.className = "hero-avatar";
+    image.src = profile.avatar;
+    image.alt = "";
+    image.loading = "lazy";
+    visual.append(image);
+  }
 }
 
 $("#theme-toggle").addEventListener("click", () => {
@@ -46,19 +57,19 @@ $("#theme-toggle").addEventListener("click", () => {
   safeStorageSet("theme", theme);
   document.body.classList.toggle("light", theme === "light");
   $("#theme-toggle").textContent = theme === "light" ? "☾" : "☼";
-  $("#theme-toggle").setAttribute("aria-label", theme === "light" ? "تغییر به تم تیره" : "تغییر به تم روشن");
+  $("#theme-toggle").setAttribute("aria-label", theme === "light" ? t("theme.dark") : t("theme.light"));
 });
 const menuToggle = $("#menu-toggle");
 const mobileNav = $("#mobile-nav");
 menuToggle.addEventListener("click", () => {
   const isOpen = menuToggle.getAttribute("aria-expanded") === "true";
   menuToggle.setAttribute("aria-expanded", String(!isOpen));
-  menuToggle.setAttribute("aria-label", isOpen ? "باز کردن منو" : "بستن منو");
+  menuToggle.setAttribute("aria-label", isOpen ? t("menu.open") : t("menu.close"));
   mobileNav.hidden = isOpen;
 });
 mobileNav.querySelectorAll("a").forEach((link) => link.addEventListener("click", () => {
   menuToggle.setAttribute("aria-expanded", "false");
-  menuToggle.setAttribute("aria-label", "باز کردن منو");
+  menuToggle.setAttribute("aria-label", t("menu.open"));
   mobileNav.hidden = true;
 }));
 $("#print-resume").addEventListener("click", () => window.print());
@@ -69,16 +80,16 @@ $("#contact-form").addEventListener("submit", async (event) => {
   const button = form.querySelector("button");
   status.setAttribute("role", "status");
   status.setAttribute("aria-live", "polite");
-  button.disabled = true; status.textContent = "در حال ارسال...";
+  button.disabled = true; status.textContent = t("form.sending");
   try {
     const response = await fetchWithTimeout("/api/contact", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(Object.fromEntries(new FormData(form))) });
     const result = await response.json();
     if (!response.ok) throw new Error(result.error);
-    status.textContent = result.message; form.reset();
-  } catch (error) { status.textContent = error.name === "AbortError" ? "پاسخ‌گویی سرور طول کشید. لطفاً دوباره تلاش کنید." : error.message || "خطایی رخ داد."; }
+    status.textContent = t("form.success"); form.reset();
+  } catch (error) { status.textContent = error.name === "AbortError" ? t("form.timeout") : (error.message || t("form.error")); }
   finally { button.disabled = false; }
 });
 loadProfile().catch(() => {
   const status = $(".form-status");
-  if (status) status.textContent = "بارگذاری اطلاعات ممکن نشد. لطفاً صفحه را دوباره بارگذاری کنید.";
+  if (status) status.textContent = t("form.error");
 });

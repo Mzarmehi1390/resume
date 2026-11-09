@@ -8,6 +8,8 @@ import { can, isStaff } from "./src/domain/roles.js";
 import { createFileMessageRepository } from "./src/infrastructure/persistence/file-message-repository.js";
 import { createFileContentRepository } from "./src/infrastructure/persistence/file-content-repository.js";
 import { createFileUserRepository } from "./src/infrastructure/persistence/file-user-repository.js";
+import { createFileNotificationRepository } from "./src/infrastructure/persistence/file-notification-repository.js";
+import { createFileUploadStore } from "./src/infrastructure/storage/file-upload-store.js";
 import { createFileContentBackupManager } from "./src/infrastructure/persistence/file-content-backup.js";
 import { createFileMessageBackupManager } from "./src/infrastructure/persistence/file-message-backup.js";
 import { createFileSessionStore } from "./src/infrastructure/security/file-session-store.js";
@@ -18,13 +20,15 @@ import { defaultProfile, defaultSite } from "./src/config/default-content.js";
 import { createServerConfig } from "./src/config/server-config.js";
 import {
   sendJson, readBody, escapeXml, clientAddress,
-  originAllowed, jsonRequestAllowed, requestId, cookies
+  originAllowed, jsonRequestAllowed, requestId, cookies, readBinaryBody
 } from "./src/http/http-utils.js";
 import { handleAdminMessageRoutes } from "./src/http/routes/admin-message-routes.js";
 import { handleAdminContentRoutes } from "./src/http/routes/admin-content-routes.js";
 import { handleAdminAuthRoute } from "./src/http/routes/admin-auth-routes.js";
 import { handleAdminUserRoutes } from "./src/http/routes/admin-user-routes.js";
 import { handleAuthRoutes } from "./src/http/routes/auth-routes.js";
+import { handleNotificationRoutes } from "./src/http/routes/notification-routes.js";
+import { handleUploadRoutes } from "./src/http/routes/upload-routes.js";
 import { handleContactRoute } from "./src/http/routes/contact-routes.js";
 import { configureHttpServer, createGracefulShutdown } from "./src/http/server-lifecycle.js";
 import { handleStaticFile } from "./src/http/static-file-handler.js";
@@ -33,12 +37,17 @@ import { beginRequestContext } from "./src/http/request-context.js";
 import { handlePublicMetadataRoute } from "./src/http/routes/public-metadata-routes.js";
 import { handleSystemRoute } from "./src/http/routes/system-routes.js";
 import { handlePublicContentRoute } from "./src/http/routes/public-content-routes.js";
+import { handlePublicSearchRoute } from "./src/http/routes/public-search-routes.js";
+import { handlePublicPageRoute } from "./src/http/routes/public-page-routes.js";
+import { handlePublicModuleRoute } from "./src/http/routes/public-module-routes.js";
 import { createHttpHandler } from "./src/http/create-http-handler.js";
 import { handleRequestError } from "./src/http/request-error-handler.js";
 import { createContentService } from "./src/application/content-service.js";
 import { createMessageService } from "./src/application/message-service.js";
 import { createAuthService } from "./src/application/auth-service.js";
 import { createUserService } from "./src/application/user-service.js";
+import { createNotificationService } from "./src/application/notification-service.js";
+import { createSearchService } from "./src/application/search-service.js";
 import { createRateLimitService } from "./src/application/rate-limit-service.js";
 import { appendFile as appendFileAsync, chmod as chmodAsync, readFile as readFileAsync, rename as renameAsync, stat as statFileAsync, unlink as unlinkAsync, writeFile as writeFileAsync } from "node:fs/promises";
 
@@ -54,6 +63,7 @@ const logsFile = join(dataDir, "application.ndjson");
 const auditFile = join(dataDir, "audit.ndjson");
 const sessionsFile = join(dataDir, "sessions.json");
 const usersFile = join(dataDir, "users.json");
+const notificationsFile = join(dataDir, "notifications.json");
 const {
   port, host, siteUrl, isProduction, trustProxy, trustedProxyHops, trustedProxyAddresses,
   adminPassword, adminEmail, adminName, allowRegistration, logLevel
@@ -87,6 +97,10 @@ const contentBackupManager = createFileContentBackupManager({ directory: join(da
 const messageBackupManager = createFileMessageBackupManager({ directory: join(dataDir, "message-backups"), messageRepository });
 const messageService = createMessageService({ repository: messageRepository, backupManager: messageBackupManager });
 const contentService = createContentService({ repository: contentRepository, initialContent });
+const searchService = createSearchService({
+  getProfile: contentService.getProfile,
+  getSite: contentService.getSite
+});
 const contentTypes = { ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".svg": "image/svg+xml", ".ico": "image/x-icon", ".xml": "application/xml; charset=utf-8", ".txt": "text/plain; charset=utf-8", ".webmanifest": "application/manifest+json" };
 
 const LOG_LEVEL_WEIGHT = { debug: 10, info: 20, warn: 30, error: 40, silent: 100 };
@@ -191,6 +205,20 @@ if (userRepository.count() === 0) {
   }
 }
 
+const notificationRepository = createFileNotificationRepository({ filePath: notificationsFile });
+await notificationRepository.load();
+const notificationService = createNotificationService({
+  repository: notificationRepository,
+  listStaff: () => userRepository
+    .list({ limit: 200, role: "all", status: "active" })
+    .items
+    .filter((user) => user.role === "admin" || user.role === "editor"),
+  log
+});
+
+const uploadStore = createFileUploadStore({ directory: join(dataDir, "uploads") });
+await uploadStore.load();
+
 function sessionFromRequest(req) {
   const token = cookies(req)[sessionCookieName];
   return token ? authService.getSession(token) : null;
@@ -250,11 +278,31 @@ const handle = createHttpHandler({
     (req, res, url) => handlePublicContentRoute(req, res, url, {
       sendJson, getProfile: contentService.getProfile, getSite: contentService.getSite
     }),
+    (req, res, url) => handlePublicSearchRoute(req, res, url, { sendJson, searchService }),
+    (req, res, url, headers) => handlePublicModuleRoute(req, res, url, {
+      readFile: readFileAsync, rootDirectory: root, headers
+    }),
+    (req, res, url, headers) => handlePublicPageRoute(req, res, url, {
+      publicDir, readFile: readFileAsync, siteUrl, headers, log,
+      getSite: contentService.getSite, getProfile: contentService.getProfile
+    }),
+    (req, res, url) => handleNotificationRoutes(req, res, url, {
+      sendJson, readBody, jsonRequestAllowed, originAllowed,
+      sessionOf: sessionFromRequest, notificationService
+    }),
     (req, res, url) => handleAuthRoutes(req, res, url, {
       sendJson, readBody, jsonRequestAllowed, originAllowed,
       clientAddress: (request) => clientAddress(request, trustProxy, trustedProxyHops, trustedProxyAddresses),
       cookies, authService, userService, sessionCookieName, isProduction, allowRegistration,
-      loginRateLimiter, registerRateLimiter, maxLoginAttempts, maxRegistrations, audit, log
+      loginRateLimiter, registerRateLimiter, maxLoginAttempts, maxRegistrations, audit, log,
+      onUserRegistered: async (user) => {
+        await notificationService.notifyStaff({
+          type: "user.registered",
+          title: "حساب کاربری جدید",
+          body: `${user.name} (${user.email}) ثبت‌نام کرد.`,
+          link: "/admin.html"
+        });
+      }
     }),
     (req, res, url) => handleAdminAuthRoute(req, res, url, {
       sendJson, readBody, jsonRequestAllowed, originAllowed,
@@ -266,6 +314,10 @@ const handle = createHttpHandler({
       sendJson, readBody, jsonRequestAllowed, originAllowed, authorize,
       userService, authService, actorOf, audit, log
     }),
+    (req, res, url) => handleUploadRoutes(req, res, url, {
+      sendJson, readBinaryBody, readFile: readFileAsync, authorize,
+      uploadStore, actorOf, audit, log
+    }),
     (req, res, url) => handleAdminContentRoutes(req, res, url, {
       sendJson, readBody, jsonRequestAllowed, originAllowed, authorize,
       validProfile, validSite, contentRepository, saveProfile: contentService.saveProfile, saveSite: contentService.saveSite,
@@ -275,13 +327,41 @@ const handle = createHttpHandler({
       sendJson, readBody, jsonRequestAllowed, originAllowed, authorize,
       messageService, audit, log, readNdjson,
       readAuditEvents: () => readNdjson(auditFile, 200),
-      getProfile: contentService.getProfile, getSite: contentService.getSite
+      getProfile: contentService.getProfile, getSite: contentService.getSite,
+      onMessageUpdated: async (message) => {
+        if (!message?.userId) return;
+        const labels = { read: "خوانده‌شده", archived: "بایگانی‌شده", unread: "خوانده‌نشده" };
+        await notificationService.notify(message.userId, {
+          type: "message.status",
+          title: "وضعیت پیام شما به‌روزرسانی شد",
+          body: `پیام شما اکنون ${labels[message.status] || message.status} است.`,
+          link: "/account.html"
+        });
+      }
     }),
     (req, res, url) => handleContactRoute(req, res, url, {
       sendJson, readBody, jsonRequestAllowed, originAllowed,
       clientAddress: (request) => clientAddress(request, trustProxy, trustedProxyHops, trustedProxyAddresses),
       messageService, contactRateLimiter, maxMessagesPerWindow,
-      createId: () => crypto.randomUUID(), log
+      createId: () => crypto.randomUUID(),
+      resolveUserId: (request) => sessionFromRequest(request)?.userId ?? null,
+      onMessageCreated: async (message) => {
+        await notificationService.notifyStaff({
+          type: "message.received",
+          title: "پیام جدید از فرم تماس",
+          body: `${message.name} — ${message.message.slice(0, 160)}`,
+          link: "/admin.html"
+        });
+        if (message.userId) {
+          await notificationService.notify(message.userId, {
+            type: "message.receipt",
+            title: "پیام شما ثبت شد",
+            body: "پیام شما دریافت شد و به‌زودی بررسی می‌شود.",
+            link: "/account.html"
+          });
+        }
+      },
+      log
     })
   ],
   handleStaticFile,

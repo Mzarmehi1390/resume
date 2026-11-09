@@ -21,7 +21,7 @@ test("serves site content with the current profile snapshot", () => {
   const res = response();
   assert.equal(handlePublicContentRoute({ method: "GET" }, res, { pathname: "/api/site" }, deps), true);
   assert.equal(res.status, 200);
-  assert.deepEqual(res.body, { ...site, profile });
+  assert.deepEqual(res.body, { ...site, profile, locale: "fa" });
 });
 
 test("leaves unsupported methods and unrelated routes untouched", () => {

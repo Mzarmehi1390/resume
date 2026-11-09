@@ -59,5 +59,67 @@
       "author": "نگار محمدی (نمونه)",
       "role": "مدیر محصول، پروژه دیدار"
     }
-  ]
+  ],
+  "i18n": {
+    "en": {
+      "settings": {
+        "siteName": "Aria Naderi",
+        "tagline": "From an idea to a simple, lasting experience.",
+        "description": "A demonstration résumé and portfolio for Aria Naderi, web developer and product designer. All information on this site is fictional and editable."
+      },
+      "navigation": [
+        {
+          "label": "Home",
+          "href": "/"
+        },
+        {
+          "label": "Work",
+          "href": "/work.html"
+        },
+        {
+          "label": "About",
+          "href": "/about.html"
+        },
+        {
+          "label": "Journal",
+          "href": "/journal.html"
+        },
+        {
+          "label": "Contact",
+          "href": "/contact.html"
+        }
+      ],
+      "services": [
+        "Responsive website design and development",
+        "Interface implementation with React and Next.js",
+        "UX design and product prototyping",
+        "API development and service integration"
+      ],
+      "posts": [
+        {
+          "slug": "designing-for-clarity",
+          "title": "How do we build a simple, understandable interface?",
+          "excerpt": "Practical principles for reducing complexity and helping users reach their goal.",
+          "content": "A good interface does not need to show every feature at once; it should make the primary path obvious. Start by defining the problem precisely, then prioritize information and keep only relevant actions prominent on each page. Familiar language, clear feedback, and consistent patterns help users move through the product with confidence.",
+          "date": "Nov 2025",
+          "readTime": "4 min read"
+        },
+        {
+          "slug": "building-responsive-websites",
+          "title": "Why responsive design is more than shrinking a page",
+          "excerpt": "A short look at layout, content priority, and user experience across screen sizes.",
+          "content": "Responsive design means content and interactions stay sensible at every screen size. Sometimes the order of sections must change, spacing must be recalculated, or a simpler interaction pattern is the better choice. Decisions should follow the needs of the content and real user behavior, not just a few fixed widths.",
+          "date": "Sep 2025",
+          "readTime": "5 min read"
+        }
+      ],
+      "testimonials": [
+        {
+          "quote": "Working on this sample project showed how much attention to detail and clear communication can improve the product-building process.",
+          "author": "Negar Mohammadi (sample)",
+          "role": "Product Manager, Didar project"
+        }
+      ]
+    }
+  }
 }

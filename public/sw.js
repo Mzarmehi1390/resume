@@ -1,5 +1,5 @@
-const CACHE_NAME = "portfolio-shell-v4";
-const APP_SHELL = ["/", "/work.html", "/about.html", "/journal.html", "/contact.html", "/post.html", "/privacy.html", "/terms.html", "/404.html", "/styles.css", "/page.css", "/app.js", "/page.js", "/sw-register.js", "/favicon.svg", "/manifest.webmanifest"];
+const CACHE_NAME = "portfolio-shell-v5";
+const APP_SHELL = ["/", "/work.html", "/about.html", "/journal.html", "/contact.html", "/post.html", "/search.html", "/privacy.html", "/terms.html", "/404.html", "/styles.css", "/page.css", "/app.js", "/page.js", "/sw-register.js", "/favicon.svg", "/manifest.webmanifest"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_SHELL)));
@@ -44,7 +44,7 @@ self.addEventListener("fetch", (event) => {
       if (event.request.mode === "navigate") {
         const fallbackPath = url.pathname === "/post.html"
           ? "/post.html"
-          : ["/", "/work.html", "/about.html", "/journal.html", "/contact.html", "/privacy.html", "/terms.html"].includes(url.pathname)
+          : ["/", "/work.html", "/about.html", "/journal.html", "/contact.html", "/search.html", "/privacy.html", "/terms.html"].includes(url.pathname)
             ? url.pathname
             : "/404.html";
         return caches.match(fallbackPath);

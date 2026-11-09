@@ -8,6 +8,8 @@ export async function handleContactRoute(req, res, url, {
   contactRateLimiter,
   maxMessagesPerWindow,
   createId,
+  resolveUserId = () => null,
+  onMessageCreated = async () => {},
   log
 }) {
   if (url.pathname !== "/api/contact" || req.method !== "POST") return false;
@@ -44,14 +46,25 @@ export async function handleContactRoute(req, res, url, {
       return true;
     }
 
-    await messageService.append({
+    const record = {
       id: createId(),
       name,
       email,
       message,
       createdAt: new Date().toISOString(),
       status: "unread"
-    });
+    };
+    // Attaching the account (when signed in) lets the member follow the message
+    // from their own panel and receive status notifications.
+    const userId = resolveUserId(req);
+    if (typeof userId === "string" && userId) record.userId = userId;
+
+    await messageService.append(record);
+    try {
+      await onMessageCreated(record);
+    } catch (error) {
+      log("error", "contact.notification_failed", { requestId: req.requestId, error: error.message });
+    }
     log("info", "contact.created", { requestId: req.requestId });
     sendJson(res, 201, { message: "پیام شما با موفقیت ارسال شد." });
     return true;

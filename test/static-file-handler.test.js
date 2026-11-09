@@ -52,7 +52,7 @@ test("serves assets with a one-day cache and defaults unknown types to binary", 
   const css = response();
   await handleStaticFile({ method: "GET" }, css, new URL("http://example.test/site.css"), deps);
   assert.equal(css.headers["Content-Type"], "text/css; charset=utf-8");
-  assert.equal(css.headers["Cache-Control"], "public, max-age=86400");
+  assert.equal(css.headers["Cache-Control"], "no-cache");
   const binary = response();
   await handleStaticFile({ method: "GET" }, binary, new URL("http://example.test/file.bin"), deps);
   assert.equal(binary.headers["Content-Type"], "application/octet-stream");
@@ -97,4 +97,28 @@ test("returns JSON errors for API misses, unsupported methods, and read failures
   await handleStaticFile({ method: "GET" }, broken, new URL("http://example.test/broken.css"), brokenDeps);
   assert.equal(broken.status, 500);
   assert.match(broken.body, /Could not read file/);
+});
+
+test("serves conditional 304 responses and gzip-compresses large assets", async () => {
+  const bigCss = ".a{color:red}" + "x".repeat(2000);
+  const deps = dependencies({ [join(publicDir, "big.css")]: bigCss });
+  const first = response();
+  await handleStaticFile({ method: "GET", headers: { "accept-encoding": "gzip" } }, first, new URL("http://example.test/big.css"), deps);
+  assert.equal(first.status, 200);
+  assert.equal(first.headers["Content-Encoding"], "gzip");
+  assert.ok(Buffer.isBuffer(first.body));
+  assert.match(first.headers.ETag, /^"[^"]+"$/);
+  const second = response();
+  await handleStaticFile({ method: "GET", headers: { "if-none-match": first.headers.ETag } }, second, new URL("http://example.test/big.css"), deps);
+  assert.equal(second.status, 304);
+  assert.equal(second.body, undefined);
+  assert.equal(second.headers.ETag, first.headers.ETag);
+});
+
+test("does not compress admin no-store responses", async () => {
+  const deps = dependencies({ [join(publicDir, "admin.html")]: "x".repeat(3000) });
+  const res = response();
+  await handleStaticFile({ method: "GET", headers: { "accept-encoding": "gzip" } }, res, new URL("http://example.test/admin.html"), deps);
+  assert.equal(res.headers["Cache-Control"], "no-store");
+  assert.equal(res.headers["Content-Encoding"], undefined);
 });

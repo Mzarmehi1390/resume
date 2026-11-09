@@ -101,3 +101,6 @@
 - [راهنمای تحویل](./DEVELOPMENT-HANDOFF.md)
 - [نقشه راه مهندسی](./ENGINEERING-ROADMAP.md)
 - [چک‌لیست انتشار](./RELEASE-CHECKLIST.md)
+
+
+> وضعیت یافته‌ها پس از بازسازی نسخه ۱.۲: [AUDIT-1.2.md](./AUDIT-1.2.md)

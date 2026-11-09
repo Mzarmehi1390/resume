@@ -9,3 +9,6 @@
 .social-link.is-disabled{cursor:not-allowed;opacity:.5}
 
 .account-link{font-size:11px;color:var(--muted);border-bottom:1px solid var(--line)}
+
+.hero-avatar{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:26px;z-index:0}
+.hero-visual{overflow:hidden}

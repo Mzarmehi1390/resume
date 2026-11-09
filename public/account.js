@@ -78,6 +78,7 @@ function showDashboard(me) {
   document.title = `حساب ${me.user.name} — آریا نادری`;
   dashboardView.focus();
   loadSessions();
+  loadNotifications();
 }
 
 async function loadSessions() {
@@ -119,6 +120,57 @@ async function loadSessions() {
     container.textContent = error.message;
   }
 }
+
+async function loadNotifications() {
+  const container = $("#notifications");
+  try {
+    const result = await request("/api/notifications?limit=10");
+    container.replaceChildren();
+    if (!result.items.length) {
+      container.innerHTML = '<p class="muted">اعلان جدیدی ندارید.</p>';
+      return;
+    }
+    for (const item of result.items) {
+      const row = document.createElement("div");
+      row.className = `session-row notification${item.read ? " is-read" : ""}`;
+      const detail = document.createElement("span");
+      detail.textContent = item.title;
+      const time = document.createElement("time");
+      time.textContent = formatDate(item.createdAt);
+      const actions = document.createElement("span");
+      if (!item.read) {
+        const button = document.createElement("button");
+        button.className = "ghost";
+        button.type = "button";
+        button.textContent = "خوانده شد";
+        button.addEventListener("click", async () => {
+          button.disabled = true;
+          try {
+            await request(`/api/notifications/${encodeURIComponent(item.id)}`, { method: "PATCH", body: JSON.stringify({ read: true }) });
+            await loadNotifications();
+          } catch (error) {
+            button.disabled = false;
+            setStatus($("#profile-status"), error.message, true);
+          }
+        });
+        actions.append(button);
+      }
+      row.append(detail, time, actions);
+      container.append(row);
+    }
+  } catch (error) {
+    container.textContent = error.message;
+  }
+}
+
+$("#mark-notifications-read").addEventListener("click", async () => {
+  try {
+    await request("/api/notifications/read-all", { method: "POST", body: "{}" });
+    await loadNotifications();
+  } catch (error) {
+    setStatus($("#profile-status"), error.message, true);
+  }
+});
 
 $("#login-form").addEventListener("submit", async (event) => {
   event.preventDefault();

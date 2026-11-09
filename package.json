@@ -1,8 +1,8 @@
 {
   "name": "liquid-glass-portfolio",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "private": true,
-  "description": "A modular full-stack portfolio with a Liquid Glass interface, built-in CMS and zero runtime dependencies.",
+  "description": "A bilingual, multi-user portfolio platform with a Liquid Glass interface, CMS, and zero runtime dependencies.",
   "type": "module",
   "engines": {
     "node": ">=20.11"

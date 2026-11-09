@@ -8,7 +8,8 @@ function respond(sendJson, res, status, body) {
 export async function handleAdminMessageRoutes(req, res, url, dependencies) {
   const {
     sendJson, readBody, jsonRequestAllowed, originAllowed, authorize,
-    messageService, audit, log, readAuditEvents, getProfile, getSite
+    messageService, audit, log, readAuditEvents, getProfile, getSite,
+    onMessageUpdated = async () => {}
   } = dependencies;
   const forbidden = () => respond(sendJson, res, 403, { error: "دسترسی به این بخش برای حساب شما مجاز نیست." });
 
@@ -88,6 +89,11 @@ export async function handleAdminMessageRoutes(req, res, url, dependencies) {
       if (!["read", "archived", "unread"].includes(body.status)) return respond(sendJson, res, 400, { error: "وضعیت پیام معتبر نیست." });
       const updatedMessage = await messageService.updateStatus(messageId, body.status);
       if (!updatedMessage) return respond(sendJson, res, 404, { error: "پیام پیدا نشد." });
+      try {
+        await onMessageUpdated(updatedMessage);
+      } catch (error) {
+        log("error", "messages.notification_failed", { requestId: req.requestId, error: error.message });
+      }
       audit(req, "message.status_updated", { messageId, status: body.status });
       return respond(sendJson, res, 200, { message: "وضعیت پیام به‌روزرسانی شد.", item: updatedMessage });
     } catch (error) { return respond(sendJson, res, error.message === "body_too_large" ? 413 : 400, { error: "به‌روزرسانی پیام ممکن نشد." }); }

@@ -47,3 +47,33 @@ test("rejects invalid site links, slugs, and testimonials", () => {
   assert.equal(validSite({ ...site, posts: [{ ...site.posts[0], slug: "../admin" }] }), false);
   assert.equal(validSite({ ...site, testimonials: [{ quote: 1, author: "نام", role: "سمت" }] }), false);
 });
+
+test("accepts uploaded or HTTPS avatar images and rejects unsafe sources", () => {
+  assert.equal(validProfile({ ...profile, avatar: "/uploads/0f0e0d0c-0b0a-4a49-8b8c-0d0e0f101112.png" }), true);
+  assert.equal(validProfile({ ...profile, avatar: "https://example.com/avatar.png" }), true);
+  assert.equal(validProfile({ ...profile, avatar: "javascript:alert(1)" }), false);
+  assert.equal(validProfile({ ...profile, avatar: "/uploads/../../secret.png" }), false);
+});
+
+test("validates English overrides against the canonical schema", () => {
+  const translatedProfile = {
+    ...profile,
+    i18n: { en: { bio: "English bio", socials: [{ label: "GitHub", href: "https://github.com/example" }] } }
+  };
+  assert.equal(validProfile(translatedProfile), true);
+  assert.equal(validProfile({
+    ...translatedProfile,
+    i18n: { en: { socials: [{ label: "bad", href: "javascript:alert(1)" }] } }
+  }), false);
+  assert.equal(validProfile({ ...translatedProfile, i18n: { de: {} } }), false);
+
+  const translatedSite = {
+    ...site,
+    i18n: { en: { settings: { tagline: "English" }, navigation: [{ label: "Home", href: "/" }] } }
+  };
+  assert.equal(validSite(translatedSite), true);
+  assert.equal(validSite({
+    ...translatedSite,
+    i18n: { en: { posts: [{ slug: "bad slug", title: "t", excerpt: "", content: "", date: "", readTime: "" }] } }
+  }), false);
+});

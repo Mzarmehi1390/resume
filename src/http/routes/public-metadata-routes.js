@@ -16,7 +16,19 @@ export function handlePublicMetadataRoute(req, res, url, {
       "/privacy.html", "/terms.html",
       ...site.posts.map((post) => `/post.html?slug=${encodeURIComponent(post.slug)}`)
     ];
-    const sitemap = `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${paths.map((path) => `<url><loc>${escapeXml(`${siteUrl}${path}`)}</loc></url>`).join("")}</urlset>`;
+    const alternatesFor = (path) => {
+      const fa = `${siteUrl}${path}`;
+      const en = `${siteUrl}${path === "/" ? "/en/" : `/en${path}`}`;
+      return { fa, en };
+    };
+    const entries = paths.map((path) => {
+      const { fa, en } = alternatesFor(path);
+      const links = [fa, en]
+        .map((href, index) => `<xhtml:link rel="alternate" hreflang="${index === 0 ? "fa" : "en"}" href="${escapeXml(href)}"/>`)
+        .join("");
+      return `<url><loc>${escapeXml(fa)}</loc>${links}</url><url><loc>${escapeXml(en)}</loc>${links}</url>`;
+    }).join("");
+    const sitemap = `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">${entries}</urlset>`;
     res.writeHead(200, {
       ...headers,
       "Content-Type": "application/xml; charset=utf-8",
@@ -27,7 +39,7 @@ export function handlePublicMetadataRoute(req, res, url, {
   }
 
   if (url.pathname === "/robots.txt") {
-    const robots = `User-agent: *\nAllow: /\nDisallow: /admin.html\nDisallow: /api/\nDisallow: /metrics\n\nSitemap: ${siteUrl}/sitemap.xml\n`;
+    const robots = `User-agent: *\nAllow: /\nDisallow: /admin.html\nDisallow: /account.html\nDisallow: /api/\nDisallow: /metrics\nDisallow: /en/admin.html\nDisallow: /en/account.html\n\nSitemap: ${siteUrl}/sitemap.xml\n`;
     res.writeHead(200, {
       ...headers,
       "Content-Type": "text/plain; charset=utf-8",
