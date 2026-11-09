@@ -21,7 +21,7 @@ const safeStorageGet = (key) => { try { return localStorage.getItem(key); } catc
 const safeStorageSet = (key, value) => { try { localStorage.setItem(key, value); return true; } catch { return false; } };
 const getPreferredTheme = (defaultTheme = "dark") => safeStorageGet("theme") || defaultTheme;
 const isSafeNavigationHref = (value) => {
-  if (typeof value !== "string" || !value || /[\\u0000-\\u001f\\u007f\\\\]/.test(value)) return false;
+  if (typeof value !== "string" || !value || /[\u0000-\u001f\u007f\\]/.test(value)) return false;
   if (value === "#") return true;
   if (value.startsWith("/") && !value.startsWith("//")) return true;
   try { return ["http:", "https:", "mailto:"].includes(new URL(value).protocol); } catch { return false; }
