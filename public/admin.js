@@ -228,13 +228,22 @@ let messageItems = [];
 let messageTotal = 0;
 const messagePageSize = 20;
 function renderMessages() {
-  $("#messages").innerHTML = messageItems.length ? messageItems.map((item) => `<article class="message"><strong>${escapeHtml(item.name)}</strong><a href="mailto:${escapeHtml(item.email)}">${escapeHtml(item.email)}</a><time>${new Date(item.createdAt).toLocaleString("fa-IR")} · ${escapeHtml(item.status || "unread")}</time><p>${escapeHtml(item.message)}</p><div class="message-actions"><button class="ghost message-action" data-id="${escapeHtml(item.id)}" data-status="read">علامت‌گذاری به‌عنوان خوانده‌شده</button><button class="ghost message-action" data-id="${escapeHtml(item.id)}" data-status="archived">بایگانی</button></div></article>`).join("") : "<p class=\"muted\">پیامی با این فیلتر پیدا نشد.</p>";
+  $("#messages").innerHTML = messageItems.length ? messageItems.map((item) => `<article class="message"><strong>${escapeHtml(item.name)}</strong><a href="mailto:${escapeHtml(item.email)}">${escapeHtml(item.email)}</a><time>${new Date(item.createdAt).toLocaleString("fa-IR")} · ${escapeHtml(item.status || "unread")}</time><p>${escapeHtml(item.message)}</p><div class="message-actions"><button class="ghost message-action" data-id="${escapeHtml(item.id)}" data-status="read">علامت‌گذاری به‌عنوان خوانده‌شده</button><button class="ghost message-action" data-id="${escapeHtml(item.id)}" data-status="archived">بایگانی</button><button class="ghost message-delete" data-id="${escapeHtml(item.id)}">حذف</button></div></article>`).join("") : "<p class=\"muted\">پیامی با این فیلتر پیدا نشد.</p>";
   $("#message-count").textContent = `نمایش ${messageItems.length} از ${messageTotal} پیام`;
   $("#load-more-messages").hidden = messageItems.length >= messageTotal;
   document.querySelectorAll(".message-action").forEach((button) => button.addEventListener("click", async () => {
     button.disabled = true;
     try {
       await request(`/api/admin/messages/${encodeURIComponent(button.dataset.id)}`, { method: "PATCH", body: JSON.stringify({ status: button.dataset.status }) });
+      await loadMessages(true);
+      await loadStats();
+    } catch (error) { status($("#save-status"), error.message, true); button.disabled = false; }
+  }));
+  document.querySelectorAll(".message-delete").forEach((button) => button.addEventListener("click", async () => {
+    if (!window.confirm("این پیام برای همیشه حذف شود؟ این عملیات قابل بازگشت نیست.")) return;
+    button.disabled = true;
+    try {
+      await request(`/api/admin/messages/${encodeURIComponent(button.dataset.id)}`, { method: "DELETE" });
       await loadMessages(true);
       await loadStats();
     } catch (error) { status($("#save-status"), error.message, true); button.disabled = false; }

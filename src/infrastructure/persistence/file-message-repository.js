@@ -187,6 +187,30 @@ export function createFileMessageRepository({ filePath }) {
       messages[chronologicalIndex] = { ...messages[chronologicalIndex], status };
       await writeAllUnsafe(messages);
       return messages[chronologicalIndex];
+    }),
+
+    /** Permanently delete one message by its stable ID. */
+    remove: (id) => serialize(async () => {
+      if (typeof id !== "string" || !id) throw new TypeError("A message ID is required");
+      const messages = await readAllUnsafe();
+      const remaining = messages.filter((message) => message.id !== id);
+      if (remaining.length === messages.length) return false;
+      await writeAllUnsafe(remaining);
+      return true;
+    }),
+
+    /** Delete every message older than the cutoff timestamp; returns the count. */
+    removeOlderThan: (cutoff) => serialize(async () => {
+      const cutoffMs = Date.parse(cutoff);
+      if (!Number.isFinite(cutoffMs)) throw new TypeError("A valid cutoff timestamp is required");
+      const messages = await readAllUnsafe();
+      const remaining = messages.filter((message) => {
+        const createdAt = Date.parse(message.createdAt);
+        return !Number.isFinite(createdAt) || createdAt >= cutoffMs;
+      });
+      if (remaining.length === messages.length) return 0;
+      await writeAllUnsafe(remaining);
+      return messages.length - remaining.length;
     })
   });
 }

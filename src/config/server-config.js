@@ -21,6 +21,15 @@ function parseAdminEmail(value) {
   return email;
 }
 
+function parseMessageRetentionDays(value) {
+  if (value === undefined || value === null || value === "") return 0;
+  const days = Number(value);
+  if (!Number.isSafeInteger(days) || days < 0 || days > 3650) {
+    throw new TypeError("MESSAGE_RETENTION_DAYS must be an integer between 0 and 3650.");
+  }
+  return days;
+}
+
 function parsePort(value) {
   if (value === undefined || value === null || value === "") return DEFAULT_PORT;
   const port = Number(value);
@@ -87,6 +96,7 @@ export function createServerConfig(env = process.env, rootDirectory = process.cw
     adminEmail: parseAdminEmail(env.ADMIN_EMAIL),
     adminName: (env.ADMIN_NAME || "Site administrator").slice(0, 120),
     allowRegistration: env.ALLOW_REGISTRATION !== "false",
+    messageRetentionDays: parseMessageRetentionDays(env.MESSAGE_RETENTION_DAYS),
     logLevel: parseLogLevel(env.LOG_LEVEL)
   });
 }

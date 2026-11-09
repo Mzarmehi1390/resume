@@ -4,7 +4,7 @@ import { handlePublicPageRoute } from "../src/http/routes/public-page-routes.js"
 import { handlePublicContentRoute } from "../src/http/routes/public-content-routes.js";
 import { handlePublicModuleRoute } from "../src/http/routes/public-module-routes.js";
 
-const HTML = `<!doctype html><html lang="fa" dir="rtl"><head><title>Old</title><meta name="description" content="old" /><link rel="canonical" href="/" /><meta property="og:url" content="/" /></head><body><header class="site-header"></header><main></main></body></html>`;
+const HTML = `<!doctype html><html lang="fa" dir="rtl"><head><title>Old</title><meta name="description" content="old" /><link rel="canonical" href="/" /><meta property="og:url" content="/" /></head><body><header class="site-header"></header><main></main><footer><span>old footer</span></footer></body></html>`;
 
 const site = {
   settings: {
@@ -149,4 +149,132 @@ test("supports conditional requests for rendered pages", async () => {
   await handlePublicPageRoute({ method: "GET", headers: { "if-none-match": first.headers.ETag } }, second, new URL("http://localhost/about.html"), pageDependencies());
   assert.equal(second.status, 304);
   assert.equal(second.body, undefined);
+});
+
+const richProfile = {
+  name: "آریا نادری",
+  role: "توسعه‌دهنده",
+  location: "تهران",
+  availability: "آماده",
+  bio: "متن معرفی",
+  skills: ["JavaScript", "UX"],
+  stats: [{ value: "۵+", label: "سال" }],
+  projects: [{ title: "فروشگاه نُوا", type: "فروشگاه", description: "توضیح پروژه", tag: "Full-stack", accent: "violet" }],
+  experience: [{ period: "۱۴۰۳", company: "استودیو", role: "توسعه‌دهنده", description: "شرح" }],
+  socials: [{ label: "GitHub", href: "https://github.com/example" }]
+};
+
+const richSite = {
+  ...site,
+  navigation: [
+    { label: "خانه", href: "/" },
+    { label: "پروژه‌ها", href: "/work.html" },
+    { label: "ارتباط", href: "/contact.html" }
+  ],
+  services: ["توسعه وب", "طراحی رابط"],
+  posts: [
+    { slug: "one", title: "یادداشت یک", excerpt: "خلاصه ۱", content: "متن ۱", date: "۱", readTime: "۲" },
+    { slug: "two", title: "یادداشت دو", excerpt: "خلاصه ۲", content: "متن ۲", date: "۲", readTime: "۳" },
+    { slug: "three", title: "یادداشت سه", excerpt: "خلاصه ۳", content: "متن ۳", date: "۳", readTime: "۴" },
+    { slug: "four", title: "یادداشت چهار", excerpt: "خلاصه ۴", content: "متن ۴", date: "۴", readTime: "۵" },
+    { slug: "five", title: "یادداشت پنج", excerpt: "خلاصه ۵", content: "متن ۵", date: "۵", readTime: "۶" }
+  ],
+  testimonials: [{ quote: "نقل‌قول", author: "نگار", role: "مدیر محصول" }],
+  i18n: {
+    en: {
+      settings: { siteName: "Aria Naderi", description: "English description" },
+      navigation: [{ label: "Home", href: "/" }, { label: "Work", href: "/work.html" }],
+      services: ["Web development"],
+      posts: [{ slug: "one", title: "Note one", excerpt: "Excerpt one", content: "Body one", date: "1", readTime: "2" }]
+    }
+  }
+};
+
+function richDeps(overrides = {}) {
+  return pageDependencies({ getSite: () => richSite, getProfile: () => richProfile, ...overrides });
+}
+
+test("server-renders the home page body, navigation, and footer", async () => {
+  const res = response();
+  await handlePublicPageRoute({ method: "GET" }, res, new URL("http://localhost/"), richDeps());
+  assert.match(res.body, /<main id="top" tabindex="-1">/);
+  assert.match(res.body, /فروشگاه نُوا/);
+  assert.match(res.body, /JavaScript/);
+  assert.match(res.body, /۵\+/);
+  assert.match(res.body, /href="\/work.html">پروژه‌ها<\/a>/);
+  assert.match(res.body, /href="\/" aria-current="page"/);
+  assert.match(res.body, /<footer>/);
+  assert.match(res.body, /حساب کاربری/);
+  assert.match(res.body, /id="contact-form"/);
+  assert.match(res.body, /class="skip-link"/);
+  assert.match(res.body, /href="\/theme.css"/);
+});
+
+test("server-renders secondary pages with localized chrome and content", async () => {
+  const work = response();
+  await handlePublicPageRoute({ method: "GET" }, work, new URL("http://localhost/en/work.html"), richDeps());
+  assert.match(work.body, /Work that makes a difference\./);
+  assert.match(work.body, /href="\/en\/work.html" aria-current="page">Work<\/a>/);
+  assert.match(work.body, /class="page-grid"/);
+  assert.match(work.body, /id="page-title"/);
+
+  const about = response();
+  await handlePublicPageRoute({ method: "GET" }, about, new URL("http://localhost/en/about.html"), richDeps());
+  assert.match(about.body, /Services/);
+  assert.match(about.body, /Web development/);
+  assert.match(about.body, /quote-card/);
+
+  const contact = response();
+  await handlePublicPageRoute({ method: "GET" }, contact, new URL("http://localhost/en/contact.html"), richDeps());
+  assert.match(contact.body, /Send message/);
+  assert.match(contact.body, /mailto|type="email"/);
+  assert.match(contact.body, /Replies usually arrive/);
+});
+
+test("server-renders journal pagination and post bodies", async () => {
+  const first = response();
+  await handlePublicPageRoute({ method: "GET" }, first, new URL("http://localhost/journal.html"), richDeps());
+  assert.match(first.body, /یادداشت یک/);
+  assert.match(first.body, /یادداشت چهار/);
+  assert.doesNotMatch(first.body, /یادداشت پنج/);
+  assert.match(first.body, /href="\/journal.html\?page=2"/);
+
+  const second = response();
+  await handlePublicPageRoute({ method: "GET" }, second, new URL("http://localhost/journal.html?page=2"), richDeps());
+  assert.match(second.body, /یادداشت پنج/);
+  assert.doesNotMatch(second.body, /یادداشت یک</);
+
+  const post = response();
+  await handlePublicPageRoute({ method: "GET" }, post, new URL("http://localhost/post.html?slug=two"), richDeps());
+  assert.match(post.body, /<h2>یادداشت دو<\/h2>/);
+  assert.match(post.body, /متن ۲/);
+});
+
+test("server-renders the search form with the submitted query", async () => {
+  const res = response();
+  await handlePublicPageRoute({ method: "GET" }, res, new URL("http://localhost/search.html?q=design"), richDeps());
+  assert.match(res.body, /id="search-form"/);
+  assert.match(res.body, /value="design"/);
+  assert.match(res.body, /id="search-results"/);
+});
+
+test("renders English legal pages and injects mobile navigation controls", async () => {
+  const privacy = response();
+  await handlePublicPageRoute({ method: "GET" }, privacy, new URL("http://localhost/en/privacy.html"), richDeps());
+  assert.match(privacy.body, /<h1>Privacy policy<\/h1>/);
+  assert.match(privacy.body, /Information we receive/);
+  assert.match(privacy.body, /<html lang="en" dir="ltr">/);
+
+  const persianPrivacy = response();
+  await handlePublicPageRoute({ method: "GET" }, persianPrivacy, new URL("http://localhost/privacy.html"), richDeps());
+  assert.match(persianPrivacy.body, /<main>/);
+  assert.doesNotMatch(persianPrivacy.body, /Information we receive/);
+});
+
+test("injects a menu button and mobile navigation when the shell lacks them", async () => {
+  const res = response();
+  await handlePublicPageRoute({ method: "GET" }, res, new URL("http://localhost/about.html"), richDeps());
+  assert.match(res.body, /id="menu-toggle"/);
+  assert.match(res.body, /id="mobile-nav"/);
+  assert.match(res.body, /aria-controls="mobile-nav"/);
 });

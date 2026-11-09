@@ -1,0 +1,200 @@
+/**
+ * Shared, dependency-free page templates.
+ *
+ * Both the HTTP server (server-side rendering) and the browser import this
+ * module, so the markup a crawler sees and the markup the client enhances can
+ * never drift apart. The functions are pure: they take localized content plus a
+ * translator and return escaped HTML strings.
+ */
+
+import { localePath } from "../i18n/messages.js";
+
+export function escapeHtml(value) {
+  return String(value ?? "").replace(/[&<>"']/g, (character) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  })[character]);
+}
+
+export function safeHref(value) {
+  if (typeof value !== "string" || !value || /[\u0000-\u001f\u007f\\]/.test(value)) return "#";
+  if (value === "#" || (value.startsWith("/") && !value.startsWith("//"))) return value;
+  try {
+    const url = new URL(value);
+    return ["http:", "https:", "mailto:"].includes(url.protocol) ? value : "#";
+  } catch {
+    return "#";
+  }
+}
+
+export function renderNav(navigation = [], currentPath = "/", locale = "fa") {
+  return navigation.map((item) => {
+    const href = safeHref(item.href);
+    const active = href === currentPath || (href === "/" && currentPath === "/");
+    const target = href === "#" ? "#" : localePath(href, locale);
+    return `<a href="${escapeHtml(target)}"${active ? ' aria-current="page"' : ""}>${escapeHtml(item.label)}</a>`;
+  }).join("");
+}
+
+function splitHeading(text, locale) {
+  const delimiter = locale === "en" ? ", " : "،";
+  const parts = String(text ?? "").split(delimiter);
+  if (parts.length < 2) return escapeHtml(text);
+  return `${escapeHtml(parts[0])}${delimiter}<br /><em>${escapeHtml(parts.slice(1).join(delimiter))}</em>`;
+}
+
+function socialsHtml(socials = []) {
+  return socials.map((social) => {
+    const href = safeHref(social.href);
+    return href === "#"
+      ? `<span class="social-link is-disabled" aria-disabled="true" title="لینک هنوز تنظیم نشده">${escapeHtml(social.label)} <span aria-hidden="true">↗</span></span>`
+      : `<a class="social-link" href="${escapeHtml(href)}"${/^https?:\/\//i.test(href) ? ' target="_blank" rel="noopener noreferrer"' : ""}>${escapeHtml(social.label)} <span aria-hidden="true">↗</span></a>`;
+  }).join("");
+}
+
+function projectCards(projects = []) {
+  return projects.map((project, index) => `<article class="project-card ${escapeHtml(project.accent)}"><div class="project-visual"><span>0${index + 1}</span><div class="project-shape"></div></div><div class="project-meta"><div><h3>${escapeHtml(project.title)}</h3><span>${escapeHtml(project.type)}</span></div><span class="project-tag">${escapeHtml(project.tag)}</span></div><p>${escapeHtml(project.description)}</p></article>`).join("");
+}
+
+function contactFormHtml(t, { page = false } = {}) {
+  return `<form id="contact-form" class="${page ? "glass page-form" : ""}"><div class="honeypot" aria-hidden="true"><label>website<input name="website" tabindex="-1" autocomplete="off" /></label></div><label>${escapeHtml(t("form.name"))}<input name="name" type="text" autocomplete="name" required /></label><label>${escapeHtml(t("form.email"))}<input name="email" type="email" autocomplete="email" required /></label><label>${escapeHtml(t("form.message"))}<textarea name="message" rows="${page ? 7 : 4}" required></textarea></label><button class="button button-accent" type="submit">${escapeHtml(t("form.submit"))} <span>↗</span></button><p class="form-status" role="status" aria-live="polite"></p></form>`;
+}
+
+/** Home page body (the value of <main>). */
+export function renderHomeMain({ profile, site, t, locale }) {
+  const settings = site.settings;
+  const avatar = profile.avatar
+    ? `<img class="hero-avatar" src="${escapeHtml(profile.avatar)}" alt="" loading="lazy" />`
+    : '<div class="orb"><div class="orb-core"></div></div>';
+  const availability = settings.showAvailability === false
+    ? ""
+    : `<div class="eyebrow"><span class="status-dot"></span> <span id="availability">${escapeHtml(profile.availability)}</span></div>`;
+  const stats = (profile.stats || []).map((stat) => `<div class="stat"><strong>${escapeHtml(stat.value)}</strong><span>${escapeHtml(stat.label)}</span></div>`).join("");
+  const skills = (profile.skills || []).map((skill, index) => `<span class="skill"><i>0${index + 1}</i>${escapeHtml(skill)}</span>`).join("");
+  const experience = (profile.experience || []).map((item) => `<article class="timeline-item"><span class="period">${escapeHtml(item.period)}</span><div><h3>${escapeHtml(item.role)}</h3><strong>${escapeHtml(item.company)}</strong><p>${escapeHtml(item.description)}</p></div></article>`).join("");
+
+  return `<section class="hero section-grid">
+        <div class="hero-copy">
+          ${availability}
+          <h1 id="hero-tagline">${splitHeading(settings.tagline || `${profile.name} — ${profile.role}`, locale)}</h1>
+          <p class="hero-lede" id="bio">${escapeHtml(profile.bio)}</p>
+          <div class="hero-actions"><a class="button button-accent" href="#work">${escapeHtml(t("hero.work"))} <span>←</span></a><a class="text-link" href="#about">${escapeHtml(t("hero.about"))} <span>↓</span></a><button class="text-link print-button" id="print-resume" type="button">${escapeHtml(t("hero.print"))} <span>⌘P</span></button></div>
+        </div>
+        <div class="hero-visual glass"${profile.avatar ? "" : ' role="img" aria-label="Abstract colorful sphere"'}>
+          <div class="visual-top"><span class="mono-label">AVAILABLE / 2026</span><span class="spark">✦</span></div>
+          ${avatar}
+          <div class="visual-caption"><span>${escapeHtml(t("home.visual1"))}</span><span>${escapeHtml(t("home.visual2"))}</span></div>
+        </div>
+      </section>
+
+      <section class="stats-row glass" id="stats">${stats}</section>
+
+      <section class="section" id="work">
+        <div class="section-heading"><div><span class="kicker">01 / ${escapeHtml(t("home.workKicker"))}</span><h2>${escapeHtml(t("home.work1"))}<br /><span>${escapeHtml(t("home.work2"))}</span></h2></div><p id="work-intro">${escapeHtml(settings.description || t("home.workIntro"))}</p></div>
+        <div class="projects-grid" id="projects">${projectCards(profile.projects)}</div>
+      </section>
+
+      <section class="about-layout section" id="about">
+        <div><span class="kicker">02 / ${escapeHtml(t("home.aboutKicker"))}</span><h2>${escapeHtml(t("home.about1"))}<br /><span>${escapeHtml(t("home.about2"))}</span></h2></div>
+        <div class="about-content"><p class="large-copy" id="about-copy">${escapeHtml(profile.bio)}</p><div class="skill-list" id="skills">${skills}</div></div>
+      </section>
+
+      <section class="section" id="experience">
+        <div class="section-heading compact"><div><span class="kicker">03 / ${escapeHtml(t("home.expKicker"))}</span><h2>${escapeHtml(t("home.exp1"))}<br /><span>${escapeHtml(t("home.exp2"))}</span></h2></div></div>
+        <div class="timeline" id="experience-list">${experience}</div>
+      </section>
+
+      <section class="contact-card glass" id="contact">
+        <div><span class="kicker">04 / ${escapeHtml(t("home.contactKicker"))}</span><h2>${escapeHtml(t("home.contact1"))}<br /><em>${escapeHtml(t("home.contact2"))}</em></h2><p>${escapeHtml(t("contact.intro"))}</p><div class="socials" id="socials">${socialsHtml(profile.socials)}</div></div>
+        ${contactFormHtml(t)}
+      </section>`;
+}
+
+function paginationHtml({ currentPage, totalPages, hrefFor, label }) {
+  if (totalPages <= 1) return "";
+  return `<nav class="pagination" aria-label="${escapeHtml(label)}">${Array.from({ length: totalPages }, (_, index) => `<a href="${escapeHtml(hrefFor(index + 1))}"${index + 1 === currentPage ? ' aria-current="page"' : ""}>${index + 1}</a>`).join("")}</nav>`;
+}
+
+/** Secondary page body (the value of #page-content). */
+export function renderPageContent({ page, site, profile, post, t, locale, pageNumber = 1, query = "" }) {
+  if (page === "work") {
+    return `<div class="page-grid">${projectCards(profile.projects)}</div>`;
+  }
+  if (page === "about") {
+    const testimonial = (site.testimonials || [])[0];
+    return `<div class="editorial-grid"><div><p class="large-copy">${escapeHtml(profile.bio)}</p><h2>${escapeHtml(t("about.services"))}</h2><ul class="service-list">${(site.services || []).map((service) => `<li>${escapeHtml(service)} <span>↗</span></li>`).join("")}</ul></div><div class="quote-card glass">“${escapeHtml(testimonial?.quote || "")}”<strong>${escapeHtml(testimonial?.author || "")}</strong><small>${escapeHtml(testimonial?.role || "")}</small></div></div>`;
+  }
+  if (page === "journal") {
+    const perPage = 4;
+    const posts = site.posts || [];
+    const totalPages = Math.max(1, Math.ceil(posts.length / perPage));
+    const currentPage = Math.min(Math.max(1, pageNumber), totalPages);
+    const visible = posts.slice((currentPage - 1) * perPage, currentPage * perPage);
+    const body = visible.length
+      ? `<div class="journal-list">${visible.map((item) => `<article class="journal-item"><span>${escapeHtml(item.date)} · ${escapeHtml(item.readTime)}</span><div><h2>${escapeHtml(item.title)}</h2><p>${escapeHtml(item.excerpt)}</p><a href="${escapeHtml(localePath(`/post.html?slug=${encodeURIComponent(item.slug)}`, locale))}">${escapeHtml(t("journal.readMore"))} ↗</a></div></article>`).join("")}</div>`
+      : `<p class="muted">${escapeHtml(t("journal.empty"))}</p>`;
+    return body + paginationHtml({
+      currentPage,
+      totalPages,
+      hrefFor: (number) => localePath(`/journal.html?page=${number}`, locale),
+      label: t("journal.pagination")
+    });
+  }
+  if (page === "post") {
+    if (!post) return `<p class="muted">${escapeHtml(t("post.missing"))}</p>`;
+    return `<article class="post-article"><span class="kicker">${escapeHtml(post.date)} · ${escapeHtml(post.readTime)}</span><h2>${escapeHtml(post.title)}</h2><p class="large-copy">${escapeHtml(post.content || post.excerpt)}</p><a class="button button-accent" href="${escapeHtml(localePath("/journal.html", locale))}">${escapeHtml(t("post.back"))} ↗</a></article>`;
+  }
+  if (page === "contact") {
+    return `<div class="contact-layout"><div><p class="large-copy">${escapeHtml(t("contact.intro"))}</p><p class="muted">${escapeHtml(t("contact.response"))}</p></div>${contactFormHtml(t, { page: true })}</div>`;
+  }
+  if (page === "search") {
+    return `<form class="glass page-form search-form" id="search-form" role="search"><label>${escapeHtml(t("search.label"))}<input name="q" type="search" value="${escapeHtml(query)}" placeholder="${escapeHtml(t("search.placeholder"))}" autofocus /></label><button class="button button-accent" type="submit">${escapeHtml(t("search.submit"))} ↗</button></form><div id="search-results" aria-live="polite"></div>`;
+  }
+  return "";
+}
+
+const LEGAL = Object.freeze({
+  fa: {
+    privacy: { kicker: "PRIVACY / ۰۵", title: "حریم خصوصی" },
+    terms: { kicker: "TERMS / ۰۶", title: "شرایط استفاده" }
+  },
+  en: {
+    privacy: { kicker: "PRIVACY / 05", title: "Privacy policy" },
+    terms: { kicker: "TERMS / 06", title: "Terms of service" }
+  }
+});
+
+/** English legal pages, which are not present in the static Persian HTML. */
+export function renderLegalContent({ kind, locale }) {
+  if (locale !== "en") return null;
+  const heading = LEGAL.en[kind];
+  if (!heading) return null;
+  if (kind === "privacy") {
+    return `<section class="page-hero"><span class="kicker">${heading.kicker}</span><h1>${heading.title}</h1></section>
+      <article class="page-content legal-content">
+        <p>This page explains how information you submit through the contact form is used and retained.</p>
+        <h2>Information we receive</h2>
+        <p>Your name, e-mail address, and message are stored only to reply to you and follow up on your enquiry. Payment data, passwords, or other sensitive data are never collected through this site.</p>
+        <h2>Retention and deletion</h2>
+        <p>Messages are kept in the service's private storage and are never sold or shared with third parties for advertising. To request deletion of your message, use the contact page.</p>
+        <h2>Contact</h2>
+        <p>For privacy questions, <a class="text-link" href="/en/contact.html">contact us</a>.</p>
+      </article>`;
+  }
+  return `<section class="page-hero"><span class="kicker">${heading.kicker}</span><h1>${heading.title}</h1></section>
+    <article class="page-content legal-content">
+      <p>These terms describe the conditions for using this website and its content.</p>
+      <h2>Content</h2>
+      <p>All résumé, project, and journal content is provided for demonstration and informational purposes. Replace it with verified real information before using the site publicly.</p>
+      <h2>Acceptable use</h2>
+      <p>Do not attempt to disrupt the service, access other accounts, or submit unlawful or harmful content through the contact form.</p>
+      <h2>Liability</h2>
+      <p>The site is provided "as is" without warranties. The operator is not liable for decisions made based on sample content.</p>
+      <h2>Contact</h2>
+      <p>Questions about these terms can be sent through the <a class="text-link" href="/en/contact.html">contact page</a>.</p>
+    </article>`;
+}
+
+export function renderFooter({ profile, t, locale }) {
+  const year = locale === "en" ? String(new Date().getFullYear()) : new Intl.DateTimeFormat("fa-IR", { year: "numeric" }).format(new Date());
+  return `<footer><span>© ${escapeHtml(year)} ${escapeHtml(profile.name)}</span><span><a href="/account.html">${escapeHtml(t("footer.account"))}</a> · <a href="${escapeHtml(localePath("/terms.html", locale))}">${escapeHtml(t("footer.terms"))}</a> · <a href="${escapeHtml(localePath("/privacy.html", locale))}">${escapeHtml(t("footer.privacy"))}</a> · <span class="mono-label">DESIGNED &amp; BUILT WITH INTENTION</span></span></footer>`;
+}

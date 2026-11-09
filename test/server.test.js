@@ -48,12 +48,27 @@ test("serves the portfolio shell and security headers", async () => {
   assert.match(response.headers.get("content-security-policy"), /object-src 'none'/);
   assert.doesNotMatch(response.headers.get("content-security-policy"), /sha256-/);
   assert.equal(response.headers.get("cross-origin-opener-policy"), "same-origin");
-  assert.match(await response.text(), /آریا نادری/);
+  const homeHtml = await response.text();
+  assert.match(homeHtml, /آریا نادری/);
+  assert.match(homeHtml, /فروشگاه آنلاین نُوا/);
+  assert.match(homeHtml, /id="projects"/);
+  assert.match(homeHtml, /data-locale="fa"/);
+  assert.match(homeHtml, /href="\/theme.css"/);
   const appScript = await (await fetch(`http://127.0.0.1:${port}/app.js`)).text();
-  assert.match(appScript, /لینک هنوز تنظیم نشده/);
+  assert.match(appScript, /contact-form/);
   const pageScript = await (await fetch(`http://127.0.0.1:${port}/page.js`)).text();
-  assert.match(pageScript, /canonicalUrl.*post.*post\.slug/);
-  assert.match(pageScript, /meta\[name="theme-color"\].*site\.settings\.accent/);
+  assert.match(pageScript, /search-form/);
+  assert.match(pageScript, /theme-toggle/);
+  const themeCss = await fetch(`http://127.0.0.1:${port}/theme.css`);
+  assert.equal(themeCss.status, 200);
+  assert.match(themeCss.headers.get("content-type"), /text\/css/);
+  assert.match(await themeCss.text(), /--accent:#c5b7ff/);
+  const workPage = await (await fetch(`http://127.0.0.1:${port}/work.html`)).text();
+  assert.match(workPage, /href="\/work.html" aria-current="page"/);
+  assert.match(workPage, /فروشگاه آنلاین نُوا/);
+  const englishWork = await (await fetch(`http://127.0.0.1:${port}/en/work.html`)).text();
+  assert.match(englishWork, /<html lang="en" dir="ltr">/);
+  assert.match(englishWork, /Work that makes a difference\./);
 });
 
 test("returns profile data and health status", async () => {
@@ -91,7 +106,8 @@ test("returns profile data and health status", async () => {
   for (const pathname of ["/work.html", "/about.html", "/journal.html", "/contact.html", "/search.html", "/post.html"]) {
     assert.match(serviceWorkerBody, new RegExp(`"${pathname.replace(".", "\\.")}"`));
   }
-  assert.match(serviceWorkerBody, /api\/site/);
+  assert.match(serviceWorkerBody, /uploads\//);
+  assert.match(serviceWorkerBody, /\/account/);
   assert.match(serviceWorkerBody, /response\.ok/);
   assert.match(serviceWorkerBody, /cache-control/);
   assert.match(serviceWorkerBody, /set-cookie/);
@@ -147,8 +163,8 @@ test("serves an absolute sitemap and branded 404 page", async () => {
     assert.match(body, /id="main-content"/);
   }
   const pageScript = await (await fetch(`http://127.0.0.1:${port}/page.js`)).text();
-  assert.match(pageScript, /skipLink\.className = "skip-link"/);
-  assert.match(pageScript, /aria-current="page"/);
+  assert.match(pageScript, /contact-form/);
+  assert.match(pageScript, /search-form/);
   const missingApi = await fetch(`http://127.0.0.1:${port}/api/not-found`);
   assert.equal(missingApi.status, 404);
   assert.equal(missingApi.headers.get("content-type"), "application/json; charset=utf-8");

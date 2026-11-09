@@ -6,6 +6,13 @@ import {
   resolveLocale
 } from "../../i18n/messages.js";
 import { localizeProfile, localizeSite } from "../../application/content-localization.js";
+import {
+  renderFooter,
+  renderHomeMain,
+  renderLegalContent,
+  renderNav,
+  renderPageContent
+} from "../../views/render.js";
 import { encodeBody, etagFor, isNotModified } from "../content-encoding.js";
 
 const PAGE_FILES = Object.freeze({
@@ -75,6 +82,92 @@ function injectHead(html, { title, description, canonical, alternate, headLinks 
     `<link rel="alternate" hreflang="x-default" href="${escapeHtml(alternate.fa)}" />`
   ].join("\n    ");
   output = output.replace("</head>", `    ${alternates}\n  </head>`);
+  return output;
+}
+
+const PAGE_KICKERS = Object.freeze({
+  work: { fa: "WORK / ۰۱", en: "WORK / 01" },
+  about: { fa: "ABOUT / ۰۲", en: "ABOUT / 02" },
+  journal: { fa: "JOURNAL / ۰۳", en: "JOURNAL / 03" },
+  post: { fa: "JOURNAL / ۰۴", en: "JOURNAL / 04" },
+  contact: { fa: "CONTACT / ۰۵", en: "CONTACT / 05" },
+  search: { fa: "SEARCH / ۰۶", en: "SEARCH / 06" }
+});
+
+/**
+ * Replace the empty markup shells with server-rendered content.
+ * Navigation, menu controls, footer, legal pages, and every public page body are
+ * produced here; the browser only needs to bind interactions.
+ */
+function applyServerRendering(html, {
+  page,
+  locale,
+  t,
+  url,
+  post,
+  localizedSite,
+  localizedProfile,
+  currentPath
+}) {
+  const interactive = !["privacy", "terms"].includes(page.key);
+  const navigation = localizedSite.navigation || [];
+  const navHtml = renderNav(navigation, currentPath, locale);
+  let output = html;
+
+  output = output.replace(
+    /<nav class="desktop-nav"[^>]*>[\s\S]*?<\/nav>/i,
+    `<nav class="desktop-nav" aria-label="Site navigation">${navHtml}</nav>`
+  );
+
+  if (interactive && !output.includes('id="menu-toggle"')) {
+    output = output.replace(
+      "</header>",
+      `<button class="icon-button menu-button" id="menu-toggle" aria-label="${escapeHtml(t("menu.open"))}" aria-expanded="false" aria-controls="mobile-nav">☰</button></header>`
+    );
+  }
+  if (interactive && !output.includes('id="mobile-nav"')) {
+    output = output.replace(
+      "</header>",
+      `</header><nav class="mobile-nav glass" id="mobile-nav" aria-label="Mobile navigation" hidden>${navHtml}</nav>`
+    );
+  }
+
+  const mainId = page.key === "home" ? "top" : "main-content";
+  if (!output.includes('class="skip-link"')) {
+    output = output.replace(
+      /<body[^>]*>/i,
+      (match) => `${match}<a class="skip-link" href="#${mainId}" data-i18n="skip">${escapeHtml(t("skip"))}</a>`
+    );
+  }
+
+  if (page.key === "home") {
+    const content = renderHomeMain({ profile: localizedProfile, site: localizedSite, t, locale });
+    output = output.replace(/<main[^>]*>[\s\S]*?<\/main>/i, `<main id="top" tabindex="-1">${content}</main>`);
+  } else if (page.key === "privacy" || page.key === "terms") {
+    const legal = renderLegalContent({ kind: page.key, locale });
+    if (legal) {
+      output = output.replace(/<main[^>]*>[\s\S]*?<\/main>/i, `<main id="main-content" tabindex="-1">${legal}</main>`);
+    }
+  } else {
+    const content = renderPageContent({
+      page: page.key,
+      site: localizedSite,
+      profile: localizedProfile,
+      post,
+      t,
+      locale,
+      pageNumber: Math.max(1, Number(url.searchParams?.get?.("page") || 1) || 1),
+      query: url.searchParams?.get?.("q") || ""
+    });
+    const kicker = PAGE_KICKERS[page.key]?.[locale] || "";
+    const heading = page.key === "post" ? (post?.title || t("page.post.title")) : t(`page.${page.key}.title`);
+    output = output.replace(
+      /<main[^>]*>[\s\S]*?<\/main>/i,
+      `<main id="main-content" tabindex="-1"><section class="page-hero"><span class="kicker">${escapeHtml(kicker)}</span><h1 id="page-title">${escapeHtml(heading)}</h1></section><section class="page-content" id="page-content">${content}</section></main>`
+    );
+  }
+
+  output = output.replace(/<footer[\s\S]*?<\/footer>/i, renderFooter({ profile: localizedProfile, t, locale }));
   return output;
 }
 
@@ -148,7 +241,27 @@ export async function handlePublicPageRoute(req, res, url, {
     }
   });
   output = output.replace("</header>", `  <a class="icon-button lang-switch" href="${escapeHtml(switchHref)}" hreflang="${switchLocale}" aria-label="${escapeHtml(t("lang.switch"))}">${LOCALE_META[switchLocale].short}</a>\n    </header>`);
-  output = output.replace("<body", `<body data-locale="${locale}"`);
+
+  output = applyServerRendering(output, {
+    page,
+    locale,
+    t,
+    url,
+    post,
+    localizedSite,
+    localizedProfile,
+    currentPath: prefixed.pathname
+  });
+
+  const lightTheme = localizedSite.settings.defaultTheme === "light";
+  output = output.replace(/<body([^>]*)>/i, (match, attributes) => {
+    const hasClass = /\bclass\s*=/i.test(attributes);
+    const classAttribute = lightTheme && !hasClass ? ' class="light"' : "";
+    return `<body${attributes} data-locale="${locale}"${classAttribute}>`;
+  });
+  if (!output.includes('href="/theme.css"')) {
+    output = output.replace("</head>", '  <link rel="stylesheet" href="/theme.css" />\n  </head>');
+  }
 
   const etag = etagFor(output);
   const vary = "Accept-Encoding, Accept-Language, Cookie";

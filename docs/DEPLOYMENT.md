@@ -21,6 +21,7 @@
 | `ADMIN_EMAIL` | خیر | `admin@example.com` | ایمیل مدیر اولیه |
 | `ADMIN_NAME` | خیر | `Site administrator` | نام نمایشی مدیر اولیه |
 | `ALLOW_REGISTRATION` | خیر | `true` | `false` ثبت‌نام عمومی را می‌بندد |
+| `MESSAGE_RETENTION_DAYS` | خیر | `0` | حذف خودکار پیام‌های قدیمی‌تر از N روز (۰ = غیرفعال) |
 | `LOG_LEVEL` | خیر | `info` | `debug/info/warn/error/silent` |
 | `TRUST_PROXY` | خیر | `false` | فقط پشت پروکسی معتمد |
 | `TRUST_PROXY_ADDRESSES` | خیر | خالی | لیست IP پروکسی‌ها (بدون CIDR) |
@@ -112,4 +113,4 @@ docker run -d --name portfolio \
 
 - rate limit و session در حافظه/فایل هستند؛ چند replica بدون فروشگاه مشترک پشتیبانی نمی‌شود.
 - email ارسال نمی‌شود (اعلان‌ها در پنل هستند)؛ برای بازیابی رمز/تأیید ایمیل باید SMTP اضافه شود.
-- حذف/نگهداری خودکار پیام‌های قدیمی وجود ندارد؛ سیاست retention را دستی یا با cron اعمال کنید.
+- سیاست نگهداری پیام با `MESSAGE_RETENTION_DAYS` قابل فعال‌سازی است؛ برای حذف فوری/انتخابی از پنل استفاده کنید.

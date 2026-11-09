@@ -11,6 +11,8 @@ export function createMessageService({ repository, backupManager }) {
     list: (options) => repository.listPage(options),
     getAll: () => repository.readAll(),
     updateStatus: (id, status) => repository.updateStatus(id, status),
+    remove: (id) => repository.remove(id),
+    pruneOlderThan: (cutoff) => repository.removeOlderThan(cutoff),
     append: (message) => repository.append(message),
     listBackups: () => backupManager.list(),
     createBackup: () => backupManager.create(),

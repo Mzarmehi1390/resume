@@ -39,7 +39,7 @@ import { handleSystemRoute } from "./src/http/routes/system-routes.js";
 import { handlePublicContentRoute } from "./src/http/routes/public-content-routes.js";
 import { handlePublicSearchRoute } from "./src/http/routes/public-search-routes.js";
 import { handlePublicPageRoute } from "./src/http/routes/public-page-routes.js";
-import { handlePublicModuleRoute } from "./src/http/routes/public-module-routes.js";
+import { handlePublicModuleRoute, handleThemeRoute } from "./src/http/routes/public-module-routes.js";
 import { createHttpHandler } from "./src/http/create-http-handler.js";
 import { handleRequestError } from "./src/http/request-error-handler.js";
 import { createContentService } from "./src/application/content-service.js";
@@ -66,7 +66,7 @@ const usersFile = join(dataDir, "users.json");
 const notificationsFile = join(dataDir, "notifications.json");
 const {
   port, host, siteUrl, isProduction, trustProxy, trustedProxyHops, trustedProxyAddresses,
-  adminPassword, adminEmail, adminName, allowRegistration, logLevel
+  adminPassword, adminEmail, adminName, allowRegistration, logLevel, messageRetentionDays
 } = config;
 const startedAt = new Date().toISOString();
 const sessions = new Map();
@@ -97,6 +97,20 @@ const contentBackupManager = createFileContentBackupManager({ directory: join(da
 const messageBackupManager = createFileMessageBackupManager({ directory: join(dataDir, "message-backups"), messageRepository });
 const messageService = createMessageService({ repository: messageRepository, backupManager: messageBackupManager });
 const contentService = createContentService({ repository: contentRepository, initialContent });
+
+async function pruneOldMessages() {
+  if (!messageRetentionDays) return;
+  try {
+    const cutoff = new Date(Date.now() - messageRetentionDays * 24 * 60 * 60 * 1000).toISOString();
+    const removed = await messageService.pruneOlderThan(cutoff);
+    if (removed > 0) log("info", "messages.retention_pruned", { removed, cutoff, retentionDays: messageRetentionDays });
+  } catch (error) {
+    log("error", "messages.retention_failed", { error: error.message });
+  }
+}
+await pruneOldMessages();
+const retentionTimer = setInterval(pruneOldMessages, 24 * 60 * 60 * 1000);
+retentionTimer.unref();
 const searchService = createSearchService({
   getProfile: contentService.getProfile,
   getSite: contentService.getSite
@@ -282,6 +296,9 @@ const handle = createHttpHandler({
     (req, res, url, headers) => handlePublicModuleRoute(req, res, url, {
       readFile: readFileAsync, rootDirectory: root, headers
     }),
+    (req, res, url, headers) => handleThemeRoute(req, res, url, {
+      getSite: contentService.getSite, headers
+    }),
     (req, res, url, headers) => handlePublicPageRoute(req, res, url, {
       publicDir, readFile: readFileAsync, siteUrl, headers, log,
       getSite: contentService.getSite, getProfile: contentService.getProfile
@@ -382,7 +399,10 @@ server.listen(port, host, () => log("info", "server.started", { host, port, prod
 
 const shutdown = createGracefulShutdown({
   server,
-  cleanup: () => clearInterval(cleanupTimer),
+  cleanup: () => {
+    clearInterval(cleanupTimer);
+    clearInterval(retentionTimer);
+  },
   flush: async () => {
     await Promise.all([auditLog.flush(), applicationLog.flush()]);
   }

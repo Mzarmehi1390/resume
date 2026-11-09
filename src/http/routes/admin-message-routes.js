@@ -98,5 +98,24 @@ export async function handleAdminMessageRoutes(req, res, url, dependencies) {
       return respond(sendJson, res, 200, { message: "وضعیت پیام به‌روزرسانی شد.", item: updatedMessage });
     } catch (error) { return respond(sendJson, res, error.message === "body_too_large" ? 413 : 400, { error: "به‌روزرسانی پیام ممکن نشد." }); }
   }
+  if (url.pathname.startsWith("/api/admin/messages/") && req.method === "DELETE") {
+    if (!originAllowed(req)) return respond(sendJson, res, 403, { error: "مبدأ درخواست معتبر نیست." });
+    if (!authorize(req, "messages:write")) return forbidden();
+    let messageId;
+    try {
+      messageId = decodeURIComponent(url.pathname.slice("/api/admin/messages/".length));
+    } catch {
+      return respond(sendJson, res, 400, { error: "شناسه پیام معتبر نیست." });
+    }
+    try {
+      const removed = await messageService.remove(messageId);
+      if (!removed) return respond(sendJson, res, 404, { error: "پیام پیدا نشد." });
+      audit(req, "message.deleted", { messageId });
+      return respond(sendJson, res, 200, { message: "پیام حذف شد." });
+    } catch (error) {
+      log("error", "message.delete_failed", { requestId: req.requestId, error: error.message });
+      return respond(sendJson, res, 500, { error: "حذف پیام ممکن نشد." });
+    }
+  }
   return false;
 }
