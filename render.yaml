@@ -16,6 +16,8 @@ services:
         sync: false
       - key: ADMIN_PASSWORD
         sync: false
+      - key: MESSAGE_RETENTION_DAYS
+        sync: false
       - key: ALLOW_REGISTRATION
         value: "false"
     disk:
