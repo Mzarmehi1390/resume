@@ -45,7 +45,9 @@
 
 ## ۵. چک‌لیست پیش از انتشار
 
-- [ ] `NODE_ENV=production` و `SITE_URL` با HTTPS.
+- [ ] `NODE_ENV=production` و `SITE_URL` به‌صورت origin کامل HTTPS؛ آدرس دارای path، query یا fragment پذیرفته نمی‌شود.
+- [ ] `MESSAGE_RETENTION_DAYS` صریحاً تعیین شده؛ مقدار `0` یعنی نگهداری نامحدود.
+- [ ] `ALLOW_REGISTRATION` صریحاً بر اساس سیاست محصول تنظیم شده؛ پیش‌فرض برنامه بسته است.
 - [ ] `ADMIN_PASSWORD` تصادفی و طولانی از secret manager؛ `ADMIN_EMAIL` واقعی.
 - [ ] `ALLOW_REGISTRATION` مطابق سیاست محصول.
 - [ ] پشت TLS؛ کوکی `__Host-` در پاسخ ورود دیده می‌شود.
@@ -68,5 +70,6 @@
 
 - تأیید ایمیل، بازیابی رمز از طریق ایمیل، 2FA و SMTP وجود ندارد.
 - rate limit در حافظه‌ی یک فرایند است؛ برای چند replica باید مشترک شود.
-- ثبت‌نام عمومی بدون CAPTCHA است و صرفاً با محدودیت نرخ و honeypot محافظت می‌شود؛ در صورت سوءاستفاده `ALLOW_REGISTRATION=false`.
+- ثبت‌نام عمومی پیش‌فرض بسته است. اگر `ALLOW_REGISTRATION=true` شود، بدون CAPTCHA و با محدودیت نرخ و honeypot محافظت می‌شود؛ برای سایت شخصی فقط در صورت نیاز محصول آن را فعال کنید.
 - حساب‌ها حذف سخت می‌شوند؛ سیاست نگهداری داده باید توسط اپراتور تعیین شود.
+- پیکربندی production بدون `SITE_URL`، `ADMIN_EMAIL`، `ADMIN_PASSWORD` یا `MESSAGE_RETENTION_DAYS` معتبر نیست و برنامه با خطای تنظیمات شروع نمی‌شود.
