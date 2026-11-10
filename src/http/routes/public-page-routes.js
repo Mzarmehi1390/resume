@@ -205,6 +205,23 @@ export async function handlePublicPageRoute(req, res, url, {
   const slug = url.pathname.endsWith("/post.html") ? url.searchParams.get("slug") : null;
   const post = slug ? (localizedSite.posts || []).find((item) => item.slug === slug) : null;
 
+  if (page.key === "post" && !post) {
+    let notFoundHtml = "<!doctype html><html lang=\"en\"><title>Not found</title><h1>Not found</h1></html>";
+    try {
+      notFoundHtml = await readFile(`${publicDir}/404.html`, "utf8");
+    } catch {
+      // Keep a minimal noindex response available if the custom 404 page is missing.
+    }
+    res.writeHead(404, {
+      ...headers,
+      "Content-Type": "text/html; charset=utf-8",
+      "Cache-Control": "no-store",
+      "X-Robots-Tag": "noindex, nofollow"
+    });
+    res.end(req.method === "HEAD" ? undefined : notFoundHtml);
+    return true;
+  }
+
   const basePath = prefixed.pathname === "/index.html" ? "/" : prefixed.pathname;
   const canonicalPath = localePath(basePath, locale);
   // Only the article slug is part of a canonical URL. Search, pagination,
