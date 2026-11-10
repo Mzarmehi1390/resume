@@ -6,6 +6,7 @@ import { join } from "node:path";
 import {
   createFileUploadStore,
   isUploadFileUrl,
+  MAX_TOTAL_UPLOAD_BYTES,
   sniffImageType
 } from "../src/infrastructure/storage/file-upload-store.js";
 import { handleUploadRoutes } from "../src/http/routes/upload-routes.js";
@@ -14,9 +15,9 @@ const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0
 const JPEG = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 0x10, 0x4a, 0x46, 0x49, 0x46, 0, 1]);
 const UUID = "0f0e0d0c-0b0a-4a49-8b8c-0d0e0f101112";
 
-async function fixture() {
+async function fixture(options = {}) {
   const directory = await mkdtemp(join(tmpdir(), "portfolio-uploads-"));
-  const store = createFileUploadStore({ directory, createId: () => UUID, now: () => "2026-01-01T00:00:00.000Z" });
+  const store = createFileUploadStore({ directory, createId: () => UUID, now: () => "2026-01-01T00:00:00.000Z", ...options });
   await store.load();
   return { directory, store, cleanup: () => rm(directory, { recursive: true, force: true }) };
 }
@@ -46,6 +47,18 @@ test("stores images with metadata and serves their public URL", async (t) => {
   assert.equal(reloaded.list("other").length, 0);
   const entry = reloaded.read(`${UUID}.png`);
   assert.equal(entry.record.mimeType, "image/png");
+});
+
+test("enforces a total media storage quota", async (t) => {
+  const f = await fixture({ maxTotalBytes: PNG.length });
+  t.after(f.cleanup);
+  assert.equal(MAX_TOTAL_UPLOAD_BYTES, 512 * 1024 * 1024);
+  await f.store.save({ buffer: PNG, mimeType: "image/png", ownerId: "user-1" });
+  await assert.rejects(
+    () => f.store.save({ buffer: PNG, mimeType: "image/png", ownerId: "user-1" }),
+    (error) => error.code === "UPLOAD_STORAGE_LIMIT_REACHED"
+  );
+  assert.equal(f.store.list().length, 1);
 });
 
 test("rejects disguised payloads, mismatched types, and invalid images", async (t) => {
@@ -115,6 +128,7 @@ test("exposes authenticated upload routes and public image delivery", async () =
   assert.equal(await handleUploadRoutes({ method: "GET", headers: {} }, {}, new URL("http://localhost/api/admin/uploads"), base), true);
   assert.equal(calls[0].status, 200);
   assert.equal(calls[0].body.maxBytes, 2 * 1024 * 1024);
+  assert.equal(calls[0].body.maxTotalBytes, MAX_TOTAL_UPLOAD_BYTES);
 
   const upload = await handleUploadRoutes({ method: "POST", headers: { "content-type": "image/png" } }, {}, new URL("http://localhost/api/admin/uploads"), base);
   assert.equal(upload, true);
@@ -152,4 +166,8 @@ test("refuses uploads without permission and maps size errors", async () => {
   const allowed = { ...base, authorize: () => true };
   await handleUploadRoutes({ method: "POST", headers: { "content-type": "image/png" } }, {}, new URL("http://localhost/api/admin/uploads"), allowed);
   assert.equal(calls[1].status, 413);
+
+  const full = { ...allowed, uploadStore: { ...allowed.uploadStore, save: async () => { throw Object.assign(new Error("full"), { code: "UPLOAD_STORAGE_LIMIT_REACHED" }); } } };
+  await handleUploadRoutes({ method: "POST", headers: { "content-type": "image/png" } }, {}, new URL("http://localhost/api/admin/uploads"), full);
+  assert.equal(calls[2].status, 507);
 });
