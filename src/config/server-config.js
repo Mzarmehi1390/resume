@@ -96,6 +96,8 @@ export function createServerConfig(env = process.env, rootDirectory = process.cw
   const dataDir = configuredDataDir
     ? (isAbsolute(configuredDataDir) ? resolve(configuredDataDir) : resolve(rootDirectory, configuredDataDir))
     : resolve(rootDirectory, "data");
+  const adminPassword = env.ADMIN_PASSWORD || (isProduction ? "" : "change-me-now");
+  if (isProduction && !adminPassword) throw new TypeError("ADMIN_PASSWORD is required in production.");
 
   return Object.freeze({
     rootDirectory: resolve(rootDirectory),
@@ -107,7 +109,7 @@ export function createServerConfig(env = process.env, rootDirectory = process.cw
     trustProxy: env.TRUST_PROXY === "true",
     trustedProxyHops: parseTrustedProxyHops(env.TRUST_PROXY_HOPS),
     trustedProxyAddresses: parseTrustedProxyAddresses(env.TRUST_PROXY_ADDRESSES),
-    adminPassword: env.ADMIN_PASSWORD || (isProduction ? "" : "change-me-now"),
+    adminPassword,
     adminEmail: parseAdminEmail(env.ADMIN_EMAIL, isProduction),
     adminName: (env.ADMIN_NAME || "Site administrator").slice(0, 120),
     allowRegistration: env.ALLOW_REGISTRATION === "true",
