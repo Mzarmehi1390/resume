@@ -55,7 +55,7 @@ test("renders localized metadata, canonical URLs, and hreflang links", async () 
   const handled = await handlePublicPageRoute(
     { method: "GET" },
     res,
-    new URL("https://example.com/en/about.html"),
+    new URL("https://example.com/en/about.html?utm_source=newsletter&lang=fa"),
     pageDependencies()
   );
   assert.equal(handled, true);
@@ -65,6 +65,7 @@ test("renders localized metadata, canonical URLs, and hreflang links", async () 
   assert.match(res.body, /<html lang="en" dir="ltr">/);
   assert.match(res.body, /<title>A closer look at my path\. — آریا نادری<\/title>/);
   assert.match(res.body, /rel="canonical" href="https:\/\/example.com\/en\/about.html"/);
+  assert.doesNotMatch(res.body, /rel="canonical"[^>]*utm_source/);
   assert.match(res.body, /hreflang="fa" href="https:\/\/example.com\/about.html"/);
   assert.match(res.body, /hreflang="en" href="https:\/\/example.com\/en\/about.html"/);
   assert.match(res.body, /hreflang="x-default"/);
@@ -89,6 +90,19 @@ test("keeps Persian as the default and builds localized post metadata", async ()
   assert.match(res.body, /<title>یادداشت یک — آریا نادری<\/title>/);
   assert.match(res.body, /canonical" href="https:\/\/example.com\/post.html\?slug=one"/);
   assert.match(res.body, /meta name="description" content="خلاصه"/);
+
+  for (const url of ["http://localhost/post.html", "http://localhost/post.html?slug=missing"]) {
+    const missing = response();
+    await handlePublicPageRoute(
+      { method: "GET" },
+      missing,
+      new URL(url),
+      pageDependencies({ getSite: () => postsSite, readFile: async (path) => path.endsWith("/404.html") ? "<h1>Not found</h1>" : HTML })
+    );
+    assert.equal(missing.status, 404);
+    assert.match(missing.headers["X-Robots-Tag"], /noindex/);
+    assert.match(missing.body, /Not found/);
+  }
 });
 
 test("supports HEAD requests and ignores unknown or non-GET requests", async () => {
