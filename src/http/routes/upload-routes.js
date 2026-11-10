@@ -1,4 +1,4 @@
-import { MAX_UPLOAD_BYTES, UPLOAD_TYPES } from "../../infrastructure/storage/file-upload-store.js";
+import { MAX_UPLOAD_BYTES, MAX_TOTAL_UPLOAD_BYTES, UPLOAD_TYPES } from "../../infrastructure/storage/file-upload-store.js";
 
 function respond(sendJson, res, status, body) {
   sendJson(res, status, body);
@@ -24,7 +24,12 @@ export async function handleUploadRoutes(req, res, url, {
 
   if (url.pathname === "/api/admin/uploads" && req.method === "GET") {
     if (!authorize(req, "content:read")) return respond(sendJson, res, 403, { error: "دسترسی به رسانه‌ها مجاز نیست." });
-    return respond(sendJson, res, 200, { items: uploadStore.list(), maxBytes: MAX_UPLOAD_BYTES, types: Object.keys(UPLOAD_TYPES) });
+    const items = uploadStore.list();
+    const usedBytes = items.reduce((total, item) => total + (Number.isSafeInteger(item.size) ? item.size : 0), 0);
+    return respond(sendJson, res, 200, {
+      items, maxBytes: MAX_UPLOAD_BYTES, maxTotalBytes: MAX_TOTAL_UPLOAD_BYTES,
+      usedBytes, types: Object.keys(UPLOAD_TYPES)
+    });
   }
 
   if (url.pathname === "/api/admin/uploads" && req.method === "POST") {
@@ -45,6 +50,7 @@ export async function handleUploadRoutes(req, res, url, {
         return respond(sendJson, res, 422, { error: "محتوای فایل با یک تصویر معتبر مطابقت ندارد." });
       }
       if (error.code === "UPLOAD_LIMIT_REACHED") return respond(sendJson, res, 409, { error: "ظرفیت کتابخانه رسانه تکمیل شده است." });
+      if (error.code === "UPLOAD_STORAGE_LIMIT_REACHED") return respond(sendJson, res, 507, { error: "فضای ذخیره‌سازی رسانه تکمیل شده است؛ فایل‌های قدیمی را حذف کنید." });
       log("error", "upload.failed", { requestId: req.requestId, error: error.message });
       return respond(sendJson, res, 500, { error: "بارگذاری تصویر ممکن نشد." });
     }
