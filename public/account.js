@@ -258,6 +258,17 @@ $("#logout").addEventListener("click", async () => {
 $("#refresh-sessions").addEventListener("click", loadSessions);
 
 try {
+  const authConfig = await request("/api/auth/config");
+  if (!authConfig.allowRegistration) {
+    const registerTab = document.querySelector('[data-auth-tab="register"]');
+    if (registerTab) registerTab.hidden = true;
+    $("#register-form").hidden = true;
+  }
+} catch {
+  // Keep login usable when account configuration cannot be fetched.
+}
+
+try {
   const me = await request("/api/auth/me");
   showDashboard(me);
 } catch (error) {
