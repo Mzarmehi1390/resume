@@ -48,6 +48,10 @@ export async function handleAuthRoutes(req, res, url, {
   };
   const secureCookie = isProduction;
 
+  if (url.pathname === "/api/auth/config" && req.method === "GET") {
+    return respond(sendJson, res, 200, { allowRegistration: Boolean(allowRegistration) });
+  }
+
   async function startSession(sessionUser) {
     const token = await authService.createSession({ userId: sessionUser.id, role: sessionUser.role });
     return token;
