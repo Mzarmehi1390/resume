@@ -29,7 +29,9 @@ test("resolves configured values and normalizes the site URL", () => {
     TRUST_PROXY: "true",
     TRUST_PROXY_HOPS: "2",
     TRUST_PROXY_ADDRESSES: "127.0.0.1, ::1",
-    ADMIN_PASSWORD: "configured-secret"
+    ADMIN_PASSWORD: "configured-secret",
+    ADMIN_EMAIL: "owner@example.com",
+    MESSAGE_RETENTION_DAYS: "0"
   }, root);
   assert.equal(config.dataDir, resolve(root, "runtime-data"));
   assert.equal(config.port, 8080);
@@ -66,27 +68,31 @@ test("rejects invalid or duplicate trusted proxy addresses", () => {
   }
 });
 
-test("production without an explicit admin password remains unconfigured", () => {
-  const config = createServerConfig({ NODE_ENV: "production" });
-  assert.equal(config.adminPassword, "");
+test("production requires an explicit administrator password", () => {
+  assert.throws(() => createServerConfig({
+    NODE_ENV: "production",
+    SITE_URL: "https://portfolio.example",
+    ADMIN_EMAIL: "owner@example.com",
+    MESSAGE_RETENTION_DAYS: "0"
+  }), /ADMIN_PASSWORD is required/);
 });
 
 test("exposes account, registration, and logging configuration defaults", () => {
   const config = createServerConfig({}, root);
   assert.equal(config.adminEmail, "admin@example.com");
   assert.equal(config.adminName, "Site administrator");
-  assert.equal(config.allowRegistration, true);
+  assert.equal(config.allowRegistration, false);
   assert.equal(config.logLevel, "info");
 
   const configured = createServerConfig({
     ADMIN_EMAIL: "Owner@Example.COM",
     ADMIN_NAME: "Owner",
-    ALLOW_REGISTRATION: "false",
+    ALLOW_REGISTRATION: "true",
     LOG_LEVEL: "warn"
   }, root);
   assert.equal(configured.adminEmail, "owner@example.com");
   assert.equal(configured.adminName, "Owner");
-  assert.equal(configured.allowRegistration, false);
+  assert.equal(configured.allowRegistration, true);
   assert.equal(configured.logLevel, "warn");
 });
 
