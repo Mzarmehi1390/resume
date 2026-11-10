@@ -167,7 +167,7 @@ test("refuses uploads without permission and maps size errors", async () => {
   await handleUploadRoutes({ method: "POST", headers: { "content-type": "image/png" } }, {}, new URL("http://localhost/api/admin/uploads"), allowed);
   assert.equal(calls[1].status, 413);
 
-  const full = { ...allowed, uploadStore: { ...allowed.uploadStore, save: async () => { throw Object.assign(new Error("full"), { code: "UPLOAD_STORAGE_LIMIT_REACHED" }); } } };
+  const full = { ...allowed, readBinaryBody: async () => PNG, uploadStore: { ...allowed.uploadStore, save: async () => { throw Object.assign(new Error("full"), { code: "UPLOAD_STORAGE_LIMIT_REACHED" }); } } };
   await handleUploadRoutes({ method: "POST", headers: { "content-type": "image/png" } }, {}, new URL("http://localhost/api/admin/uploads"), full);
   assert.equal(calls[2].status, 507);
 });
