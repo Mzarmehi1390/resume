@@ -404,6 +404,9 @@ test("supports member accounts, role-scoped staff access, and user lifecycle", a
   const suffix = String(Date.now());
   const memberEmail = `member-${suffix}@example.com`;
   const editorEmail = `editor-${suffix}@example.com`;
+  const authConfig = await fetch(`${base}/api/auth/config`);
+  assert.equal(authConfig.status, 200);
+  assert.equal((await authConfig.json()).allowRegistration, true);
 
   const registered = await fetch(`${base}/api/auth/register`, {
     method: "POST",
