@@ -18,7 +18,7 @@
 | CSRF | بررسی Origin روی همه‌ی درخواست‌های تغییردهنده + نیاز به `Content-Type: application/json` + SameSite |
 | XSS | escape در همه‌ی رندرهای سمت کلاینت، CSP سخت، ممنوعیت SVG در آپلود، `nosniff` |
 | تزریق مسیر/Path traversal | نرمال‌سازی مسیر، رد `..` و NUL، نام فایل UUID برای آپلود |
-| آپلود فایل مخرب | allowlist نوع، تشخیص magic bytes، سقف ۲ مگابایت، سرو با CSP sandbox و Content-Disposition inline |
+| آپلود فایل مخرب یا پرکردن دیسک | allowlist نوع، تشخیص magic bytes، سقف ۲ مگابایت برای هر فایل و ۵۱۲ MiB برای مجموع رسانه، سرو با CSP sandbox و Content-Disposition inline |
 | دسترسی افقی (IDOR) | همه‌ی مسیرهای پیام/اعلان/نشست با `userId` نشست محدود می‌شوند |
 | افزایش دسترسی | ماتریس capability صریح؛ تغییر نقش/وضعیت نشست‌های قبلی را باطل می‌کند |
 | قفل‌شدن حساب مدیر | تضمین حداقل یک admin فعال؛ ممنوعیت تغییر نقش/غیرفعال‌سازی/حذف خود |
