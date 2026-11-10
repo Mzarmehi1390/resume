@@ -24,8 +24,10 @@ This checklist separates code validation from production deployment. Completing 
 
 ## 3. Production configuration
 
-- [ ] Set `NODE_ENV=production` and a valid public `SITE_URL` using the HTTPS origin.
-- [ ] Configure a unique, strong `ADMIN_PASSWORD` through the hosting provider's secret manager; never commit it to the repository or expose it in logs.
+- [ ] Set `NODE_ENV=production` and a valid public `SITE_URL` using the HTTPS origin (origin only; no path/query/fragment).
+- [ ] Set a real `ADMIN_EMAIL` and `MESSAGE_RETENTION_DAYS`; production startup fails if either is omitted.
+- [ ] Keep `ALLOW_REGISTRATION=false` unless public account creation is an explicit product requirement; enabling it is an opt-in.
+- [ ] Configure a unique, strong `ADMIN_PASSWORD` through the hosting provider's secret manager; never commit it to the repository or expose it in logs. Production startup fails if it is missing.
 - [ ] Ensure HTTPS is active before enabling production admin access.
 - [ ] Configure `TRUST_PROXY`, `TRUST_PROXY_ADDRESSES`, and `TRUST_PROXY_HOPS` only when the hosting topology requires a trusted reverse proxy. Keep proxy trust disabled otherwise.
 - [ ] Mount a persistent, private volume for the complete `data/` directory, including sessions, messages, audit/application logs, and both backup directories.
