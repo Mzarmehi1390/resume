@@ -15,13 +15,19 @@ function parseLogLevel(value) {
   return level;
 }
 
-function parseAdminEmail(value) {
+function parseAdminEmail(value, isProduction = false) {
+  if (isProduction && (typeof value !== "string" || value.trim() === "")) {
+    throw new TypeError("ADMIN_EMAIL is required in production.");
+  }
   const email = normalizeEmail(value || DEFAULT_ADMIN_EMAIL);
   if (!isValidEmail(email)) throw new TypeError("ADMIN_EMAIL must be a valid e-mail address.");
   return email;
 }
 
-function parseMessageRetentionDays(value) {
+function parseMessageRetentionDays(value, isProduction = false) {
+  if (isProduction && (value === undefined || value === null || value === "")) {
+    throw new TypeError("MESSAGE_RETENTION_DAYS must be set explicitly in production (0 keeps messages forever).");
+  }
   if (value === undefined || value === null || value === "") return 0;
   const days = Number(value);
   if (!Number.isSafeInteger(days) || days < 0 || days > 3650) {
@@ -57,7 +63,10 @@ function parseTrustedProxyAddresses(value) {
   return Object.freeze(addresses);
 }
 
-function parseSiteUrl(value) {
+function parseSiteUrl(value, isProduction = false) {
+  if (isProduction && (typeof value !== "string" || value.trim() === "")) {
+    throw new TypeError("SITE_URL is required in production.");
+  }
   const raw = value || DEFAULT_SITE_URL;
   let parsed;
   try {
@@ -68,7 +77,13 @@ function parseSiteUrl(value) {
   if (!["http:", "https:"].includes(parsed.protocol) || parsed.username || parsed.password) {
     throw new TypeError("SITE_URL must use HTTP or HTTPS and must not contain credentials.");
   }
-  return raw.replace(/\/$/, "");
+  if (isProduction && parsed.protocol !== "https:") {
+    throw new TypeError("SITE_URL must use HTTPS in production.");
+  }
+  if (parsed.pathname !== "/" || parsed.search || parsed.hash) {
+    throw new TypeError("SITE_URL must be an origin without a path, query, or fragment.");
+  }
+  return parsed.origin;
 }
 
 /**
@@ -87,16 +102,16 @@ export function createServerConfig(env = process.env, rootDirectory = process.cw
     dataDir,
     port: parsePort(env.PORT),
     host: env.HOST || DEFAULT_HOST,
-    siteUrl: parseSiteUrl(env.SITE_URL),
+    siteUrl: parseSiteUrl(env.SITE_URL, isProduction),
     isProduction,
     trustProxy: env.TRUST_PROXY === "true",
     trustedProxyHops: parseTrustedProxyHops(env.TRUST_PROXY_HOPS),
     trustedProxyAddresses: parseTrustedProxyAddresses(env.TRUST_PROXY_ADDRESSES),
     adminPassword: env.ADMIN_PASSWORD || (isProduction ? "" : "change-me-now"),
-    adminEmail: parseAdminEmail(env.ADMIN_EMAIL),
+    adminEmail: parseAdminEmail(env.ADMIN_EMAIL, isProduction),
     adminName: (env.ADMIN_NAME || "Site administrator").slice(0, 120),
-    allowRegistration: env.ALLOW_REGISTRATION !== "false",
-    messageRetentionDays: parseMessageRetentionDays(env.MESSAGE_RETENTION_DAYS),
+    allowRegistration: env.ALLOW_REGISTRATION === "true",
+    messageRetentionDays: parseMessageRetentionDays(env.MESSAGE_RETENTION_DAYS, isProduction),
     logLevel: parseLogLevel(env.LOG_LEVEL)
   });
 }
