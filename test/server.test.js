@@ -17,7 +17,7 @@ test.before(async () => {
   port = probe.address().port;
   await new Promise((resolve, reject) => probe.close((error) => error ? reject(error) : resolve()));
   server = spawn(process.execPath, ["server.js"], {
-    env: { ...process.env, PORT: String(port), HOST: "127.0.0.1", DATA_DIR: dataDir },
+    env: { ...process.env, PORT: String(port), HOST: "127.0.0.1", DATA_DIR: dataDir, ALLOW_REGISTRATION: "true" },
     stdio: "ignore"
   });
   for (let attempt = 0; attempt < 20; attempt += 1) {
