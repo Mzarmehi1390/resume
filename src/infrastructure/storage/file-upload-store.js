@@ -11,6 +11,7 @@ export const UPLOAD_TYPES = Object.freeze({
 });
 export const UPLOAD_FILE_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\.(png|jpg|webp|gif)$/i;
 export const MAX_FILES = 500;
+export const MAX_TOTAL_UPLOAD_BYTES = 512 * 1024 * 1024;
 
 /**
  * Detect the real image type from magic bytes.
@@ -41,9 +42,11 @@ export function createFileUploadStore({
   directory,
   metadataFile = join(directory, "uploads.json"),
   now = () => new Date().toISOString(),
-  createId = () => randomUUID()
+  createId = () => randomUUID(),
+  maxTotalBytes = MAX_TOTAL_UPLOAD_BYTES
 }) {
   if (typeof directory !== "string" || !directory) throw new TypeError("directory is required");
+  if (!Number.isSafeInteger(maxTotalBytes) || maxTotalBytes < 1) throw new TypeError("maxTotalBytes must be a positive safe integer");
   let state = { schemaVersion: 1, files: [] };
   let queue = Promise.resolve();
   let directoryReady = false;
@@ -111,6 +114,10 @@ export function createFileUploadStore({
       }
       if (state.files.length >= MAX_FILES) {
         throw Object.assign(new Error("Upload limit reached"), { code: "UPLOAD_LIMIT_REACHED" });
+      }
+      const usedBytes = state.files.reduce((total, record) => total + record.size, 0);
+      if (usedBytes + buffer.length > maxTotalBytes) {
+        throw Object.assign(new Error("Upload storage limit reached"), { code: "UPLOAD_STORAGE_LIMIT_REACHED" });
       }
       if (typeof ownerId !== "string" || !ownerId) throw new TypeError("ownerId is required");
       if (!directoryReady) {
