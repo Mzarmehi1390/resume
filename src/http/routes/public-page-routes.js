@@ -202,15 +202,14 @@ export async function handlePublicPageRoute(req, res, url, {
   // same localized content from /api/site?lang=.
   const localizedSite = localizeSite(site, locale);
   const localizedProfile = localizeProfile(profile, locale);
-  const params = new URLSearchParams(url.search);
-  params.delete("lang");
-  const query = params.toString();
   const slug = url.pathname.endsWith("/post.html") ? url.searchParams.get("slug") : null;
   const post = slug ? (localizedSite.posts || []).find((item) => item.slug === slug) : null;
 
   const basePath = prefixed.pathname === "/index.html" ? "/" : prefixed.pathname;
   const canonicalPath = localePath(basePath, locale);
-  const suffix = page.key === "post" && slug ? `?slug=${encodeURIComponent(slug)}` : (query ? `?${query}` : "");
+  // Only the article slug is part of a canonical URL. Search, pagination,
+  // tracking, and other query parameters must not create duplicate indexable URLs.
+  const suffix = page.key === "post" && slug ? `?slug=${encodeURIComponent(slug)}` : "";
   const canonical = `${siteUrl}${canonicalPath}${suffix}`;
   const faCanonical = `${siteUrl}${basePath}${suffix}`;
   const enCanonical = `${siteUrl}${localePath(basePath, "en")}${suffix}`;
