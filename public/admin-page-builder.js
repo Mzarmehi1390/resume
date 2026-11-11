@@ -282,7 +282,6 @@
     if (event.target.closest("#builder-block-catalog, .builder-block-actions, #builder-new-page, #builder-inspector button")) queueAutosave();
   });
   builderRoot.addEventListener("drop", queueAutosave);
- = (site) => {
   window.updatePageBuilder = (site) => {
     currentSite = site;
     ensureDraftArrays();
