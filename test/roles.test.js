@@ -12,6 +12,8 @@ test("recognizes only the declared roles", () => {
 
 test("grants capabilities according to the explicit matrix", () => {
   assert.equal(can("admin", "users:manage"), true);
+  assert.equal(can("admin", "content:publish"), true);
+  assert.equal(can("editor", "content:publish"), false);
   assert.equal(can("editor", "users:manage"), false);
   assert.equal(can("editor", "content:write"), true);
   assert.equal(can("member", "content:write"), false);
@@ -22,7 +24,7 @@ test("grants capabilities according to the explicit matrix", () => {
 
 test("exposes the capability list for a role", () => {
   assert.deepEqual(capabilitiesFor("admin"), [
-    "content:read", "content:write", "messages:read", "messages:write", "uploads:write",
+    "content:read", "content:write", "content:publish", "messages:read", "messages:write", "uploads:write",
     "stats:read", "backups:manage", "users:manage", "settings:write", "notifications:self", "profile:self"
   ]);
   assert.deepEqual(capabilitiesFor("member"), ["uploads:write", "notifications:self", "profile:self"]);
