@@ -178,7 +178,7 @@
             move.addEventListener("click", () => { [column[index],column[index+delta]] = [column[index+delta],column[index]]; renderInspector(block); });
             row.append(move);
           }
-          const removeChild = document.createElement("button"); removeChild.type = "button"; removeChild.className = "ghost danger"; removeChild.textContent = "حذف";
+          const duplicate = document.createElement("button"); duplicate.type = "button"; duplicate.className = "ghost"; duplicate.textContent = "تکثیر";\n          duplicate.addEventListener("click", () => { const copy = structuredClone(child); copy.id = newId(); column.splice(index + 1, 0, copy); renderInspector(block); });\n          row.append(duplicate);\n          const removeChild = document.createElement("button"); removeChild.type = "button"; removeChild.className = "ghost danger"; removeChild.textContent = "حذف";
           removeChild.addEventListener("click", () => { column.splice(index,1); renderInspector(block); });
           row.append(removeChild); group.append(row);
         });
@@ -350,7 +350,7 @@
     queueAutosave();
   });
   builderRoot.addEventListener("change", (event) => {
-    if (event.target.closest(".custom-element-editor") || event.target.id === "builder-viewport") return;
+    if (event.target.closest(".custom-element-editor") || event.target.id === "builder-viewport" || event.target.id === "builder-page") return;
     queueAutosave();
   });
   builderRoot.addEventListener("click", (event) => {
