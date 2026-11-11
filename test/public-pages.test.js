@@ -225,6 +225,13 @@ test("server-renders the home page body, navigation, and footer", async () => {
   assert.match(res.body, /href="\/theme.css"/);
 });
 
+test("prioritizes the hero profile image and provides accessible text", async () => {
+  const res = response();
+  const avatarProfile = { ...richProfile, avatar: "/uploads/0f0e0d0c-0b0a-4a49-8b8c-0d0e0f101112.png" };
+  await handlePublicPageRoute({ method: "GET" }, res, new URL("http://localhost/"), richDeps({ getProfile: () => avatarProfile }));
+  assert.match(res.body, /class="hero-avatar"[^>]*alt="آریا نادری"[^>]*fetchpriority="high" decoding="async"/);
+});
+
 test("server-renders secondary pages with localized chrome and content", async () => {
   const work = response();
   await handlePublicPageRoute({ method: "GET" }, work, new URL("http://localhost/en/work.html"), richDeps());
