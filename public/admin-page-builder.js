@@ -178,7 +178,10 @@
             move.addEventListener("click", () => { [column[index],column[index+delta]] = [column[index+delta],column[index]]; renderInspector(block); });
             row.append(move);
           }
-          const duplicate = document.createElement("button"); duplicate.type = "button"; duplicate.className = "ghost"; duplicate.textContent = "تکثیر";\n          duplicate.addEventListener("click", () => { const copy = structuredClone(child); copy.id = newId(); column.splice(index + 1, 0, copy); renderInspector(block); });\n          row.append(duplicate);\n          const removeChild = document.createElement("button"); removeChild.type = "button"; removeChild.className = "ghost danger"; removeChild.textContent = "حذف";
+          const duplicate = document.createElement("button"); duplicate.type = "button"; duplicate.className = "ghost"; duplicate.textContent = "تکثیر";
+          duplicate.addEventListener("click", () => { const copy = structuredClone(child); copy.id = newId(); column.splice(index + 1, 0, copy); renderInspector(block); });
+          row.append(duplicate);
+          const removeChild = document.createElement("button"); removeChild.type = "button"; removeChild.className = "ghost danger"; removeChild.textContent = "حذف";
           removeChild.addEventListener("click", () => { column.splice(index,1); renderInspector(block); });
           row.append(removeChild); group.append(row);
         });
