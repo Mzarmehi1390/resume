@@ -23,3 +23,16 @@ test("enables HSTS only for production responses", () => {
   const headers = createSecurityHeaders({ isProduction: true });
   assert.equal(headers["Strict-Transport-Security"], "max-age=31536000; includeSubDomains");
 });
+
+test("issues a unique CSP nonce usable by isolated custom elements", () => {
+  const first = createSecurityHeaders();
+  const second = createSecurityHeaders();
+  const nonce = first["Content-Security-Policy"].match(/nonce-([A-Za-z0-9_-]+)/)?.[1];
+  assert.ok(nonce);
+  assert.notEqual(nonce, second["Content-Security-Policy"].match(/nonce-([A-Za-z0-9_-]+)/)?.[1]);
+  assert.match(first["Content-Security-Policy"], /script-src 'self' 'nonce-/);
+  assert.match(first["Content-Security-Policy"], /style-src 'self' https:\/\/fonts\.googleapis\.com 'nonce-/);
+  assert.match(first["Content-Security-Policy"], /worker-src 'self' blob:/);
+  assert.match(first["Content-Security-Policy"], /frame-src 'self'/);
+  assert.doesNotMatch(first["Content-Security-Policy"], /unsafe-eval/);
+});
