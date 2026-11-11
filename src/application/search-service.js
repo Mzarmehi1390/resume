@@ -1,3 +1,6 @@
+import { localizeProfile, localizeSite } from "./content-localization.js";
+import { isLocale, localePath } from "../i18n/messages.js";
+
 /**
  * In-memory search over published content.
  *
@@ -36,7 +39,7 @@ function excerptOf(text, terms, maxLength = 180) {
   return `${start > 0 ? "…" : ""}${source.slice(start, end).trim()}${end < source.length ? "…" : ""}`;
 }
 
-function collectEntries(profile, site) {
+function collectEntries(profile, site, locale) {
   const entries = [];
   for (const [index, project] of (profile.projects || []).entries()) {
     entries.push({
@@ -45,7 +48,7 @@ function collectEntries(profile, site) {
       excerpt: project.description,
       meta: project.type,
       tags: [project.tag].filter(Boolean),
-      href: `/work.html#project-${index + 1}`
+      href: localePath(`/work.html#project-${index + 1}`, locale)
     });
   }
   for (const post of site.posts || []) {
@@ -55,7 +58,7 @@ function collectEntries(profile, site) {
       excerpt: post.excerpt,
       meta: [post.date, post.readTime].filter(Boolean).join(" · "),
       tags: [],
-      href: `/post.html?slug=${encodeURIComponent(post.slug)}`,
+      href: localePath(`/post.html?slug=${encodeURIComponent(post.slug)}`, locale),
       body: post.content
     });
   }
@@ -66,7 +69,7 @@ function collectEntries(profile, site) {
       excerpt: "",
       meta: "",
       tags: [],
-      href: `/about.html#service-${index + 1}`
+      href: localePath(`/about.html#service-${index + 1}`, locale)
     });
   }
   for (const [index, item] of (profile.experience || []).entries()) {
@@ -76,7 +79,7 @@ function collectEntries(profile, site) {
       excerpt: item.description,
       meta: item.period,
       tags: [],
-      href: `/#experience-${index + 1}`
+      href: localePath(`/#experience-${index + 1}`, locale)
     });
   }
   for (const [index, stat] of (profile.stats || []).entries()) {
@@ -86,7 +89,7 @@ function collectEntries(profile, site) {
       excerpt: "",
       meta: "",
       tags: [],
-      href: "/#stats"
+      href: localePath("/#stats", locale)
     });
   }
   return entries;
@@ -98,7 +101,7 @@ export function createSearchService({ getProfile, getSite }) {
   }
 
   return Object.freeze({
-    search({ query = "", type = "all", page = 1, limit = 10 } = {}) {
+    search({ query = "", type = "all", page = 1, limit = 10, locale = "fa" } = {}) {
       if (typeof query !== "string" || query.length > 200) throw new TypeError("Search query is invalid");
       if (!Number.isInteger(page) || page < 1) throw new TypeError("Search page must be a positive integer");
       if (!Number.isInteger(limit) || limit < 1 || limit > 50) throw new TypeError("Search limit must be between 1 and 50");
@@ -112,7 +115,10 @@ export function createSearchService({ getProfile, getSite }) {
         return { query: "", type, page, limit, total: 0, pages: 0, items: [] };
       }
 
-      const entries = collectEntries(getProfile(), getSite())
+      const resolvedLocale = isLocale(locale) ? locale : "fa";
+      const localizedProfile = localizeProfile(getProfile(), resolvedLocale);
+      const localizedSite = localizeSite(getSite(), resolvedLocale);
+      const entries = collectEntries(localizedProfile, localizedSite, resolvedLocale)
         .filter((entry) => type === "all" || entry.type === type);
 
       const scored = [];
