@@ -372,6 +372,17 @@ test("protects and authenticates the admin CMS", async () => {
   assert.equal(updatedBody.revision, currentSite.revision + 1);
   assert.equal(updatedBody.draftRevision, updatedBody.revision);
 
+  const anonymousPreview = await fetch(`http://127.0.0.1:${port}/?preview=1`);
+  assert.equal(anonymousPreview.status, 403);
+  assert.equal(anonymousPreview.headers.get("cache-control"), "no-store");
+  const authenticatedPreview = await fetch(`http://127.0.0.1:${port}/?preview=1`, { headers: { cookie } });
+  assert.equal(authenticatedPreview.status, 200);
+  assert.equal(authenticatedPreview.headers.get("cache-control"), "no-store");
+  assert.match(authenticatedPreview.headers.get("x-robots-tag"), /noindex/);
+  const previewHtml = await authenticatedPreview.text();
+  assert.match(previewHtml, /چشم‌انداز تازه/);
+  assert.doesNotMatch(previewHtml, /rel="canonical"/);
+
   const beforePublish = await (await fetch(`http://127.0.0.1:${port}/api/site`)).json();
   assert.equal(beforePublish.settings.tagline, initialAdminSite.settings.tagline);
   assert.ok(!beforePublish.posts.some((post) => post.slug === syncPost.slug));
