@@ -356,3 +356,12 @@ test("renders an authored page document through the shared server renderer", asy
   assert.match(res.body, /محتوای CMS/);
   assert.match(res.body, /بلوک از مدل مرکزی/);
 });
+
+test("avoids hreflang and language-switch links for missing CMS translations", async () => {
+  const res = response();
+  const page = { schemaVersion:1,path:"/pages/only-fa",locale:"fa",title:"فقط فارسی",description:"",blocks:[] };
+  await handlePublicPageRoute({method:"GET"},res,new URL("https://example.com/pages/only-fa"),pageDependencies({getSite:()=>({...site,pages:[page]})}));
+  assert.match(res.body,/hreflang="fa"/);
+  assert.doesNotMatch(res.body,/hreflang="en" href="https:\/\/example\.com\/en\/pages\/only-fa/);
+  assert.doesNotMatch(res.body,/class="icon-button lang-switch"/);
+});
