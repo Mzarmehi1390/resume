@@ -77,10 +77,11 @@ function injectHead(html, { title, description, canonical, alternate, headLinks 
   } else {
     output = output.replace("</head>", `    ${socialMeta}\n  </head>`);
   }
+  const alternateEntries = Object.entries(alternate).filter(([, href]) => typeof href === "string" && href);
+  const defaultAlternate = alternate.fa || alternate.en || canonical;
   const alternates = [
-    `<link rel="alternate" hreflang="fa" href="${escapeHtml(alternate.fa)}" />`,
-    `<link rel="alternate" hreflang="en" href="${escapeHtml(alternate.en)}" />`,
-    `<link rel="alternate" hreflang="x-default" href="${escapeHtml(alternate.fa)}" />`
+    ...alternateEntries.map(([language, href]) => `<link rel="alternate" hreflang="${language}" href="${escapeHtml(href)}" />`),
+    `<link rel="alternate" hreflang="x-default" href="${escapeHtml(defaultAlternate)}" />`
   ].join("\n    ");
   output = output.replace("</head>", `    ${alternates}\n  </head>`);
   return output;
@@ -228,7 +229,7 @@ export async function handlePublicPageRoute(req, res, url, {
   const site = preview ? getDraftSite() : getSite();
   const profile = preview ? getDraftProfile() : getProfile();
   const contentPath = prefixed.pathname === "/index.html" ? "/" : prefixed.pathname;
-  const pageDocument = (site.pages || []).find((item) => item.path === contentPath && item.locale === locale);
+  const pageDocument = (site.pages || []).find((item) => item.path === contentPath && item.locale === locale);\n  const pageLocales = new Set((site.pages || []).filter((item) => item.path === contentPath).map((item) => item.locale));
   if (page.key === "custom" && !pageDocument) return false;
 
   // Localized content is used only for metadata here; the client renders the
@@ -281,7 +282,7 @@ export async function handlePublicPageRoute(req, res, url, {
     title,
     description,
     canonical,
-    alternate: { fa: faCanonical, en: enCanonical },
+    alternate: pageDocument\n      ? { fa: pageLocales.has("fa") ? faCanonical : null, en: pageLocales.has("en") ? enCanonical : null }\n      : { fa: faCanonical, en: enCanonical },
     headLinks: {
       lang: meta.htmlLang,
       dir: meta.dir,
