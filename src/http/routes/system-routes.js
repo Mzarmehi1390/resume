@@ -8,6 +8,7 @@ export function handleSystemRoute(req, res, url, {
   dataDir,
   mkdir,
   stat,
+  checkWritable,
   getProfile,
   getSite,
   log = () => {}
@@ -26,6 +27,7 @@ export function handleSystemRoute(req, res, url, {
         await new Promise((resolve, reject) => {
           stat(dataDir, (error) => error ? reject(error) : resolve());
         });
+        checkWritable(dataDir);
         if (!getProfile() || !getSite()) throw new Error("configuration_unavailable");
         sendJson(res, 200, {
           status: "ready",
