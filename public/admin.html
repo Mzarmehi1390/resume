@@ -75,6 +75,39 @@
               <label>خدمات <small>هر خدمت در یک خط</small><textarea name="services" rows="4"></textarea></label>
               <label>مطالب وبلاگ <small>فیلدها را ساخت‌یافته ویرایش کنید</small><textarea name="posts" rows="9"></textarea></label>
             </form>
+            <section class="page-builder" aria-labelledby="builder-title">
+              <div class="panel-title"><div><h3 id="builder-title">صفحه‌ساز بصری</h3><p class="muted">بلوک‌ها را بکشید یا با دکمه‌ها جابه‌جا کنید؛ همه‌چیز ابتدا به پیش‌نویس می‌رود.</p></div><button id="save-page-builder" type="button">ذخیرهٔ صفحه و ظاهر</button></div>
+              <div class="builder-toolbar">
+                <label>صفحه <select id="builder-page"></select></label>
+                <label>زبان <select id="builder-locale"><option value="fa">فارسی</option><option value="en">English</option></select></label>
+                <label>عنوان صفحه <input id="builder-title-input" maxlength="200"></label>
+                <label>مسیر <input id="builder-path-input" placeholder="/pages/about-me"></label>
+                <button id="builder-new-page" class="ghost" type="button">صفحهٔ جدید</button>
+                <a id="builder-preview" target="_blank" rel="noopener noreferrer">پیش‌نمایش همین صفحه ↗</a>
+              </div>
+              <div class="builder-design">
+                <label>رنگ اصلی <input id="design-accent" type="color"></label>
+                <label>پس‌زمینه <input id="design-surface" type="color"></label>
+                <label>رنگ متن <input id="design-text" type="color"></label>
+                <label>گوشه‌ها <select id="design-radius"><option value="small">کوچک</option><option value="medium">متوسط</option><option value="large">بزرگ</option></select></label>
+                <label>قلم <select id="design-font"><option value="system">سیستمی</option><option value="vazirmatn">Vazirmatn</option><option value="inter">Inter</option></select></label>
+              </div>
+              <div class="builder-layout">
+                <aside class="builder-catalog"><h4>افزودن بخش</h4><div id="builder-block-catalog"></div></aside>
+                <div id="builder-canvas" class="builder-canvas" aria-label="بوم صفحه‌ساز"></div>
+                <aside id="builder-inspector" class="builder-inspector"><h4>ویژگی‌های بخش</h4><p class="muted">یک بخش را انتخاب کنید.</p></aside>
+              </div>
+              <section class="custom-element-editor"><h4>المان سفارشی با کد</h4><p class="muted">کد در iframe محدودشده اجرا می‌شود؛ خروجی مجاز، یک درخت کوچک از عناصر متنی است.</p>
+                <div class="builder-custom-form">
+                  <label>شناسه (لاتین)<input id="custom-id" pattern="[a-z0-9-]+" maxlength="64" placeholder="my-card"></label>
+                  <label>نام عنصر<input id="custom-name" pattern="[a-z][a-z0-9]*(-[a-z0-9]+)+" placeholder="my-card"></label>
+                  <label>کد JavaScript<textarea id="custom-code" rows="8" spellcheck="false" placeholder="return { tag: 'div', text: props.title };"></textarea></label>
+                  <label>CSS محدود<textarea id="custom-css" rows="5" spellcheck="false" placeholder=".card { color: var(--accent); }"></textarea></label>
+                  <button id="save-custom-element" type="button">ذخیرهٔ المان در پیش‌نویس</button>
+                </div>
+                <div id="custom-elements-list" class="custom-elements-list"></div>
+              </section>
+            </section>
             <output id="save-status" role="status" aria-live="polite"></output><section class="revision-panel" aria-labelledby="revision-heading"><h3 id="revision-heading">تاریخچهٔ انتشار</h3><div class="revision-tools"><select id="revision-select" aria-label="انتخاب نسخهٔ منتشرشده"><option value="">انتخاب نسخه</option></select><button class="ghost" id="refresh-revisions" type="button">به‌روزرسانی تاریخچه</button><button class="ghost" id="restore-revision" type="button">بازگرداندن به پیش‌نویس</button></div><output id="revision-status" role="status" aria-live="polite"></output></section>
           </section>
 
@@ -134,6 +167,6 @@
         </div>
       </section>
     </main>
-    <script src="/admin.js"></script>
+    <script src="/admin.js"></script>\n    <script src="/admin-page-builder.js"></script>
   </body>
 </html>
