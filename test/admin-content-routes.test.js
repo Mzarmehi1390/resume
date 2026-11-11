@@ -125,10 +125,11 @@ test("does not refresh application content during a dry-run backup preview", asy
 });
 
 
-test("publishes the expected draft revision only for callers with publish permission", async () => {
+test("publishes only after checking the dedicated publish capability", async () => {
   let publishedRevision = 0;
+  let checkedCapability = "";
   const h = harness({
-    authorize: (_req, capability) => capability !== "content:publish" || true,
+    authorize: (_req, capability) => { checkedCapability = capability; return capability === "content:publish"; },
     readBody: async () => ({ expectedRevision: 7 }),
     publishContent: async (revision, actor) => {
       assert.equal(revision, 7);
@@ -146,5 +147,6 @@ test("publishes the expected draft revision only for callers with publish permis
   );
   assert.equal(handled, true);
   assert.equal(h.calls[0].status, 200);
+  assert.equal(checkedCapability, "content:publish");
   assert.equal(publishedRevision, 1);
 });
