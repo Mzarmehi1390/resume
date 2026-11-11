@@ -10,7 +10,7 @@ function response() {
   };
 }
 
-const site = { posts: [{ slug: "hello-world" }, { slug: "a&b" }] };
+const site = { posts: [{ slug: "hello-world" }, { slug: "a&b" }], pages: [{path:"/pages/case-study",locale:"fa"},{path:"/pages/case-study",locale:"en"}] };
 const dependencies = {
   siteUrl: "https://portfolio.example",
   headers: { "X-Content-Type-Options": "nosniff" },
