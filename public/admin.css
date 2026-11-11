@@ -97,3 +97,10 @@ button:disabled { opacity: .55; cursor: not-allowed; }
 .collection-actions { grid-column: 1 / -1; justify-content: flex-start; }
 .collection-actions .danger { color: #ff9e9e; }
 @media (max-width: 600px) { .collection-item { grid-template-columns: 1fr; } .collection-item label:has(textarea) { grid-column: auto; } }
+
+.cms-publish-tools, .revision-tools { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.cms-publish-tools a { color: var(--accent); font-size: 12px; }
+.revision-panel { border-top: 1px solid var(--line); margin-top: 22px; padding-top: 18px; }
+.revision-panel h3 { font-size: 14px; margin: 0 0 10px; }
+.revision-tools select { min-width: 220px; }
+#revision-status { display: block; margin-top: 8px; }
