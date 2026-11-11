@@ -85,3 +85,25 @@ test("rejects stale revisions during restore", async () => {
     await rm(directory, { recursive: true, force: true });
   }
 });
+
+test("restores draft backups using draft revision after the published counter advances", async () => {
+  const directory = await mkdtemp(join(tmpdir(), "portfolio-backup-after-publish-"));
+  try {
+    const repository = createRepository(directory);
+    const initial = await repository.load();
+    const manager = createFileContentBackupManager({ directory: join(directory, "backups"), contentRepository: repository });
+    const backup = await manager.create();
+    const edited = await repository.saveSite({
+      ...initial.draft.site,
+      settings: { ...initial.draft.site.settings, tagline: "Draft before publish" }
+    }, initial.draftRevision);
+    const published = await repository.publish(edited.draftRevision, "admin-1");
+    assert.ok(published.revision > published.draftRevision);
+    const restored = await manager.restore(backup.id, { dryRun: false, expectedRevision: published.draftRevision });
+    assert.equal(restored.restored, true);
+    assert.equal(repository.getDraft().site.settings.tagline, initial.published.site.settings.tagline);
+    assert.equal(repository.getPublished().site.settings.tagline, "Draft before publish");
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});
