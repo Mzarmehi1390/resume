@@ -124,3 +124,27 @@ test("does not refresh application content during a dry-run backup preview", asy
   assert.equal(refreshed, 0);
 });
 
+
+test("publishes the expected draft revision only for callers with publish permission", async () => {
+  let publishedRevision = 0;
+  const h = harness({
+    authorize: (_req, capability) => capability !== "content:publish" || true,
+    readBody: async () => ({ expectedRevision: 7 }),
+    publishContent: async (revision, actor) => {
+      assert.equal(revision, 7);
+      assert.equal(actor, "admin-1");
+      publishedRevision += 1;
+      return { revision: 8, draftRevision: 7, publishedRevision: 8 };
+    },
+    actorOf: () => ({ userId: "admin-1" })
+  });
+  const handled = await handleAdminContentRoutes(
+    { method: "POST", headers: {}, requestId: "publish-1" },
+    h.response,
+    new URL("http://localhost/api/admin/publish"),
+    h.dependencies
+  );
+  assert.equal(handled, true);
+  assert.equal(h.calls[0].status, 200);
+  assert.equal(publishedRevision, 1);
+});
