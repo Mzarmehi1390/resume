@@ -219,7 +219,7 @@ export async function handlePublicPageRoute(req, res, url, {
     delete responseHeaders["X-Frame-Options"];
     if (typeof responseHeaders["Content-Security-Policy"] === "string") {
       responseHeaders["Content-Security-Policy"] = responseHeaders["Content-Security-Policy"]
-        .replace(/frame-ancestors\\s+[^;]+/i, "frame-ancestors 'self'");
+        .replace(/frame-ancestors\s+[^;]+/i, "frame-ancestors 'self'");
     }
   }
   const meta = LOCALE_META[locale];
