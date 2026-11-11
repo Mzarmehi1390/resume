@@ -42,6 +42,12 @@ test("rejects malformed profile records and oversized collections", () => {
   assert.equal(validProfile({ ...profile, skills: Array(31).fill("skill") }), false);
 });
 
+test("validates optional project destinations before publishing", () => {
+  assert.equal(validProfile({ ...profile, projects: [{ ...profile.projects[0], href: "https://example.com/work" }] }), true);
+  assert.equal(validProfile({ ...profile, projects: [{ ...profile.projects[0], href: "javascript:alert(1)" }] }), false);
+  assert.equal(validProfile({ ...profile, projects: [{ ...profile.projects[0], href: "//evil.example" }] }), false);
+});
+
 test("rejects invalid site links, slugs, and testimonials", () => {
   assert.equal(validSite({ ...site, navigation: [{ label: "خارجی", href: "//evil.example" }] }), false);
   assert.equal(validSite({ ...site, posts: [{ ...site.posts[0], slug: "../admin" }] }), false);
