@@ -1,3 +1,4 @@
+import { validCustomElementDefinition, validPageCollection, validDesignTokens } from "./page-schema.js";
 const isRecord = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
 const TRANSLATED_LOCALES = ["en"];
 
@@ -103,7 +104,13 @@ function validSiteContent(value) {
       && value.testimonials.length <= 50
       && value.testimonials.every((item) => isRecord(item)
         && ["quote", "author", "role"].every((key) => typeof item[key] === "string" && item[key].length <= 2_000))
-    ));
+    ))
+    && (value.customElements === undefined || (Array.isArray(value.customElements)
+      && value.customElements.length <= 50
+      && value.customElements.every(validCustomElementDefinition)
+      && new Set(value.customElements.map((item) => item.id)).size === value.customElements.length))
+    && (value.pages === undefined || validPageCollection(value.pages, value.customElements || []))
+    && (value.design === undefined || validDesignTokens(value.design));
 }
 
 /** A site document plus optional per-locale overrides (settings merge deeply). */
