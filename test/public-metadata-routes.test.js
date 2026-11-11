@@ -10,7 +10,7 @@ function response() {
   };
 }
 
-const site = { posts: [{ slug: "hello-world" }, { slug: "a&b" }], pages: [{path:"/pages/case-study",locale:"fa"},{path:"/pages/case-study",locale:"en"}] };
+const site = { posts: [{ slug: "hello-world" }, { slug: "a&b" }], pages: [{path:"/pages/case-study",locale:"fa"},{path:"/pages/case-study",locale:"en"},{path:"/pages/only-fa",locale:"fa"}] };
 const dependencies = {
   siteUrl: "https://portfolio.example",
   headers: { "X-Content-Type-Options": "nosniff" },
@@ -33,6 +33,8 @@ test("builds an escaped sitemap from current published posts", () => {
   assert.match(res.body, /hreflang="en" href="https:\/\/portfolio\.example\/en\/"/);
   assert.match(res.body, /https:\/\/portfolio\.example\/en\/work\.html/);
   assert.ok(res.body.includes("https://portfolio.example/pages/case-study"));
+  assert.ok(res.body.includes("https://portfolio.example/pages/only-fa"));
+  assert.ok(!res.body.includes("https://portfolio.example/en/pages/only-fa"));
 });
 
 test("serves robots policy with the canonical sitemap URL", () => {
