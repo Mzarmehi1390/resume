@@ -290,7 +290,7 @@ export async function handlePublicPageRoute(req, res, url, {
 
   if (preview) {
     output = output.replace(/\s*<link\s+rel="canonical"[^>]*>/gi, "");
-    output = output.replace(/\s*<link\s+rel="alternate"\\s+hreflang="[^"]+"[^>]*>/gi, "");
+    output = output.replace(/\s*<link\s+rel="alternate"\s+hreflang="[^"]+"[^>]*>/gi, "");
     output = output.replace("</head>", `  <meta name="robots" content="noindex,nofollow,noarchive" />\n  </head>`);
   }
   const etag = preview ? null : etagFor(output);
