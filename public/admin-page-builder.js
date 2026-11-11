@@ -37,9 +37,9 @@
     const frame = $("#builder-preview-frame");
     if (frame && (reloadFrame || !frame.src)) frame.src = previewUrl;
   }
-  function updatePagePicker() {
+  function updatePagePicker(preferredKey = "") {
     const select = $("#builder-page");
-    const chosen = select.value;
+    const chosen = preferredKey || select.value;
     select.replaceChildren();
     for (const page of pageList()) select.add(new Option((page.locale === "fa" ? "FA" : "EN") + " · " + page.path + " — " + page.title, pageKey(page)));
     if ([...select.options].some((option) => option.value === chosen)) select.value = chosen;
