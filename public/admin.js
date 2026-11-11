@@ -210,6 +210,7 @@ function fillSite(site) {
   for (const key of ["siteName", "tagline", "description", "accent", "defaultTheme"]) settings.elements[key].value = site.settings?.[key] || "";
   settings.elements.showAvailability.checked = site.settings?.showAvailability !== false;
   setCollection("navigation", site.navigation || []);
+  window.updatePageBuilder?.(site);
 }
 async function refreshBackups() {
   const result = await request("/api/admin/backups");
