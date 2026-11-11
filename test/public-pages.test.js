@@ -301,3 +301,38 @@ test("injects a menu button and mobile navigation when the shell lacks them", as
   assert.match(res.body, /id="mobile-nav"/);
   assert.match(res.body, /aria-controls="mobile-nav"/);
 });
+
+test("renders a private no-store preview from the draft without public canonical metadata", async () => {
+  const res = response();
+  const draftSite = { ...site, settings: { ...site.settings, tagline: "Draft only" } };
+  const handled = await handlePublicPageRoute(
+    { method: "GET" },
+    res,
+    new URL("https://example.com/?preview=1"),
+    pageDependencies({
+      authorize: (_req, capability) => capability === "content:read",
+      getDraftSite: () => draftSite,
+      getDraftProfile: () => profile
+    })
+  );
+  assert.equal(handled, true);
+  assert.equal(res.status, 200);
+  assert.equal(res.headers["Cache-Control"], "no-store");
+  assert.match(res.headers["X-Robots-Tag"], /noindex/);
+  assert.match(res.body, /Draft only/);
+  assert.doesNotMatch(res.body, /rel="canonical"/);
+  assert.match(res.body, /name="robots" content="noindex/);
+});
+
+test("denies anonymous draft previews", async () => {
+  const res = response();
+  const handled = await handlePublicPageRoute(
+    { method: "GET" },
+    res,
+    new URL("https://example.com/?preview=1"),
+    pageDependencies({ authorize: () => false })
+  );
+  assert.equal(handled, true);
+  assert.equal(res.status, 403);
+  assert.equal(res.headers["Cache-Control"], "no-store");
+});
