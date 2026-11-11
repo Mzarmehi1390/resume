@@ -15,7 +15,7 @@ This checklist separates code validation from production deployment. Completing 
 
 - [ ] Review the complete pull-request diff and resolve outstanding review comments.
 - [ ] Confirm the final PR head SHA is the SHA tested by CI.
-- [ ] Require the Node.js 22 and 24 jobs to complete `npm ci`, `npm run check`, and `npm test` successfully.
+- [ ] Require the Node.js 22 and 24 jobs to complete `npm ci`, `npm audit --audit-level=moderate`, `npm run check`, and `npm test` successfully.
 - [ ] Run a production build/start smoke test in a staging environment using production-like settings.
 - [ ] Verify `/healthz` and `/readyz`, public content APIs, contact form validation, admin login/logout, backup creation, and restore preview.
 - [ ] Verify member registration/login, role restrictions (editor vs admin), user disable/delete, and notification delivery.
