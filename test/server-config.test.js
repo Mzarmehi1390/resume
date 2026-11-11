@@ -100,3 +100,33 @@ test("rejects invalid admin e-mail and log level values", () => {
   assert.throws(() => createServerConfig({ ADMIN_EMAIL: "not-an-email" }, root), /ADMIN_EMAIL must be/);
   assert.throws(() => createServerConfig({ LOG_LEVEL: "verbose" }, root), /LOG_LEVEL must be/);
 });
+
+
+test("configures optional contact email as an all-or-nothing provider", () => {
+  const disabled = createServerConfig({}, root);
+  assert.equal(disabled.emailApiKey, "");
+  assert.equal(disabled.emailFrom, "");
+  assert.equal(disabled.contactNotificationEmail, "");
+
+  const configured = createServerConfig({
+    EMAIL_API_KEY: "re_test_secret",
+    EMAIL_FROM: "Portfolio <site@example.com>",
+    CONTACT_NOTIFICATION_EMAIL: "owner@example.com"
+  }, root);
+  assert.equal(configured.emailApiKey, "re_test_secret");
+  assert.equal(configured.emailFrom, "Portfolio <site@example.com>");
+  assert.equal(configured.contactNotificationEmail, "owner@example.com");
+
+  for (const env of [
+    { EMAIL_API_KEY: "re_secret" },
+    { EMAIL_FROM: "site@example.com" },
+    { CONTACT_NOTIFICATION_EMAIL: "owner@example.com" }
+  ]) {
+    assert.throws(() => createServerConfig(env, root), /EMAIL_API_KEY, EMAIL_FROM, and CONTACT_NOTIFICATION_EMAIL must be set together/);
+  }
+  assert.throws(() => createServerConfig({
+    EMAIL_API_KEY: "re_secret",
+    EMAIL_FROM: "site@example.com",
+    CONTACT_NOTIFICATION_EMAIL: "not-an-email"
+  }, root), /CONTACT_NOTIFICATION_EMAIL must be a valid e-mail address/);
+});
