@@ -337,14 +337,65 @@ test("protects and authenticates the admin CMS", async () => {
   assert.equal(messageBackupRestore.status, 200);
   assert.equal((await messageBackupRestore.json()).restored, true);
   currentSite.revision = (await backupRestore.json()).currentRevision;
+  const syncPost = {
+    slug: "cms-sync-contract",
+    title: "آزمون همگامی محتوا",
+    excerpt: "محتوا باید همه جا تازه باشد",
+    content: "<script>alert('x')</script>",
+    date: "۱۴۰۴/۰۱/۰۱",
+    readTime: "۱ دقیقه"
+  };
+  const syncPostEn = {
+    ...syncPost,
+    title: "CMS synchronization proof",
+    excerpt: "Fresh content on every public surface",
+    content: "Localized content appears consistently."
+  };
+  const englishSite = currentSite.i18n?.en || {};
+  const nextSite = {
+    ...currentSite,
+    settings: { ...currentSite.settings, tagline: "چشم‌انداز تازه" },
+    posts: [...currentSite.posts, syncPost],
+    i18n: {
+      ...(currentSite.i18n || {}),
+      en: { ...englishSite, posts: [...(englishSite.posts || []), syncPostEn] }
+    }
+  };
   const updated = await fetch(`http://127.0.0.1:${port}/api/admin/site`, {
     method: "PUT",
     headers: { cookie, "content-type": "application/json" },
-    body: JSON.stringify({ ...currentSite, settings: { ...currentSite.settings, tagline: "چشم‌انداز تازه" } })
+    body: JSON.stringify(nextSite)
   });
   assert.equal(updated.status, 200);
   const updatedBody = await updated.json();
   assert.equal(updatedBody.revision, currentSite.revision + 1);
+
+  const publicFa = await (await fetch(`http://127.0.0.1:${port}/api/site`)).json();
+  const publicEn = await (await fetch(`http://127.0.0.1:${port}/api/site?lang=en`)).json();
+  assert.equal(publicFa.settings.tagline, "چشم‌انداز تازه");
+  assert.ok(publicFa.posts.some((post) => post.slug === syncPost.slug && post.title === syncPost.title));
+  assert.ok(publicEn.posts.some((post) => post.slug === syncPost.slug && post.title === syncPostEn.title));
+
+  const home = await (await fetch(`http://127.0.0.1:${port}/`)).text();
+  const journalFa = await (await fetch(`http://127.0.0.1:${port}/journal.html`)).text();
+  const journalEn = await (await fetch(`http://127.0.0.1:${port}/en/journal.html`)).text();
+  const postFa = await (await fetch(`http://127.0.0.1:${port}/post.html?slug=${syncPost.slug}`)).text();
+  const postEn = await (await fetch(`http://127.0.0.1:${port}/en/post.html?slug=${syncPost.slug}`)).text();
+  assert.match(home, /چشم‌انداز تازه/);
+  assert.match(journalFa, /آزمون همگامی محتوا/);
+  assert.match(journalEn, /CMS synchronization proof/);
+  assert.match(postFa, /&lt;script&gt;alert\(&#39;x&#39;\)&lt;\/script&gt;/);
+  assert.match(postEn, /CMS synchronization proof/);
+
+  const searchFa = await (await fetch(`http://127.0.0.1:${port}/api/search?q=${encodeURIComponent("آزمون همگامی محتوا")}&type=post&lang=fa`)).json();
+  const searchEn = await (await fetch(`http://127.0.0.1:${port}/api/search?q=${encodeURIComponent("CMS synchronization proof")}&type=post&lang=en`)).json();
+  assert.ok(searchFa.items.some((item) => item.title === syncPost.title));
+  assert.ok(searchEn.items.some((item) => item.title === syncPostEn.title && item.href === `/en/post.html?slug=${syncPost.slug}`));
+
+  const sitemapAfterEdit = await (await fetch(`http://127.0.0.1:${port}/sitemap.xml`)).text();
+  assert.match(sitemapAfterEdit, new RegExp(`/post\\.html\\?slug=${syncPost.slug}`));
+  assert.match(sitemapAfterEdit, new RegExp(`/en/post\\.html\\?slug=${syncPost.slug}`));
+
   const missingRevision = await fetch("http://127.0.0.1:" + port + "/api/admin/site", {
     method: "PUT",
     headers: { cookie, "content-type": "application/json" },
