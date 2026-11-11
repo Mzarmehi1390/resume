@@ -14,8 +14,7 @@ export function handlePublicMetadataRoute(req, res, url, {
     const paths = [
       "/", "/work.html", "/about.html", "/journal.html", "/contact.html",
       "/privacy.html", "/terms.html",
-      ...site.posts.map((post) => `/post.html?slug=${encodeURIComponent(post.slug)}`),
-      ...new Set((site.pages || []).filter((page) => page.path.startsWith("/pages/")).map((page) => page.path))
+      ...site.posts.map((post) => `/post.html?slug=${encodeURIComponent(post.slug)}`)
     ];
     const alternatesFor = (path) => {
       const fa = `${siteUrl}${path}`;
@@ -29,7 +28,23 @@ export function handlePublicMetadataRoute(req, res, url, {
         .join("");
       return `<url><loc>${escapeXml(fa)}</loc>${links}</url><url><loc>${escapeXml(en)}</loc>${links}</url>`;
     }).join("");
-    const sitemap = `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">${entries}</urlset>`;
+    const pageLocales = new Map();
+    for (const page of site.pages || []) {
+      if (!page.path.startsWith("/pages/")) continue;
+      const locales = pageLocales.get(page.path) || new Set();
+      locales.add(page.locale);
+      pageLocales.set(page.path, locales);
+    }
+    const cmsEntries = [...pageLocales.entries()].map(([path, locales]) => {
+      const variants = [...locales].filter((locale) => locale === "fa" || locale === "en")
+        .map((locale) => [locale, `${siteUrl}${locale === "en" ? `/en${path}` : path}`]);
+      const links = variants.map(([locale, href]) =>
+        `<xhtml:link rel="alternate" hreflang="${locale}" href="${escapeXml(href)}"/>`
+      ).join("");
+      return variants.map(([, href]) => `<url><loc>${escapeXml(href)}</loc>${links}</url>`).join("");
+    }).join("");
+    const allEntries = entries + cmsEntries;
+    const sitemap = `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">${allEntries}</urlset>`;
     res.writeHead(200, {
       ...headers,
       "Content-Type": "application/xml; charset=utf-8",
