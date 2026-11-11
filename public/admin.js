@@ -1,3 +1,4 @@
+const collectionLabels = { projects: "پروژه", experience: "تجربه", posts: "مطلب", navigation: "پیوند" };
 const collectionFields = {
   projects: [
     ["title", "عنوان پروژه"], ["type", "نوع"], ["description", "توضیحات", true],
@@ -26,7 +27,7 @@ function setupCollectionEditor(name, label) {
   count.className = "muted";
   const add = document.createElement("button");
   add.type = "button";
-  add.textContent = `افزودن ${label.slice(0, -1)}`;
+  add.textContent = `افزودن ${collectionLabels[name]}`;
   add.addEventListener("click", () => {
     const item = Object.fromEntries(collectionFields[name].map(([key]) => [key, ""]));
     collectionItems.get(name).push(item);
@@ -74,7 +75,7 @@ function renderCollection(name) {
     const card = document.createElement("fieldset");
     card.className = "collection-item";
     const legend = document.createElement("legend");
-    legend.textContent = `${collectionFields[name] === collectionFields.posts ? "مطلب" : name === "projects" ? "پروژه" : name === "experience" ? "تجربه" : "پیوند"} ${index + 1}`;
+    legend.textContent = `${collectionLabels[name]} ${index + 1}`;
     card.append(legend);
     for (const [key, title, multiline] of collectionFields[name]) {
       const label = document.createElement("label");
