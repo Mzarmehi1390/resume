@@ -305,7 +305,7 @@ const handle = createHttpHandler({
       readFile: readFileAsync, rootDirectory: root, headers
     }),
     (req, res, url, headers) => handleThemeRoute(req, res, url, {
-      getSite: contentService.getSite, headers
+      getSite: contentService.getSite, getDraftSite: contentService.getDraftSite, authorize, headers
     }),
     (req, res, url, headers) => handlePublicPageRoute(req, res, url, {
       publicDir, readFile: readFileAsync, siteUrl, headers, log,
