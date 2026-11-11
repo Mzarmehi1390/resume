@@ -49,6 +49,7 @@ import { createUserService } from "./src/application/user-service.js";
 import { createNotificationService } from "./src/application/notification-service.js";
 import { createSearchService } from "./src/application/search-service.js";
 import { createRateLimitService } from "./src/application/rate-limit-service.js";
+import { createResendEmailService } from "./src/infrastructure/notifications/resend-email-service.js";
 import { appendFile as appendFileAsync, chmod as chmodAsync, readFile as readFileAsync, rename as renameAsync, stat as statFileAsync, unlink as unlinkAsync, writeFile as writeFileAsync } from "node:fs/promises";
 
 const root = fileURLToPath(new URL(".", import.meta.url));
@@ -66,7 +67,8 @@ const usersFile = join(dataDir, "users.json");
 const notificationsFile = join(dataDir, "notifications.json");
 const {
   port, host, siteUrl, isProduction, trustProxy, trustedProxyHops, trustedProxyAddresses,
-  adminPassword, adminEmail, adminName, allowRegistration, logLevel, messageRetentionDays
+  adminPassword, adminEmail, adminName, allowRegistration, logLevel, messageRetentionDays,
+  emailApiKey, emailFrom, contactNotificationEmail
 } = config;
 const startedAt = new Date().toISOString();
 const sessions = new Map();
@@ -96,6 +98,11 @@ const initialContent = await contentRepository.load();
 const contentBackupManager = createFileContentBackupManager({ directory: join(dataDir, "backups"), contentRepository });
 const messageBackupManager = createFileMessageBackupManager({ directory: join(dataDir, "message-backups"), messageRepository });
 const messageService = createMessageService({ repository: messageRepository, backupManager: messageBackupManager });
+const contactEmailService = createResendEmailService({
+  apiKey: emailApiKey,
+  from: emailFrom,
+  to: contactNotificationEmail
+});
 const contentService = createContentService({ repository: contentRepository, initialContent });
 
 async function pruneOldMessages() {
@@ -376,6 +383,9 @@ const handle = createHttpHandler({
             body: "پیام شما دریافت شد و به‌زودی بررسی می‌شود.",
             link: "/account.html"
           });
+        }
+        if (contactEmailService.enabled) {
+          await contactEmailService.sendContactMessage(message);
         }
       },
       log
