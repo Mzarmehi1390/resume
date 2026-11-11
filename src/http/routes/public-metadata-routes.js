@@ -14,7 +14,8 @@ export function handlePublicMetadataRoute(req, res, url, {
     const paths = [
       "/", "/work.html", "/about.html", "/journal.html", "/contact.html",
       "/privacy.html", "/terms.html",
-      ...site.posts.map((post) => `/post.html?slug=${encodeURIComponent(post.slug)}`)
+      ...site.posts.map((post) => `/post.html?slug=${encodeURIComponent(post.slug)}`),
+      ...new Set((site.pages || []).filter((page) => page.path.startsWith("/pages/")).map((page) => page.path))
     ];
     const alternatesFor = (path) => {
       const fa = `${siteUrl}${path}`;
