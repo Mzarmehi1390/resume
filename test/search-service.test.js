@@ -98,3 +98,53 @@ test("serves search results over HTTP and validates filters", async () => {
 
   assert.equal(await handlePublicSearchRoute({ method: "GET" }, {}, new URL("http://localhost/api/profile"), deps), false);
 });
+
+
+test("searches localized content and returns links in the requested locale", () => {
+  const translatedProfile = {
+    ...profile,
+    i18n: {
+      en: {
+        projects: [{ title: "Checkout redesign", type: "Product", description: "Simplified checkout", tag: "UX", accent: "a" }]
+      }
+    }
+  };
+  const translatedSite = {
+    ...site,
+    i18n: {
+      en: {
+        posts: [{ ...site.posts[0], title: "Designing for clarity", excerpt: "Clear interaction patterns", content: "A practical design article" }],
+        services: ["Responsive website development"]
+      }
+    }
+  };
+  const search = createSearchService({ getProfile: () => translatedProfile, getSite: () => translatedSite });
+  const englishPost = search.search({ query: "Designing for clarity", type: "post", locale: "en" });
+  assert.equal(englishPost.total, 1);
+  assert.equal(englishPost.items[0].title, "Designing for clarity");
+  assert.equal(englishPost.items[0].href, "/en/post.html?slug=clarity");
+
+  const persianPost = search.search({ query: "طراحی برای وضوح", type: "post", locale: "fa" });
+  assert.equal(persianPost.total, 1);
+  assert.equal(persianPost.items[0].title, "طراحی برای وضوح");
+
+  const englishProject = search.search({ query: "Checkout redesign", type: "project", locale: "en" });
+  assert.equal(englishProject.items[0].title, "Checkout redesign");
+  assert.equal(englishProject.items[0].href, "/en/work.html#project-1");
+});
+
+test("passes the requested locale from the public search API", async () => {
+  const translatedSite = {
+    ...site,
+    i18n: { en: { posts: [{ ...site.posts[0], title: "Designing for clarity" }] } }
+  };
+  const calls = [];
+  const deps = {
+    sendJson(_res, status, body) { calls.push({ status, body }); },
+    searchService: createSearchService({ getProfile: () => profile, getSite: () => translatedSite })
+  };
+  await handlePublicSearchRoute({ method: "GET" }, {}, new URL("http://localhost/api/search?q=Designing%20for%20clarity&type=post&lang=en"), deps);
+  assert.equal(calls[0].status, 200);
+  assert.equal(calls[0].body.items[0].title, "Designing for clarity");
+  assert.equal(calls[0].body.items[0].href, "/en/post.html?slug=clarity");
+});
