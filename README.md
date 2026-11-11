@@ -127,7 +127,7 @@ npm run check
 npm test
 ```
 
-`npm run check` همه فایل‌های JavaScript را از نظر syntax بررسی می‌کند؛ `npm test` مجموعه تست‌های واحد و یکپارچه (۲۹۳ تست) را اجرا می‌کند. گردش‌کار GitHub Actions هر دو دستور را پس از نصب قفل‌شده وابستگی‌ها روی Node.js 22 و 24 اجرا می‌کند.
+`npm run check` همه فایل‌های JavaScript را از نظر syntax بررسی می‌کند؛ `npm test` مجموعه تست‌های واحد و یکپارچه را اجرا می‌کند. گردش‌کار GitHub Actions هر دو دستور را پس از نصب قفل‌شده وابستگی‌ها روی Node.js 22 و 24 اجرا می‌کند.
 
 فایل `package-lock.json` عمداً در repository نگهداری می‌شود تا CI و Docker با `npm ci` نسخه‌های وابستگی را دقیقاً یکسان نصب کنند.
 
