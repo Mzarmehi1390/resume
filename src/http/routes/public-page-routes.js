@@ -282,7 +282,9 @@ export async function handlePublicPageRoute(req, res, url, {
     title,
     description,
     canonical,
-    alternate: pageDocument\n      ? { fa: pageLocales.has("fa") ? faCanonical : null, en: pageLocales.has("en") ? enCanonical : null }\n      : { fa: faCanonical, en: enCanonical },
+    alternate: pageDocument
+      ? { fa: pageLocales.has("fa") ? faCanonical : null, en: pageLocales.has("en") ? enCanonical : null }
+      : { fa: faCanonical, en: enCanonical },
     headLinks: {
       lang: meta.htmlLang,
       dir: meta.dir,
@@ -290,7 +292,9 @@ export async function handlePublicPageRoute(req, res, url, {
       alternateOgLocale: LOCALE_META[switchLocale].ogLocale
     }
   });
+  if (!pageDocument || pageLocales.has(switchLocale)) {
   output = output.replace("</header>", `  <a class="icon-button lang-switch" href="${escapeHtml(switchHref)}" hreflang="${switchLocale}" aria-label="${escapeHtml(t("lang.switch"))}">${LOCALE_META[switchLocale].short}</a>\n    </header>`);
+  }
 
   output = applyServerRendering(output, {
     page,
