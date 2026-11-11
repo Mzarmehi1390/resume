@@ -161,9 +161,9 @@
     const page = currentPage();
     if (!page) { renderCanvas(); return; }
     $("#builder-title-input").value = page.title || "";
-    $("#builder-path-input").value = page.path || "/";
+    $("#builder-path-input").value = page.path || "/";\n    $("#builder-description-input").value = page.description || "";
     $("#builder-locale").value = page.locale || "fa";
-    $("#builder-title-input").oninput = () => { page.title = $("#builder-title-input").value; updatePagePicker(); };
+    $("#builder-title-input").oninput = () => { page.title = $("#builder-title-input").value; updatePagePicker(); };\n    $("#builder-description-input").oninput = () => { page.description = $("#builder-description-input").value; };
     $("#builder-path-input").onchange = () => { page.path = $("#builder-path-input").value; updatePagePicker(); };
     $("#builder-locale").onchange = () => { page.locale = $("#builder-locale").value; updatePagePicker(); };
     $("#design-accent").value = currentSite.design?.accent || currentSite.settings?.accent || "#6d5dfc";
@@ -230,7 +230,7 @@
       ensureDraftArrays();
       const page = currentPage();
       if (!page) throw new Error("صفحه‌ای برای ذخیره انتخاب نشده است.");
-      page.title = $("#builder-title-input").value.trim();
+      page.title = $("#builder-title-input").value.trim();\n      page.description = $("#builder-description-input").value.trim();
       page.path = $("#builder-path-input").value.trim();
       page.locale = $("#builder-locale").value;
       page.description = page.description || "";
