@@ -74,7 +74,7 @@ function contactFormHtml(t, { page = false } = {}) {
 export function renderHomeMain({ profile, site, t, locale }) {
   const settings = site.settings;
   const avatar = profile.avatar
-    ? `<img class="hero-avatar" src="${escapeHtml(profile.avatar)}" alt="" loading="lazy" />`
+    ? `<img class="hero-avatar" src="${escapeHtml(profile.avatar)}" alt="${escapeHtml(profile.name)}" fetchpriority="high" decoding="async" />`
     : '<div class="orb"><div class="orb-core"></div></div>';
   const availability = settings.showAvailability === false
     ? ""
