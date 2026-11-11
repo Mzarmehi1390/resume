@@ -51,8 +51,19 @@ function socialsHtml(socials = []) {
   }).join("");
 }
 
-function projectCards(projects = []) {
-  return projects.map((project, index) => `<article class="project-card ${escapeHtml(project.accent)}"><div class="project-visual"><span>0${index + 1}</span><div class="project-shape"></div></div><div class="project-meta"><div><h3>${escapeHtml(project.title)}</h3><span>${escapeHtml(project.type)}</span></div><span class="project-tag">${escapeHtml(project.tag)}</span></div><p>${escapeHtml(project.description)}</p></article>`).join("");
+function projectCards(projects = [], locale = "fa") {
+  return projects.map((project, index) => {
+    const href = safeHref(project.href);
+    const visual = `<div class="project-visual"><span>0${index + 1}</span><div class="project-shape"></div></div>`;
+    const details = `<div class="project-meta"><div><h3>${escapeHtml(project.title)}</h3><span>${escapeHtml(project.type)}</span></div><span class="project-tag">${escapeHtml(project.tag)}</span></div><p>${escapeHtml(project.description)}</p>`;
+    const cardClass = `project-card ${escapeHtml(project.accent)}`;
+    if (href === "#") return `<article class="${cardClass}">${visual}${details}</article>`;
+
+    const localizedHref = href.startsWith("/") ? localePath(href, locale) : href;
+    const external = /^https?:\/\//i.test(href);
+    const linkAttrs = external ? ' target="_blank" rel="noopener noreferrer"' : "";
+    return `<article class="${cardClass}"><a class="project-card-link" href="${escapeHtml(localizedHref)}"${linkAttrs}>${visual}${details}</a></article>`;
+  }).join("");
 }
 
 function contactFormHtml(t, { page = false } = {}) {
@@ -90,7 +101,7 @@ export function renderHomeMain({ profile, site, t, locale }) {
 
       <section class="section" id="work">
         <div class="section-heading"><div><span class="kicker">01 / ${escapeHtml(t("home.workKicker"))}</span><h2>${escapeHtml(t("home.work1"))}<br /><span>${escapeHtml(t("home.work2"))}</span></h2></div><p id="work-intro">${escapeHtml(settings.description || t("home.workIntro"))}</p></div>
-        <div class="projects-grid" id="projects">${projectCards(profile.projects)}</div>
+        <div class="projects-grid" id="projects">${projectCards(profile.projects, locale)}</div>
       </section>
 
       <section class="about-layout section" id="about">
