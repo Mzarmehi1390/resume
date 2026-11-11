@@ -93,8 +93,10 @@ function renderBlock(block, context, depth = 0) {
       return wrap("postList", `${heading(data.heading)}<div class="post-list">${(site.posts || []).slice(0, data.limit || 10).map((item) => `<article><h3><a href="/post.html?slug=${encodeURIComponent(item.slug)}">${escapeHtml(item.title)}</a></h3><p>${escapeHtml(item.excerpt)}</p></article>`).join("")}</div>`, block);
     case "contactCta":
       return wrap("contactCta", `${heading(data.title)}<p>${escapeHtml(data.body || "")}</p><a class="button" href="${escapeHtml(data.href)}">${escapeHtml(data.label)}</a>`, block);
-    case "spacer":
-      return wrap("spacer", "", block, ` style="--cms-spacer:${Math.min(240, Math.max(8, Number(data.height) || 24)}px" aria-hidden="true"`);
+    case "spacer": {
+      const height = Math.round(Math.min(240, Math.max(8, Number(data.height) || 24)) / 8) * 8;
+      return wrap("spacer", `<div class="cms-spacer cms-spacer--${height}" aria-hidden="true"></div>`, block);
+    }
     case "image":
       return wrap("image", `<figure><img src="${escapeHtml(data.src)}" alt="${escapeHtml(data.alt)}" loading="lazy">${data.caption ? `<figcaption>${escapeHtml(data.caption)}</figcaption>` : ""}</figure>`, block);
     case "columns":
