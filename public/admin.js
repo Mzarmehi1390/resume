@@ -181,6 +181,7 @@ async function loadIdentity() {
   $("#dashboard-greeting").textContent = `سلام، ${me.user?.name || "مدیر"}`;
   $("#dashboard-role").textContent = roleLabels[me.role] || me.role;
   $("#users-tab-btn").hidden = !can("users:manage");
+  $("#publish-draft").hidden = !can("content:publish");
   $("#settings-tab-tab").hidden = !can("settings:write");
   const backupsAllowed = can("backups:manage");
   for (const id of ["create-backup", "preview-restore", "confirm-restore", "backup-select",
@@ -231,6 +232,7 @@ async function loadDashboard() {
     dashboard.hidden = false;
     dashboard.focus();
     await loadIdentity();
+    await loadRevisions();
     await loadMessages();
     await loadStats();
     await loadSessions();
@@ -538,7 +540,7 @@ $("#avatar-upload").addEventListener("change", async (event) => {
   }
 });
 
-$("#save-profile").addEventListener("click", async () => { const form = $("#profile-form"); const settings = $("#settings-form"); try { const payload = Object.fromEntries(new FormData(form)); payload.skills = payload.skills.split("\n").map((item) => item.trim()).filter(Boolean); payload.services = payload.services.split("\n").map((item) => item.trim()).filter(Boolean); payload.projects = JSON.parse(payload.projects); payload.experience = JSON.parse(payload.experience); payload.posts = JSON.parse(payload.posts); const nextSettings = Object.fromEntries(new FormData(settings)); nextSettings.showAvailability = settings.elements.showAvailability.checked; nextSettings.navigation = JSON.parse(nextSettings.navigation); const saved = await request("/api/admin/site", { method: "PUT", body: JSON.stringify({ ...currentSite, ...payload, profile: { ...currentSite.profile, ...payload }, settings: { ...currentSite.settings, ...nextSettings }, services: payload.services, posts: payload.posts }) }); currentSite.revision = saved.revision; status($("#save-status"), "تمام تغییرات ذخیره شد."); status($("#settings-status"), "تنظیمات ذخیره شد."); } catch (error) { status($("#save-status"), error.message, true); status($("#settings-status"), error.message, true); } });
+$("#save-profile").addEventListener("click", async () => { const form = $("#profile-form"); const settings = $("#settings-form"); try { const payload = Object.fromEntries(new FormData(form)); payload.skills = payload.skills.split("\n").map((item) => item.trim()).filter(Boolean); payload.services = payload.services.split("\n").map((item) => item.trim()).filter(Boolean); payload.projects = JSON.parse(payload.projects); payload.experience = JSON.parse(payload.experience); payload.posts = JSON.parse(payload.posts); const nextSettings = Object.fromEntries(new FormData(settings)); nextSettings.showAvailability = settings.elements.showAvailability.checked; nextSettings.navigation = JSON.parse(nextSettings.navigation); const saved = await request("/api/admin/site", { method: "PUT", body: JSON.stringify({ ...currentSite, ...payload, profile: { ...currentSite.profile, ...payload }, settings: { ...currentSite.settings, ...nextSettings }, services: payload.services, posts: payload.posts }) }); currentSite = { ...currentSite, ...(saved.site || {}), revision: saved.draftRevision, draftRevision: saved.draftRevision, publishedRevision: saved.publishedRevision }; status($("#save-status"), "پیش‌نویس ذخیره شد؛ برای اعمال روی سایت، آن را منتشر کنید."); status($("#settings-status"), "تنظیمات ذخیره شد."); } catch (error) { status($("#save-status"), error.message, true); status($("#settings-status"), error.message, true); } });
 $("#refresh-messages").addEventListener("click", () => loadMessages(true).catch((error) => status($("#save-status"), error.message, true)));
 $("#load-more-messages").addEventListener("click", () => loadMessages(false).catch((error) => status($("#save-status"), error.message, true)));
 $("#message-filter").addEventListener("change", () => loadMessages(true).catch((error) => status($("#save-status"), error.message, true)));
@@ -698,4 +700,53 @@ tabs.forEach((tab) => {
     list[nextIndex].focus();
     activateTab(list[nextIndex]);
   });
+});
+
+async function loadRevisions() {
+  if (!can("content:read")) return;
+  const select = $("#revision-select");
+  const previous = select.value;
+  try {
+    const result = await request("/api/admin/revisions");
+    select.replaceChildren(new Option("انتخاب نسخه", ""));
+    for (const revision of result.items) {
+      select.add(new Option(`نسخه ${revision.revision} — ${new Date(revision.createdAt).toLocaleString("fa-IR")}`, revision.id));
+    }
+    if ([...select.options].some((option) => option.value === previous)) select.value = previous;
+  } catch (error) { status($("#revision-status"), error.message, true); }
+}
+$("#publish-draft").addEventListener("click", async (event) => {
+  const button = event.currentTarget;
+  if (!currentSite || !can("content:publish")) return;
+  if (!window.confirm("این پیش‌نویس پس از انتشار برای همهٔ بازدیدکنندگان نمایش داده شود؟")) return;
+  button.disabled = true;
+  try {
+    const result = await request("/api/admin/publish", {
+      method: "POST",
+      body: JSON.stringify({ expectedRevision: currentSite.draftRevision })
+    });
+    currentSite.revision = result.draftRevision;
+    currentSite.draftRevision = result.draftRevision;
+    currentSite.publishedRevision = result.publishedRevision;
+    status($("#save-status"), `نسخهٔ ${result.publishedRevision} منتشر شد.`);
+    await loadRevisions();
+  } catch (error) { status($("#save-status"), error.message, true); }
+  finally { button.disabled = false; }
+});
+$("#refresh-revisions").addEventListener("click", loadRevisions);
+$("#restore-revision").addEventListener("click", async () => {
+  const revisionId = $("#revision-select").value;
+  if (!revisionId || !currentSite) {
+    status($("#revision-status"), "ابتدا یک نسخه انتخاب کنید.", true);
+    return;
+  }
+  if (!window.confirm("این نسخه به پیش‌نویس فعلی بازگردانده شود؟ برای عمومی شدن، انتشار جداگانه لازم است.")) return;
+  try {
+    const result = await request(`/api/admin/revisions/${encodeURIComponent(revisionId)}/restore`, {
+      method: "POST",
+      body: JSON.stringify({ expectedRevision: currentSite.draftRevision })
+    });
+    status($("#revision-status"), `نسخه به پیش‌نویس ${result.draftRevision} بازگردانده شد.`);
+    await loadDashboard();
+  } catch (error) { status($("#revision-status"), error.message, true); }
 });
