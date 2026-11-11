@@ -89,17 +89,43 @@ export function validPageDocument(page) {
   return collectBlockIdsAndCustom(page.blocks, new Set(), new Set(), 0, { value: 0 });
 }
 
+function validElementProps(blocks, definitions, depth = 0) {
+  if (depth > 4) return false;
+  for (const block of blocks) {
+    if (block.type === "columns") {
+      if (!block.data.columns.every((column) => validElementProps(column, definitions, depth + 1))) return false;
+    }
+    if (block.type !== "customElement") continue;
+    const definition = definitions.get(block.data.elementId);
+    if (!definition) return false;
+    const schema = definition.inputSchema;
+    const props = block.data.props;
+    if (Object.keys(props).some((key) => !Object.hasOwn(schema, key))) return false;
+    for (const [key, field] of Object.entries(schema)) {
+      if (!Object.hasOwn(props, key)) {
+        if (field.required) return false;
+        continue;
+      }
+      const value = props[key];
+      if (field.type === "string" && (typeof value !== "string" || value.length > (field.maxLength ?? 4_000))) return false;
+      if (field.type === "number" && (typeof value !== "number" || !Number.isFinite(value)
+        || (field.min !== undefined && value < field.min) || (field.max !== undefined && value > field.max))) return false;
+      if (field.type === "boolean" && typeof value !== "boolean") return false;
+    }
+  }
+  return true;
+}
+
 export function validPageCollection(pages, customElements = []) {
-  if (!Array.isArray(pages) || pages.length > 40) return false;
+  if (!Array.isArray(pages) || pages.length > 40 || !Array.isArray(customElements)) return false;
   const keys = new Set();
-  const elementIds = new Set(Array.isArray(customElements) ? customElements.map((item) => item?.id) : []);
+  const definitions = new Map(customElements.map((item) => [item?.id, item]));
+  if (definitions.size !== customElements.length) return false;
   for (const page of pages) {
     const key = `${page?.locale}:${page?.path}`;
     if (!validPageDocument(page) || keys.has(key)) return false;
     keys.add(key);
-    const referenced = new Set();
-    collectBlockIdsAndCustom(page.blocks, new Set(), referenced, 0, { value: 0 });
-    if ([...referenced].some((id) => !elementIds.has(id))) return false;
+    if (!validElementProps(page.blocks, definitions)) return false;
   }
   return true;
 }
