@@ -168,7 +168,7 @@
     $("#builder-path-input").value = page.path || "/";
     $("#builder-description-input").value = page.description || "";
     $("#builder-locale").value = page.locale || "fa";
-    $("#builder-title-input").oninput = () => { page.title = $("#builder-title-input").value; updatePagePicker(); };
+    $("#builder-title-input").oninput = () => { page.title = $("#builder-title-input").value; const option = $("#builder-page").selectedOptions[0]; if (option) option.textContent = (page.locale === "fa" ? "FA" : "EN") + " · " + page.path + " — " + page.title; };
     $("#builder-description-input").oninput = () => { page.description = $("#builder-description-input").value; };
     $("#builder-path-input").onchange = () => { page.path = $("#builder-path-input").value; updatePagePicker(); };
     $("#builder-locale").onchange = () => { page.locale = $("#builder-locale").value; updatePagePicker(); };
@@ -206,6 +206,7 @@
     $("#builder-block-catalog").append(button);
   }
   $("#builder-page").addEventListener("change", () => { selectedId = null; renderPage(); refreshPreview(true); });
+  $("#builder-viewport").addEventListener("change", () => { const frame = $("#builder-preview-frame"); frame.classList.remove("viewport-desktop", "viewport-tablet", "viewport-mobile"); frame.classList.add("viewport-" + $("#builder-viewport").value); });
   $("#builder-new-page").addEventListener("click", () => {
     ensureDraftArrays();
     const locale = $("#builder-locale").value || "fa";
