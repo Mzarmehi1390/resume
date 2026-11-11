@@ -18,7 +18,7 @@ test("renders page blocks from typed documents and escapes all editor text", () 
     ]
   };
   const html = renderPageDocument(document, baseContext);
-  assert.match(html, /&lt;script&gt;alert(1)&lt;\/script&gt;/);
+  assert.ok(html.includes("&lt;script&gt;alert(1)&lt;/script&gt;"));
   assert.ok(html.includes("&lt;img src=x onerror=alert(1)&gt;"));
   assert.doesNotMatch(html, /<script>alert/);
 });
