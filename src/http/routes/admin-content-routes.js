@@ -14,7 +14,7 @@ export async function handleAdminContentRoutes(req, res, url, dependencies) {
   const {
     sendJson, readBody, jsonRequestAllowed, originAllowed, authorize,
     validProfile, validSite, contentRepository, saveProfile, saveSite,
-    contentBackupManager, audit, log, getProfile, getSite, refreshContent = () => {}
+    contentBackupManager, audit, log, getProfile, getSite, getDraftProfile = getProfile, getDraftSite = getSite, publishContent, listRevisions, restoreRevision, actorOf = () => null, refreshContent = () => {}
   } = dependencies;
   const canRead = (request) => authorize(request, "content:read");
   const canWrite = (request) => authorize(request, "content:write");
@@ -22,8 +22,8 @@ export async function handleAdminContentRoutes(req, res, url, dependencies) {
 
   if (url.pathname === "/api/admin/profile" && req.method === "GET") {
     if (!canRead(req)) return forbidden();
-    res.setHeader("ETag", `"${contentRepository.get().revision}"`);
-    return respond(sendJson, res, 200, getProfile());
+    res.setHeader("ETag", `"${contentRepository.get().draftRevision ?? contentRepository.get().revision}"`);
+    return respond(sendJson, res, 200, getDraftProfile());
   }
   if (url.pathname === "/api/admin/profile" && req.method === "PUT") {
     if (!jsonRequestAllowed(req)) return respond(sendJson, res, 415, { error: "نوع محتوای درخواست باید JSON باشد." });
@@ -36,8 +36,9 @@ export async function handleAdminContentRoutes(req, res, url, dependencies) {
       if (!Number.isSafeInteger(expectedRevision) || expectedRevision < 1) return respond(sendJson, res, 428, { error: "نسخهٔ محتوا ارسال نشده است. ابتدا پروفایل را دوباره دریافت کنید." });
       await saveProfile(nextProfile, expectedRevision);
       audit(req, "profile.updated");
-      res.setHeader("ETag", `"${contentRepository.get().revision}"`);
-      return respond(sendJson, res, 200, { message: "پروفایل ذخیره شد.", profile: getProfile(), revision: contentRepository.get().revision });
+      const revision = contentRepository.get().draftRevision ?? contentRepository.get().revision;
+      res.setHeader("ETag", `"${revision}"`);
+      return respond(sendJson, res, 200, { message: "پیش‌نویس پروفایل ذخیره شد.", profile: getDraftProfile(), revision, draftRevision: revision });
     } catch (error) {
       if (error.code === "REVISION_CONFLICT") return respond(sendJson, res, 409, { error: "پروفایل در نشست دیگری تغییر کرده است. دوباره دریافت و سپس ویرایش کنید.", currentRevision: error.currentRevision });
       return respond(sendJson, res, error.message === "body_too_large" ? 413 : 400, { error: "اطلاعات پروفایل معتبر نیست." });
@@ -45,7 +46,7 @@ export async function handleAdminContentRoutes(req, res, url, dependencies) {
   }
   if (url.pathname === "/api/admin/site" && req.method === "GET") {
     if (!canRead(req)) return forbidden();
-    return respond(sendJson, res, 200, { ...getSite(), profile: getProfile(), revision: contentRepository.get().revision });
+    return respond(sendJson, res, 200, { ...getDraftSite(), profile: getDraftProfile(), revision: contentRepository.get().draftRevision ?? contentRepository.get().revision, draftRevision: contentRepository.get().draftRevision ?? contentRepository.get().revision, publishedRevision: contentRepository.get().publishedRevision ?? contentRepository.get().revision });
   }
   if (url.pathname === "/api/admin/site" && req.method === "PUT") {
     if (!jsonRequestAllowed(req)) return respond(sendJson, res, 415, { error: "نوع محتوای درخواست باید JSON باشد." });
@@ -57,15 +58,67 @@ export async function handleAdminContentRoutes(req, res, url, dependencies) {
       if (!Number.isSafeInteger(nextSite.revision) || nextSite.revision < 1) return respond(sendJson, res, 428, { error: "نسخهٔ محتوا ارسال نشده است. صفحه را تازه‌سازی کنید." });
       // Branding and navigation are administrator-only settings; editors may
       // change content but must not silently alter the site identity.
-      if (!authorize(req, "settings:write") && JSON.stringify(nextSite.settings) !== JSON.stringify(getSite().settings)) {
+      if (!authorize(req, "settings:write") && JSON.stringify(nextSite.settings) !== JSON.stringify(getDraftSite().settings)) {
         return respond(sendJson, res, 403, { error: "تغییر تنظیمات سایت فقط برای مدیر مجاز است." });
       }
-      await saveSite(nextSite, nextSite.revision);
+      const expectedRevision = Number.isSafeInteger(nextSite.draftRevision) ? nextSite.draftRevision : nextSite.revision;
+      if (!Number.isSafeInteger(expectedRevision) || expectedRevision < 1) return respond(sendJson, res, 428, { error: "نسخهٔ پیش‌نویس ارسال نشده است. صفحه را تازه‌سازی کنید." });
+      await saveSite(nextSite, expectedRevision);
       audit(req, "site.updated", { sections: Object.keys(nextSite) });
-      return respond(sendJson, res, 200, { message: "محتوای کامل سایت ذخیره شد.", site: { ...getSite(), profile: getProfile() }, revision: contentRepository.get().revision });
+      const revision = contentRepository.get().draftRevision ?? contentRepository.get().revision;
+      return respond(sendJson, res, 200, { message: "پیش‌نویس محتوا ذخیره شد.", site: { ...getDraftSite(), profile: getDraftProfile() }, revision, draftRevision: revision, publishedRevision: contentRepository.get().publishedRevision ?? revision });
     } catch (error) {
       if (error.code === "REVISION_CONFLICT") return respond(sendJson, res, 409, { error: "این محتوا در نشست دیگری تغییر کرده است. تغییرات خود را کپی کنید، صفحه را تازه‌سازی و سپس دوباره اعمال کنید.", currentRevision: error.currentRevision });
       return respond(sendJson, res, error.message === "body_too_large" ? 413 : 400, { error: "اطلاعات سایت معتبر نیست." });
+    }
+  }
+
+  if (url.pathname === "/api/admin/publish" && req.method === "POST") {
+    if (!jsonRequestAllowed(req)) return respond(sendJson, res, 415, { error: "نوع محتوای درخواست باید JSON باشد." });
+    if (!originAllowed(req)) return respond(sendJson, res, 403, { error: "مبدأ درخواست معتبر نیست." });
+    if (!authorize(req, "content:publish")) return forbidden();
+    try {
+      const body = await readBody(req);
+      if (!Number.isSafeInteger(body.expectedRevision) || body.expectedRevision < 1) {
+        return respond(sendJson, res, 428, { error: "نسخهٔ پیش‌نویس برای انتشار معتبر نیست." });
+      }
+      const actor = actorOf(req);
+      const result = await publishContent(body.expectedRevision, actor?.userId || null);
+      refreshContent();
+      audit(req, "content.published", { draftRevision: body.expectedRevision, publishedRevision: result.publishedRevision });
+      res.setHeader("Cache-Control", "no-store");
+      return respond(sendJson, res, 200, {
+        message: "نسخهٔ پیش‌نویس منتشر شد.",
+        revision: result.revision,
+        draftRevision: result.draftRevision,
+        publishedRevision: result.publishedRevision
+      });
+    } catch (error) {
+      if (error.code === "REVISION_CONFLICT") return respond(sendJson, res, 409, { error: "پیش‌نویس در نشست دیگری تغییر کرده است. دوباره بارگذاری کنید.", currentRevision: error.currentRevision });
+      return respond(sendJson, res, 400, { error: "انتشار این نسخه انجام نشد." });
+    }
+  }
+  if (url.pathname === "/api/admin/revisions" && req.method === "GET") {
+    if (!canRead(req)) return forbidden();
+    res.setHeader("Cache-Control", "no-store");
+    return respond(sendJson, res, 200, { items: listRevisions() });
+  }
+  if (url.pathname.startsWith("/api/admin/revisions/") && url.pathname.endsWith("/restore") && req.method === "POST") {
+    if (!jsonRequestAllowed(req)) return respond(sendJson, res, 415, { error: "نوع محتوای درخواست باید JSON باشد." });
+    if (!originAllowed(req)) return respond(sendJson, res, 403, { error: "مبدأ درخواست معتبر نیست." });
+    if (!canWrite(req)) return forbidden();
+    try {
+      const body = await readBody(req);
+      if (!Number.isSafeInteger(body.expectedRevision) || body.expectedRevision < 1) return respond(sendJson, res, 428, { error: "نسخهٔ پیش‌نویس ارسال نشده است." });
+      const revisionId = decodeURIComponent(url.pathname.slice("/api/admin/revisions/".length, -"/restore".length));
+      const restored = await restoreRevision(revisionId, body.expectedRevision);
+      refreshContent();
+      audit(req, "content.revision.restored", { revisionId, draftRevision: restored.draftRevision });
+      return respond(sendJson, res, 200, { message: "نسخه به پیش‌نویس بازگردانده شد؛ برای عمومی‌شدن آن را منتشر کنید.", revision: restored.revision, draftRevision: restored.draftRevision });
+    } catch (error) {
+      if (error.code === "REVISION_CONFLICT") return respond(sendJson, res, 409, { error: "پیش‌نویس در نشست دیگری تغییر کرده است.", currentRevision: error.currentRevision });
+      if (error.code === "REVISION_NOT_FOUND") return respond(sendJson, res, 404, { error: "نسخهٔ موردنظر پیدا نشد." });
+      return respond(sendJson, res, 400, { error: "بازگردانی نسخه انجام نشد." });
     }
   }
   if (url.pathname === "/api/admin/backups" && req.method === "GET") {
