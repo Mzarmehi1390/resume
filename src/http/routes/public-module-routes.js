@@ -38,7 +38,7 @@ export function handleThemeRoute(req, res, url, {
   getSite, getDraftSite = getSite, authorize = () => false, headers
 }) {
   if (!["GET", "HEAD"].includes(req.method) || url.pathname !== "/theme.css") return false;
-  const preview = url.searchParams?.get("preview") === "1";
+  const preview = (url.searchParams?.get("preview") ?? new URLSearchParams(url.search || "").get("preview")) === "1";
   if (preview && !authorize(req, "content:read")) {
     res.writeHead(403, {
       ...headers,
