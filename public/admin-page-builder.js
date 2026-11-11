@@ -227,10 +227,19 @@
       status($("#save-status"), "المان سفارشی به پیش‌نویس ذخیره شد.");
     } catch (error) { status($("#save-status"), error.message, true); }
   });
-  async function saveBuilderDraft() {
-    const saved = await request("/api/admin/site", {method:"PUT",body:JSON.stringify({...currentSite,revision:currentSite.draftRevision})});
-    currentSite = {...currentSite,...(saved.site||{}),revision:saved.draftRevision,draftRevision:saved.draftRevision,publishedRevision:saved.publishedRevision};
-    updatePagePicker();
+  let saveQueue = Promise.resolve();
+  function saveBuilderDraft() {
+    const operation = saveQueue.catch(() => {}).then(async () => {
+      const saved = await request("/api/admin/site", {method:"PUT",body:JSON.stringify({...currentSite,revision:currentSite.draftRevision})});
+      currentSite.revision = saved.draftRevision;
+      currentSite.draftRevision = saved.draftRevision;
+      currentSite.publishedRevision = saved.publishedRevision;
+      updatePagePicker();
+      refreshPreview(true);
+      return saved;
+    });
+    saveQueue = operation;
+    return operation;
   }
   $("#save-page-builder").addEventListener("click", async () => {
     try {
