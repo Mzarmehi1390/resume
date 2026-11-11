@@ -337,6 +337,7 @@ test("protects and authenticates the admin CMS", async () => {
   assert.equal(messageBackupRestore.status, 200);
   assert.equal((await messageBackupRestore.json()).restored, true);
   currentSite.revision = (await backupRestore.json()).currentRevision;
+  currentSite.draftRevision = currentSite.revision;
   const syncPost = {
     slug: "cms-sync-contract",
     title: "آزمون همگامی محتوا",
@@ -369,6 +370,20 @@ test("protects and authenticates the admin CMS", async () => {
   assert.equal(updated.status, 200);
   const updatedBody = await updated.json();
   assert.equal(updatedBody.revision, currentSite.revision + 1);
+  assert.equal(updatedBody.draftRevision, updatedBody.revision);
+
+  const beforePublish = await (await fetch(`http://127.0.0.1:${port}/api/site`)).json();
+  assert.equal(beforePublish.settings.tagline, initialAdminSite.settings.tagline);
+  assert.ok(!beforePublish.posts.some((post) => post.slug === syncPost.slug));
+  const publishResponse = await fetch(`http://127.0.0.1:${port}/api/admin/publish`, {
+    method: "POST",
+    headers: { cookie, "content-type": "application/json" },
+    body: JSON.stringify({ expectedRevision: updatedBody.draftRevision })
+  });
+  assert.equal(publishResponse.status, 200);
+  const publishBody = await publishResponse.json();
+  assert.equal(publishBody.draftRevision, updatedBody.draftRevision);
+  assert.ok(publishBody.publishedRevision > initialAdminSite.revision);
 
   const publicFa = await (await fetch(`http://127.0.0.1:${port}/api/site`)).json();
   const publicEn = await (await fetch(`http://127.0.0.1:${port}/api/site?lang=en`)).json();
@@ -399,15 +414,16 @@ test("protects and authenticates the admin CMS", async () => {
   const missingRevision = await fetch("http://127.0.0.1:" + port + "/api/admin/site", {
     method: "PUT",
     headers: { cookie, "content-type": "application/json" },
-    body: JSON.stringify({ ...currentSite, revision: undefined })
+    body: JSON.stringify({ ...currentSite, revision: undefined, draftRevision: undefined })
   });
   assert.equal(missingRevision.status, 428);
-  currentSite.revision = updatedBody.revision;
+  currentSite.revision = updatedBody.draftRevision;
+  currentSite.draftRevision = updatedBody.draftRevision;
   assert.equal((await (await fetch(`http://127.0.0.1:${port}/api/site`)).json()).settings.tagline, "چشم‌انداز تازه");
   const staleUpdate = await fetch(`http://127.0.0.1:${port}/api/admin/site`, {
     method: "PUT",
     headers: { cookie, "content-type": "application/json" },
-    body: JSON.stringify({ ...currentSite, revision: currentSite.revision - 1, settings: { ...currentSite.settings, tagline: "stale overwrite" } })
+    body: JSON.stringify({ ...currentSite, revision: currentSite.revision - 1, draftRevision: currentSite.draftRevision - 1, settings: { ...currentSite.settings, tagline: "stale overwrite" } })
   });
   assert.equal(staleUpdate.status, 409);
   assert.equal((await staleUpdate.json()).currentRevision, currentSite.revision);
