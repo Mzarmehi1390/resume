@@ -1,45 +1,43 @@
-# Modular CMS Platform Design
+# Visual CMS and Publishing Platform Design
 
 ## Intent
-Turn the existing portfolio CMS into a reliable, structured publishing system. A content edit must be made once and then appear consistently in server-rendered pages, public APIs, search, localized pages, metadata, and sitemap.
+Build a site-specific first-party CMS for editing content, pages, layout, design tokens, localization, revisions, previews, and releases. A publish must synchronize server-rendered pages, APIs, search, SEO metadata, and sitemap from one source.
 
 ## Current state
-The application already stores a canonical profile/site snapshot in `content-state.json`, validates writes, increments a revision, rejects stale edits, and exposes the same content service to server rendering and public APIs. Search and sitemap also read the current service. The admin UI still asks editors to modify JSON textareas for projects, experience, posts, and navigation; it does not provide a complete locale editor or a draft/preview/publish workflow.
+The dependency-light Node.js application already has validated canonical profile/site data, optimistic revisions, admin roles, SSR, APIs, search, and sitemap. Collections now have structured repeater controls. Changes still publish immediately, pages use hard-coded templates, and there is no visual canvas, draft boundary, preview, layout editor, or custom extension runtime.
 
 ## Goals
-- Keep one canonical, versioned content store. Do not duplicate content in templates or generate executable source code when an editor changes content.
-- Provide structured, accessible CMS controls for the content already supported by the domain model.
-- Make Persian/English overrides editable and keep fallback behavior explicit.
-- Add draft preview and publish boundaries so unfinished content is not exposed publicly.
-- Support reusable page sections through a finite, validated block catalog; render only known block types and escaped data.
-- Preserve optimistic concurrency, authorization capabilities, atomic persistence, and rollback.
-- Prove cross-surface synchronization through integration tests.
+- Visual block editor with pointer and keyboard reorder, add/edit/duplicate/delete, responsive preview, and reusable sections.
+- Editable site layout, navigation/footer, semantic design tokens, SEO, and Persian/English fields.
+- Autosaved drafts, preview, revision history, publish, schedule metadata, rollback, and optimistic concurrency.
+- Public consumers read only published content. Draft preview is authorized, no-store, and noindex.
+- Support versioned front-end custom elements written in code, isolated from the server and host page.
+- Prove draft isolation and post-publish propagation across all public surfaces.
+- Preserve atomic persistence, validation, role capabilities, accessibility, and safe rendering.
 
-## Non-goals
-- Arbitrary JavaScript, raw HTML, PHP, plugins, or editor-authored executable code.
-- A multi-tenant SaaS or multi-replica deployment in the file-store architecture.
-- Publishing personal biography, credentials, images, or testimonials that have not been supplied and approved by the owner.
-- Claiming production readiness without staging, real secrets, domain, and owner content.
+## Scope boundary
+This is a site-specific visual CMS, not the WordPress plugin marketplace, PHP runtime, e-commerce platform, or arbitrary server plugin system. Custom code can define front-end elements using a constrained contract; backend server capabilities remain reviewed application code.
 
-## Architecture decisions
-- `content-state.json` remains the canonical persistence boundary until a separate database migration is justified.
-- The CMS submits typed JSON documents to the existing admin API; domain validation is the server-side authority.
-- Public consumers read a published read model from the content service. Preview uses an authenticated, no-store path and never changes public APIs or cache state.
-- Page composition uses an allowlisted block schema (for example: hero, project grid, rich text, timeline, testimonials, contact CTA). Rich text is a constrained document model, not raw HTML.
-- Each content change is revisioned and auditable. Publish is atomic; failed validation or stale revisions leave the published snapshot unchanged.
-- The implementation remains dependency-free and supports Node.js 20.11 or newer.
+## Architecture
+- Migrate the current canonical document to schema version 2 with draft and published snapshots. On migration, both start as the existing live content.
+- Admin writes only draft. Publish validates the full snapshot, checks expected revision, atomically promotes it, stores an immutable revision, and audits the actor. Public APIs, SSR, search, metadata, and sitemap read only published.
+- Preview is session-authenticated and no-store; no token is embedded in the URL. It is excluded from robots, canonical, sitemap, caches, and analytics.
+- Pages use versioned JSON block trees and an allowlisted render registry. Existing templates remain fallback until page composition is explicitly published. Rich text is structured data, never raw HTML.
+- Theme and layout use validated semantic CSS variables, never arbitrary CSS selectors or URL-bearing values.
+- Custom element records contain name, version, input schema, code, and scoped CSS. Execute only inside an opaque-origin iframe with sandbox allow-scripts (without allow-same-origin), restrictive CSP, no network/connect/storage/forms/top navigation, bounded worker execution and output, and a validated JSON messaging protocol. Never execute CMS code in Node. Unknown versions fail closed.
+- Keep Node.js 20.11+ and avoid runtime dependencies unless a measured requirement justifies them.
 
 ## Acceptance criteria
-1. One successful edit updates the public API, server-rendered page, search result, canonical metadata, and sitemap consistently.
-2. Invalid URLs, unknown block types, oversized fields, and malformed translations are rejected before publication.
-3. Draft edits are visible to authorized preview only; anonymous visitors continue seeing the last published revision.
-4. A stale editor receives a conflict and cannot overwrite a newer revision.
-5. Every published revision can be restored through an authenticated, preview-first rollback flow.
-6. Collection editing supports add, edit, remove, reorder, and clear validation feedback without requiring raw JSON.
-7. English overrides can be edited without erasing Persian canonical content; missing fields follow the documented fallback rules.
-8. No CMS operation writes source files or executes editor-provided content.
+1. Existing v1 content migrates without loss and remains publicly unchanged.
+2. Draft saves never alter anonymous pages, APIs, search, SEO, or sitemap.
+3. Authorized preview sees the draft; anonymous and expired sessions cannot.
+4. Publish is revision-checked, atomic, audited, and synchronizes all public surfaces.
+5. History preview and confirmed rollback work.
+6. Visual editor supports create/edit/reorder/duplicate/delete and keyboard access.
+7. Global style/layout and bilingual content edits are validated and reflected consistently.
+8. Custom code is versioned, sandboxed, bounded, and has no server, network, storage, or host DOM capability.
+9. Stale changes conflict; invalid URLs, blocks, schemas, code sizes, messages, and oversized input never publish.
+10. Automated acceptance tests cover migration, draft isolation, preview auth, publish propagation, history, rollback, and sandbox contracts.
 
-## Release gates outside code
-- Replace sample portfolio content with owner-approved material.
-- Configure hosting secrets, a verified email sender if desired, and persistent private storage.
-- Run staging smoke, browser accessibility, and performance checks on the real deployment configuration.
+## Release gates
+Owner-approved truthful content, production secrets, persistent storage/backups, configured domain/email, and staging visual/security/mobile smoke tests are required before claiming public readiness.
