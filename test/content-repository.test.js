@@ -47,8 +47,8 @@ test("imports legacy content and atomically persists the combined content state"
     assert.equal(afterRestart.profile.name, "Updated profile");
     assert.equal(afterRestart.site.settings.tagline, "Updated tagline");
     const persisted = JSON.parse(await readFile(join(directory, "content-state.json"), "utf8"));
-    assert.equal(persisted.profile.name, "Updated profile");
-    assert.equal(persisted.site.settings.tagline, "Updated tagline");
+    assert.equal(persisted.draft.profile.name, "Updated profile");
+    assert.equal(persisted.draft.site.settings.tagline, "Updated tagline");
   } finally {
     await rm(directory, { recursive: true, force: true });
   }
@@ -118,7 +118,7 @@ test("migrates canonical snapshots created before revision tracking", async () =
     assert.equal(loaded.revision, 1);
     const persisted = JSON.parse(await readFile(join(directory, "content-state.json"), "utf8"));
     assert.equal(persisted.revision, 1);
-    assert.equal(persisted.schemaVersion, 1);
+    assert.equal(persisted.schemaVersion, 2);
   } finally {
     await rm(directory, { recursive: true, force: true });
   }
@@ -139,10 +139,10 @@ test("keeps the canonical schema version during updates and serializes concurren
     assert.equal(results.filter((result) => result.status === "rejected" && result.reason.code === "REVISION_CONFLICT").length, 1);
 
     const persisted = JSON.parse(await readFile(join(directory, "content-state.json"), "utf8"));
-    assert.equal(persisted.schemaVersion, 1);
+    assert.equal(persisted.schemaVersion, 2);
     assert.equal(persisted.revision, initial.revision + 1);
     const restarted = await createRepository(directory).load();
-    assert.equal(restarted.schemaVersion, 1);
+    assert.equal(restarted.schemaVersion, 2);
     assert.equal(restarted.revision, initial.revision + 1);
   } finally {
     await rm(directory, { recursive: true, force: true });
