@@ -31,7 +31,11 @@
     const page = currentPage();
     const path = page?.path || "/";
     const langPath = page?.locale === "en" && path === "/" ? "/en/" : page?.locale === "en" ? "/en" + path : path;
-    $("#builder-preview").href = langPath + (langPath.includes("?") ? "&" : "?") + "preview=1";
+    const previewUrl = langPath + (langPath.includes("?") ? "&" : "?") + "preview=1";
+    $("#builder-preview").href = previewUrl;
+    $("#preview-draft").href = previewUrl;
+    const frame = $("#builder-preview-frame");
+    if (frame && (reloadFrame || !frame.src)) frame.src = previewUrl;
     $("#preview-draft").href = langPath + "?preview=1";
   }
   function updatePagePicker() {
@@ -201,7 +205,7 @@
     const button = document.createElement("button"); button.type = "button"; button.className = "ghost"; button.textContent = "+ " + label; button.addEventListener("click", () => addBlock(type));
     $("#builder-block-catalog").append(button);
   }
-  $("#builder-page").addEventListener("change", () => { selectedId = null; renderPage(); refreshPreview(true); });\n  $("#builder-viewport").addEventListener("change", () => { const frame = $("#builder-preview-frame"); frame.classList.remove("viewport-desktop","viewport-tablet","viewport-mobile"); frame.classList.add("viewport-" + $("#builder-viewport").value); });
+  $("#builder-page").addEventListener("change", () => { selectedId = null; renderPage(); refreshPreview(true); });
   $("#builder-new-page").addEventListener("click", () => {
     ensureDraftArrays();
     const locale = $("#builder-locale").value || "fa";
@@ -269,7 +273,8 @@
     if (event.target.closest("#builder-block-catalog, .builder-block-actions, #builder-new-page, #builder-inspector button")) queueAutosave();
   });
   builderRoot.addEventListener("drop", queueAutosave);
-\n  window.updatePageBuilder = (site) => {
+ = (site) => {
+  window.updatePageBuilder = (site) => {
     currentSite = site;
     ensureDraftArrays();
     updatePagePicker();
