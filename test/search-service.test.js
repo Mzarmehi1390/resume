@@ -19,7 +19,7 @@ const site = {
     { slug: "clarity", title: "طراحی برای وضوح", excerpt: "کاهش پیچیدگی رابط", content: "رابط کاربری خوب مسیر روشن دارد و بازخورد می‌دهد.", date: "۱۴۰۴/۰۱/۰۱", readTime: "۴ دقیقه" },
     { slug: "responsive", title: "طراحی واکنش‌گرا", excerpt: "چیدمان در اندازه‌های مختلف", content: "محتوا باید در هر اندازه منطقی بماند.", date: "۱۴۰۴/۰۲/۰۱", readTime: "۵ دقیقه" }
   ],
-  services: ["توسعه وب‌سایت واکنش‌گرا", "طراحی تجربه کاربری"]
+  services: ["توسعه وب‌سایت واکنش‌گرا", "طراحی تجربه کاربری"],\n  pages: [{schemaVersion:1,path:"/pages/case-study",locale:"fa",title:"مطالعه موردی",description:"طراحی یک داشبورد",blocks:[{id:"intro",type:"richText",version:1,data:{paragraphs:["بهبود تجربه خرید"]}}]}]
 };
 
 function service() {
@@ -147,4 +147,10 @@ test("passes the requested locale from the public search API", async () => {
   assert.equal(calls[0].status, 200);
   assert.equal(calls[0].body.items[0].title, "Designing for clarity");
   assert.equal(calls[0].body.items[0].href, "/en/post.html?slug=clarity");
+});
+test("indexes only current-locale CMS pages and their authored block text", () => {
+  const results = service().search({query:"بهبود تجربه خرید",type:"page",locale:"fa"});
+  assert.equal(results.total,1);
+  assert.equal(results.items[0].href,"/pages/case-study");
+  assert.equal(service().search({query:"بهبود تجربه خرید",type:"page",locale:"en"}).total,0);
 });
