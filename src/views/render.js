@@ -186,7 +186,7 @@ export function renderLegalContent({ kind, locale }) {
         <h2>Information we receive</h2>
         <p>Your name, e-mail address, and message are stored only to reply to you and follow up on your enquiry. Payment data, passwords, or other sensitive data are never collected through this site.</p>
         <h2>Retention and deletion</h2>
-        <p>Messages are kept in the service's private storage and are never sold or shared with third parties for advertising. To request deletion of your message, use the contact page.</p>
+        <p>Messages are kept in the service's private storage and are never sold or used for advertising. If email notifications are enabled, your name, e-mail address, and message are sent to the configured transactional email provider and recipient to deliver the notification. To request deletion of your message, use the contact page.</p>
         <h2>Contact</h2>
         <p>For privacy questions, <a class="text-link" href="/en/contact.html">contact us</a>.</p>
       </article>`;
