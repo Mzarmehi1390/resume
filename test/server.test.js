@@ -353,10 +353,15 @@ test("protects and authenticates the admin CMS", async () => {
     content: "Localized content appears consistently."
   };
   const englishSite = currentSite.i18n?.en || {};
+  const syncPages = [
+    { schemaVersion: 1, path: "/pages/cms-sync", locale: "fa", title: "صفحهٔ یکپارچه", description: "توضیح سئوی یکپارچه", blocks: [{ id: "sync-fa", type: "richText", version: 1, data: { heading: "CMS page sync", paragraphs: ["sync proof text"] } }] },
+    { schemaVersion: 1, path: "/pages/cms-sync", locale: "en", title: "Integrated page", description: "Integrated SEO description", blocks: [{ id: "sync-en", type: "richText", version: 1, data: { heading: "CMS page sync", paragraphs: ["sync proof text"] } }] }
+  ];
   const nextSite = {
     ...currentSite,
     settings: { ...currentSite.settings, tagline: "چشم‌انداز تازه" },
     posts: [...currentSite.posts, syncPost],
+    pages: [...(currentSite.pages || []), ...syncPages],
     i18n: {
       ...(currentSite.i18n || {}),
       en: { ...englishSite, posts: [...(englishSite.posts || []), syncPostEn] }
@@ -379,6 +384,8 @@ test("protects and authenticates the admin CMS", async () => {
   assert.equal(authenticatedPreview.status, 200);
   assert.equal(authenticatedPreview.headers.get("cache-control"), "no-store");
   assert.match(authenticatedPreview.headers.get("x-robots-tag"), /noindex/);
+  assert.equal(authenticatedPreview.headers.get("x-frame-options"), null);
+  assert.match(authenticatedPreview.headers.get("content-security-policy"), /frame-ancestors .self./);
   const previewHtml = await authenticatedPreview.text();
   assert.match(previewHtml, /چشم‌انداز تازه/);
   assert.doesNotMatch(previewHtml, /rel="canonical"/);
@@ -386,6 +393,7 @@ test("protects and authenticates the admin CMS", async () => {
   const beforePublish = await (await fetch(`http://127.0.0.1:${port}/api/site`)).json();
   assert.equal(beforePublish.settings.tagline, initialAdminSite.settings.tagline);
   assert.ok(!beforePublish.posts.some((post) => post.slug === syncPost.slug));
+  assert.ok(!beforePublish.pages?.some((page) => page.path === "/pages/cms-sync"));
   const publishResponse = await fetch(`http://127.0.0.1:${port}/api/admin/publish`, {
     method: "POST",
     headers: { cookie, "content-type": "application/json" },
@@ -401,6 +409,17 @@ test("protects and authenticates the admin CMS", async () => {
   assert.equal(publicFa.settings.tagline, "چشم‌انداز تازه");
   assert.ok(publicFa.posts.some((post) => post.slug === syncPost.slug && post.title === syncPost.title));
   assert.ok(publicEn.posts.some((post) => post.slug === syncPost.slug && post.title === syncPostEn.title));
+  assert.ok(publicFa.pages.some((page) => page.path === "/pages/cms-sync" && page.title === "صفحهٔ یکپارچه"));
+  assert.ok(publicEn.pages.some((page) => page.path === "/pages/cms-sync" && page.title === "Integrated page"));
+  const searchPage = await (await fetch(`http://127.0.0.1:${port}/api/search?q=sync%20proof&type=page`)).json();
+  assert.ok(searchPage.items.some((item) => item.href === "/pages/cms-sync"));
+  const pagePreview = await fetch(`http://127.0.0.1:${port}/pages/cms-sync?preview=1`, { headers: { cookie } });
+  assert.equal(pagePreview.status, 200);
+  assert.match(await pagePreview.text(), /sync proof text/);
+  const cmsPage = await (await fetch(`http://127.0.0.1:${port}/pages/cms-sync`)).text();
+  assert.match(cmsPage, /sync proof text/);
+  const cmsSitemap = await (await fetch(`http://127.0.0.1:${port}/sitemap.xml`)).text();
+  assert.ok(cmsSitemap.includes("/pages/cms-sync"));
 
   const home = await (await fetch(`http://127.0.0.1:${port}/`)).text();
   const journalFa = await (await fetch(`http://127.0.0.1:${port}/journal.html`)).text();
