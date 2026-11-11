@@ -1,3 +1,123 @@
+const collectionFields = {
+  projects: [
+    ["title", "عنوان پروژه"], ["type", "نوع"], ["description", "توضیحات", true],
+    ["tag", "برچسب"], ["accent", "رنگ accent"]
+  ],
+  experience: [
+    ["period", "بازه زمانی"], ["company", "شرکت"], ["role", "عنوان شغلی"],
+    ["description", "توضیحات", true]
+  ],
+  posts: [
+    ["slug", "شناسه لاتین"], ["title", "عنوان"], ["excerpt", "خلاصه", true],
+    ["content", "متن کامل", true], ["date", "تاریخ"], ["readTime", "زمان مطالعه"]
+  ],
+  navigation: [["label", "عنوان"], ["href", "نشانی / مسیر"]]
+};
+const collectionItems = new Map();
+function setupCollectionEditor(name, label) {
+  const textarea = document.querySelector(`[name="${name}"]`);
+  if (!textarea) return;
+  const editor = document.createElement("div");
+  editor.className = "collection-editor";
+  editor.setAttribute("aria-label", `ویرایشگر ${label}`);
+  const toolbar = document.createElement("div");
+  toolbar.className = "collection-toolbar";
+  const count = document.createElement("span");
+  count.className = "muted";
+  const add = document.createElement("button");
+  add.type = "button";
+  add.textContent = `افزودن ${label.slice(0, -1)}`;
+  add.addEventListener("click", () => {
+    const item = Object.fromEntries(collectionFields[name].map(([key]) => [key, ""]));
+    collectionItems.get(name).push(item);
+    syncCollection(name);
+    renderCollection(name);
+  });
+  toolbar.append(count, add);
+  const list = document.createElement("div");
+  list.className = "collection-list";
+  editor.append(toolbar, list);
+  textarea.hidden = true;
+  textarea.setAttribute("aria-hidden", "true");
+  textarea.before(editor);
+  collectionItems.set(name, []);
+  editor.dataset.collection = name;
+  editor._count = count;
+  editor._list = list;
+  editor.addEventListener("input", (event) => {
+    const field = event.target.closest("[data-field]");
+    if (!field) return;
+    const item = collectionItems.get(name)[Number(field.dataset.index)];
+    if (item) {
+      item[field.dataset.field] = field.value;
+      syncCollection(name);
+    }
+  });
+}
+function syncCollection(name) {
+  const textarea = document.querySelector(`[name="${name}"]`);
+  if (textarea) textarea.value = JSON.stringify(collectionItems.get(name) || []);
+}
+function setCollection(name, entries) {
+  const safeEntries = Array.isArray(entries) ? entries : [];
+  collectionItems.set(name, safeEntries.map((entry) => ({ ...entry })));
+  syncCollection(name);
+  renderCollection(name);
+}
+function renderCollection(name) {
+  const editor = document.querySelector(`.collection-editor[data-collection="${name}"]`);
+  if (!editor) return;
+  const items = collectionItems.get(name) || [];
+  editor._count.textContent = `${items.length} مورد`;
+  editor._list.replaceChildren();
+  items.forEach((item, index) => {
+    const card = document.createElement("fieldset");
+    card.className = "collection-item";
+    const legend = document.createElement("legend");
+    legend.textContent = `${collectionFields[name] === collectionFields.posts ? "مطلب" : name === "projects" ? "پروژه" : name === "experience" ? "تجربه" : "پیوند"} ${index + 1}`;
+    card.append(legend);
+    for (const [key, title, multiline] of collectionFields[name]) {
+      const label = document.createElement("label");
+      label.textContent = title;
+      const field = document.createElement(multiline ? "textarea" : "input");
+      if (multiline) field.rows = key === "content" ? 8 : 3;
+      field.value = item[key] == null ? "" : String(item[key]);
+      field.dataset.field = key;
+      field.dataset.index = String(index);
+      field.setAttribute("aria-label", `${title}، مورد ${index + 1}`);
+      label.append(field);
+      card.append(label);
+    }
+    const actions = document.createElement("div");
+    actions.className = "collection-actions";
+    for (const [action, title, disabled] of [
+      ["up", "انتقال به بالا", index === 0],
+      ["down", "انتقال به پایین", index === items.length - 1],
+      ["remove", "حذف", false]
+    ]) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = action === "remove" ? "ghost danger" : "ghost";
+      button.textContent = title;
+      button.disabled = disabled;
+      button.addEventListener("click", () => {
+        if (action === "remove") items.splice(index, 1);
+        else {
+          const target = action === "up" ? index - 1 : index + 1;
+          [items[index], items[target]] = [items[target], items[index]];
+        }
+        syncCollection(name);
+        renderCollection(name);
+      });
+      actions.append(button);
+    }
+    card.append(actions);
+    editor._list.append(card);
+  });
+}
+for (const [name, label] of [["projects", "پروژه‌ها"], ["experience", "تجربه‌ها"], ["posts", "مطالب"], ["navigation", "پیوندها"]]) {
+  setupCollectionEditor(name, label);
+}
 const $ = (s) => document.querySelector(s);
 const loginView = $("#login-view"), dashboard = $("#dashboard");
 const status = (element, text, error = false) => { element.textContent = text; element.className = error ? "error" : "success"; element.setAttribute("role", error ? "alert" : "status"); };
@@ -75,19 +195,19 @@ function fillProfile(profile) {
   const form = $("#profile-form");
   for (const key of ["name", "role", "location", "bio", "avatar"]) form.elements[key].value = profile[key] || "";
   form.elements.skills.value = (profile.skills || []).join("\n");
-  form.elements.projects.value = JSON.stringify(profile.projects || [], null, 2);
-  form.elements.experience.value = JSON.stringify(profile.experience || [], null, 2);
+  setCollection("projects", profile.projects || []);
+  setCollection("experience", profile.experience || []);
 }
 function fillSite(site) {
   currentSite = site;
   fillProfile(site.profile);
   const form = $("#profile-form");
   form.elements.services.value = (site.services || []).join("\n");
-  form.elements.posts.value = JSON.stringify(site.posts || [], null, 2);
+  setCollection("posts", site.posts || []);
   const settings = $("#settings-form");
   for (const key of ["siteName", "tagline", "description", "accent", "defaultTheme"]) settings.elements[key].value = site.settings?.[key] || "";
   settings.elements.showAvailability.checked = site.settings?.showAvailability !== false;
-  settings.elements.navigation.value = JSON.stringify(site.navigation || [], null, 2);
+  setCollection("navigation", site.navigation || []);
 }
 async function refreshBackups() {
   const result = await request("/api/admin/backups");
