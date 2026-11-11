@@ -309,7 +309,8 @@ const handle = createHttpHandler({
     }),
     (req, res, url, headers) => handlePublicPageRoute(req, res, url, {
       publicDir, readFile: readFileAsync, siteUrl, headers, log,
-      getSite: contentService.getSite, getProfile: contentService.getProfile
+      getSite: contentService.getSite, getProfile: contentService.getProfile,
+      getDraftSite: contentService.getDraftSite, getDraftProfile: contentService.getDraftProfile, authorize
     }),
     (req, res, url) => handleNotificationRoutes(req, res, url, {
       sendJson, readBody, jsonRequestAllowed, originAllowed,
