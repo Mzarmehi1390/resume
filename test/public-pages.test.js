@@ -318,6 +318,8 @@ test("renders a private no-store preview from the draft without public canonical
   assert.equal(handled, true);
   assert.equal(res.status, 200);
   assert.equal(res.headers["Cache-Control"], "no-store");
+  assert.equal(res.headers["X-Frame-Options"], undefined);
+  assert.match(res.headers["Content-Security-Policy"], /frame-ancestors 'self'/);
   assert.match(res.headers["X-Robots-Tag"], /noindex/);
   assert.match(res.body, /Draft only/);
   assert.doesNotMatch(res.body, /rel="canonical"/);
