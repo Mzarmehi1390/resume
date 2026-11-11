@@ -44,7 +44,8 @@ function validProfileContent(value) {
     && value.projects.every((item) => isRecord(item)
       && ["title", "type", "description", "tag", "accent"].every(
         (key) => typeof item[key] === "string" && item[key].length <= 500
-      ))
+      )
+      && (item.href === undefined || isSafeHref(item.href)))
     && Array.isArray(value.experience)
     && value.experience.length <= 50
     && value.experience.every((item) => isRecord(item)
