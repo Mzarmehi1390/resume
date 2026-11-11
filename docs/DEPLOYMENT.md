@@ -89,13 +89,13 @@ docker run -d --name portfolio \
   liquid-glass-portfolio
 ```
 
-- healthcheck تصویر روی `/healthz` است.
+- healthcheck تصویر روی `/readyz` است؛ در دسترس نبودن storage نوشتنی، container را ناسالم علامت می‌زند.
 - کاربر `node` (غیر root) اجرا می‌کند؛ volume باید قابل نوشتن برای این کاربر باشد.
 - برای چند replica به‌جای فایل‌محور، session/rate-limit را به فروشگاه مشترک منتقل کنید ([مدل داده](./DATA-MODEL.md)).
 
 ### Render
 
-`render.yaml` موجود است: `healthCheckPath: /healthz`، دیسک ۱ گیگابایت روی `.../data` و `SITE_URL`، `ADMIN_EMAIL`، `ADMIN_PASSWORD` و `MESSAGE_RETENTION_DAYS` به‌صورت ورودی‌های استقرار. همهٔ این چهار مقدار را در داشبورد تنظیم کنید. اگر ایمیل تماس لازم است، `EMAIL_API_KEY`، `EMAIL_FROM` و `CONTACT_NOTIFICATION_EMAIL` را هم در داشبورد بگذارید؛ هر سه باید تنظیم شوند. `HOST=0.0.0.0` و `PORT` توسط پلتفرم مدیریت می‌شود.
+`render.yaml` موجود است: `healthCheckPath: /readyz`، دیسک ۱ گیگابایت روی `.../data` و `SITE_URL`، `ADMIN_EMAIL`، `ADMIN_PASSWORD` و `MESSAGE_RETENTION_DAYS` به‌صورت ورودی‌های استقرار. همهٔ این چهار مقدار را در داشبورد تنظیم کنید. اگر ایمیل تماس لازم است، `EMAIL_API_KEY`، `EMAIL_FROM` و `CONTACT_NOTIFICATION_EMAIL` را هم در داشبورد بگذارید؛ هر سه باید تنظیم شوند. `HOST=0.0.0.0` و `PORT` توسط پلتفرم مدیریت می‌شود.
 
 ## ۵. پشتیبان‌گیری و بازیابی
 
