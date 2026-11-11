@@ -336,3 +336,21 @@ test("denies anonymous draft previews", async () => {
   assert.equal(res.status, 403);
   assert.equal(res.headers["Cache-Control"], "no-store");
 });
+
+test("renders an authored page document through the shared server renderer", async () => {
+  const res = response();
+  const document = {
+    schemaVersion: 1, path: "/", locale: "fa", title: "صفحهٔ طراحی‌شده", description: "توضیح سفارشی",
+    blocks: [{ id: "intro", type: "hero", version: 1, data: { title: "محتوای CMS", body: "بلوک از مدل مرکزی" } }]
+  };
+  const authoredSite = { ...site, pages: [document] };
+  await handlePublicPageRoute(
+    { method: "GET" },
+    res,
+    new URL("https://example.com/"),
+    pageDependencies({ getSite: () => authoredSite, getDraftSite: () => authoredSite })
+  );
+  assert.match(res.body, /<title>صفحهٔ طراحی‌شده<\/title>/);
+  assert.match(res.body, /محتوای CMS/);
+  assert.match(res.body, /بلوک از مدل مرکزی/);
+});
