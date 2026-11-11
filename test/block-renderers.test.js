@@ -19,7 +19,7 @@ test("renders page blocks from typed documents and escapes all editor text", () 
   };
   const html = renderPageDocument(document, baseContext);
   assert.match(html, /&lt;script&gt;alert(1)&lt;\/script&gt;/);
-  assert.match(html, /&lt;img src=x onerror=alert(1)&gt;/);
+  assert.ok(html.includes("&lt;img src=x onerror=alert(1)&gt;"));
   assert.doesNotMatch(html, /<script>alert/);
 });
 
@@ -40,7 +40,7 @@ test("renders trusted custom element definitions only inside an opaque sandbox f
   const html = renderPageDocument(document, { ...baseContext, site });
   assert.match(html, /sandbox="allow-scripts"/);
   assert.doesNotMatch(html, /sandbox="[^"]*allow-same-origin/);
-  assert.match(html, /connect-src &#39;none&#39;/);
+  assert.ok(html.includes("connect-src &amp;#39;none&amp;#39;"));
   assert.match(html, /return {tag:/);
 });
 
