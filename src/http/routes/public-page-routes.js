@@ -184,6 +184,9 @@ export async function handlePublicPageRoute(req, res, url, {
   siteUrl,
   getSite,
   getProfile,
+  getDraftSite = getSite,
+  getDraftProfile = getProfile,
+  authorize = () => false,
   headers,
   log = () => {}
 }) {
@@ -192,11 +195,17 @@ export async function handlePublicPageRoute(req, res, url, {
   const page = PAGE_FILES[prefixed.pathname];
   if (!page) return false;
 
+  const preview = url.searchParams.get("preview") === "1";
+  if (preview && !authorize(req, "content:read")) {
+    res.writeHead(403, { ...headers, "Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow" });
+    res.end(req.method === "HEAD" ? undefined : "Forbidden");
+    return true;
+  }
   const locale = resolveLocale(prefixed.locale, url.searchParams.get("lang"));
   const meta = LOCALE_META[locale];
   const t = createTranslator(locale);
-  const site = getSite();
-  const profile = getProfile();
+  const site = preview ? getDraftSite() : getSite();
+  const profile = preview ? getDraftProfile() : getProfile();
 
   // Localized content is used only for metadata here; the client renders the
   // same localized content from /api/site?lang=.
@@ -279,9 +288,14 @@ export async function handlePublicPageRoute(req, res, url, {
     output = output.replace("</head>", '  <link rel="stylesheet" href="/theme.css" />\n  </head>');
   }
 
-  const etag = etagFor(output);
+  if (preview) {
+    output = output.replace(/\\s*<link\\s+rel="canonical"[^>]*>/gi, "");
+    output = output.replace(/\\s*<link\\s+rel="alternate"\\s+hreflang="[^"]+"[^>]*>/gi, "");
+    output = output.replace("</head>", `  <meta name="robots" content="noindex,nofollow,noarchive" />\\n  </head>`);
+  }
+  const etag = preview ? null : etagFor(output);
   const vary = "Accept-Encoding, Accept-Language, Cookie";
-  if (isNotModified(req, etag)) {
+  if (!preview && isNotModified(req, etag)) {
     res.writeHead(304, { ...headers, "ETag": etag, "Cache-Control": "no-cache", "Vary": vary });
     res.end();
     return true;
@@ -290,8 +304,8 @@ export async function handlePublicPageRoute(req, res, url, {
   res.writeHead(200, {
     ...headers,
     "Content-Type": "text/html; charset=utf-8",
-    "Cache-Control": "no-cache",
-    "ETag": etag,
+    "Cache-Control": preview ? "no-store" : "no-cache",
+    ...(preview ? { "X-Robots-Tag": "noindex, nofollow, noarchive" } : { "ETag": etag }),
     "Vary": vary,
     ...(encoded.encoding ? { "Content-Encoding": encoded.encoding } : {})
   });
