@@ -27,7 +27,7 @@
     currentSite.customElements ||= [];
     currentSite.design ||= {};
   }
-  function refreshPreview() {
+  function refreshPreview(reloadFrame = false) {
     const page = currentPage();
     const path = page?.path || "/";
     const langPath = page?.locale === "en" && path === "/" ? "/en/" : page?.locale === "en" ? "/en" + path : path;
@@ -201,7 +201,7 @@
     const button = document.createElement("button"); button.type = "button"; button.className = "ghost"; button.textContent = "+ " + label; button.addEventListener("click", () => addBlock(type));
     $("#builder-block-catalog").append(button);
   }
-  $("#builder-page").addEventListener("change", () => { selectedId = null; renderPage(); });
+  $("#builder-page").addEventListener("change", () => { selectedId = null; renderPage(); refreshPreview(true); });\n  $("#builder-viewport").addEventListener("change", () => { const frame = $("#builder-preview-frame"); frame.classList.remove("viewport-desktop","viewport-tablet","viewport-mobile"); frame.classList.add("viewport-" + $("#builder-viewport").value); });
   $("#builder-new-page").addEventListener("click", () => {
     ensureDraftArrays();
     const locale = $("#builder-locale").value || "fa";
@@ -241,7 +241,35 @@
       await saveBuilderDraft(); status($("#save-status"), "صفحه و توکن‌های ظاهر در پیش‌نویس ذخیره شدند؛ برای عمومی‌شدن، انتشار را بزنید.");
     } catch (error) { status($("#save-status"), error.message, true); }
   });
-  window.updatePageBuilder = (site) => {
+
+  let autosaveTimer = null;
+  const builderRoot = $(".page-builder");
+  const queueAutosave = () => {
+    clearTimeout(autosaveTimer);
+    autosaveTimer = setTimeout(async () => {
+      try {
+        await saveBuilderDraft();
+        status($("#save-status"), "تغییرات به‌صورت خودکار در پیش‌نویس ذخیره شد.");
+      } catch (error) {
+        status($("#save-status"), error.message + " — برای ادامه، تعارض نسخه را بررسی کنید.", true);
+      }
+    }, 1_000);
+  };
+  builderRoot.addEventListener("input", (event) => {
+    if (event.target.closest(".custom-element-editor")) return;
+    if (event.target.closest(".builder-toolbar") && event.target.id === "builder-preview") return;
+    queueAutosave();
+  });
+  builderRoot.addEventListener("change", (event) => {
+    if (event.target.closest(".custom-element-editor") || event.target.id === "builder-viewport") return;
+    queueAutosave();
+  });
+  builderRoot.addEventListener("click", (event) => {
+    if (event.target.closest("#save-page-builder, #save-custom-element, .custom-element-editor, #builder-viewport")) return;
+    if (event.target.closest("#builder-block-catalog, .builder-block-actions, #builder-new-page, #builder-inspector button")) queueAutosave();
+  });
+  builderRoot.addEventListener("drop", queueAutosave);
+\n  window.updatePageBuilder = (site) => {
     currentSite = site;
     ensureDraftArrays();
     updatePagePicker();
