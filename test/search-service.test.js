@@ -19,7 +19,8 @@ const site = {
     { slug: "clarity", title: "طراحی برای وضوح", excerpt: "کاهش پیچیدگی رابط", content: "رابط کاربری خوب مسیر روشن دارد و بازخورد می‌دهد.", date: "۱۴۰۴/۰۱/۰۱", readTime: "۴ دقیقه" },
     { slug: "responsive", title: "طراحی واکنش‌گرا", excerpt: "چیدمان در اندازه‌های مختلف", content: "محتوا باید در هر اندازه منطقی بماند.", date: "۱۴۰۴/۰۲/۰۱", readTime: "۵ دقیقه" }
   ],
-  services: ["توسعه وب‌سایت واکنش‌گرا", "طراحی تجربه کاربری"],\n  pages: [{schemaVersion:1,path:"/pages/case-study",locale:"fa",title:"مطالعه موردی",description:"طراحی یک داشبورد",blocks:[{id:"intro",type:"richText",version:1,data:{paragraphs:["بهبود تجربه خرید"]}}]}]
+  services: ["توسعه وب‌سایت واکنش‌گرا", "طراحی تجربه کاربری"],
+  pages: [{schemaVersion:1,path:"/pages/case-study",locale:"fa",title:"مطالعه موردی",description:"طراحی یک داشبورد",blocks:[{id:"intro",type:"richText",version:1,data:{paragraphs:["بهبود تجربه خرید"]}}]}]
 };
 
 function service() {
