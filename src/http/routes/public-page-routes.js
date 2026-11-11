@@ -217,6 +217,7 @@ export async function handlePublicPageRoute(req, res, url, {
   const responseHeaders = preview ? { ...headers } : headers;
   if (preview) {
     delete responseHeaders["X-Frame-Options"];
+    res.removeHeader?.("X-Frame-Options");
     if (typeof responseHeaders["Content-Security-Policy"] === "string") {
       responseHeaders["Content-Security-Policy"] = responseHeaders["Content-Security-Policy"]
         .replace(/frame-ancestors\s+[^;]+/i, "frame-ancestors 'self'");
