@@ -389,6 +389,11 @@ test("protects and authenticates the admin CMS", async () => {
   const previewHtml = await authenticatedPreview.text();
   assert.match(previewHtml, /چشم‌انداز تازه/);
   assert.doesNotMatch(previewHtml, /rel="canonical"/);
+  const draftPagePreview = await fetch(`http://127.0.0.1:${port}/pages/cms-sync?preview=1`, { headers: { cookie } });
+  assert.equal(draftPagePreview.status, 200);
+  assert.match(await draftPagePreview.text(), /sync proof text/);
+  const anonymousDraftPagePreview = await fetch(`http://127.0.0.1:${port}/pages/cms-sync?preview=1`);
+  assert.equal(anonymousDraftPagePreview.status, 403);
 
   const beforePublish = await (await fetch(`http://127.0.0.1:${port}/api/site`)).json();
   assert.equal(beforePublish.settings.tagline, initialAdminSite.settings.tagline);
