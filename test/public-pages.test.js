@@ -44,7 +44,7 @@ function pageDependencies(overrides = {}) {
     siteUrl: "https://example.com",
     getSite: () => site,
     getProfile: () => profile,
-    headers: { "X-Content-Type-Options": "nosniff" },
+    headers: { "X-Content-Type-Options": "nosniff", "X-Frame-Options": "DENY", "Content-Security-Policy": "default-src 'self'; frame-ancestors 'none'; frame-src 'self'" },
     log: () => {},
     ...overrides
   };
