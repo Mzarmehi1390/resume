@@ -1,6 +1,7 @@
 const isRecord = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
 const text = (value, max = 2_000, required = false) =>
   typeof value === "string" && value.length <= max && (!required || value.trim().length > 0);
+const optionalText = (value, max = 2_000) => value === undefined || text(value, max);
 const safeHref = (value) => {
   if (typeof value !== "string" || !value || /[\u0000-\u001f\u007f\\]/.test(value)) return false;
   if (value.startsWith("/") && !value.startsWith("//")) return true;
@@ -36,11 +37,11 @@ function collectBlockIdsAndCustom(blocks, ids, customIds, depth, count) {
     const data = block.data;
     switch (block.type) {
       case "hero":
-        if (!text(data.eyebrow, 160) || !text(data.title, 500, true) || !text(data.body, 4_000)
-          || !text(data.ctaLabel, 120) || (data.ctaHref !== undefined && (!text(data.ctaHref, 300) || !safeHref(data.ctaHref)))) return false;
+        if (!optionalText(data.eyebrow, 160) || !text(data.title, 500, true) || !optionalText(data.body, 4_000)
+          || !optionalText(data.ctaLabel, 120) || (data.ctaHref !== undefined && (!text(data.ctaHref, 300) || !safeHref(data.ctaHref)))) return false;
         break;
       case "richText":
-        if (!text(data.heading, 300) || !Array.isArray(data.paragraphs) || data.paragraphs.length > 30
+        if (!optionalText(data.heading, 300) || !Array.isArray(data.paragraphs) || data.paragraphs.length > 30
           || !data.paragraphs.every((paragraph) => text(paragraph, 4_000, true))) return false;
         break;
       case "projectGrid":
@@ -49,10 +50,10 @@ function collectBlockIdsAndCustom(blocks, ids, customIds, depth, count) {
       case "services":
       case "testimonials":
       case "postList":
-        if (!text(data.heading, 300) || (data.limit !== undefined && (!Number.isInteger(data.limit) || data.limit < 1 || data.limit > 50))) return false;
+        if (!optionalText(data.heading, 300) || (data.limit !== undefined && (!Number.isInteger(data.limit) || data.limit < 1 || data.limit > 50))) return false;
         break;
       case "contactCta":
-        if (!text(data.title, 500, true) || !text(data.body, 2_000)
+        if (!text(data.title, 500, true) || !optionalText(data.body, 2_000)
           || !text(data.label, 120, true) || !text(data.href, 300) || !safeHref(data.href)) return false;
         break;
       case "spacer":
@@ -60,7 +61,7 @@ function collectBlockIdsAndCustom(blocks, ids, customIds, depth, count) {
         break;
       case "image":
         if (!safeImage(data.src) || !text(data.alt, 300, true)
-          || !text(data.caption, 500) || (data.href !== undefined && !safeHref(data.href))) return false;
+          || !optionalText(data.caption, 500) || (data.href !== undefined && !safeHref(data.href))) return false;
         break;
       case "columns":
         if (!Array.isArray(data.columns) || data.columns.length < 2 || data.columns.length > 3
