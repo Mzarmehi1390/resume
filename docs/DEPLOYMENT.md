@@ -15,17 +15,20 @@
 | `NODE_ENV` | خیر | — | `production` باعث HSTS، کوکی `__Host-` و لاگ فایل می‌شود |
 | `PORT` | خیر | `3000` | ۱ تا ۶۵۵۳۵ |
 | `HOST` | خیر | `0.0.0.0` | آدرس listen |
-| `SITE_URL` | production | `http://localhost:3000` | مبنای canonical/sitemap؛ بدون اسلش انتهایی |
-| `DATA_DIR` | production | `./data` | مسیر مطلق یا نسبی به ریشه پروژه |
-| `ADMIN_PASSWORD` | production | فقط dev | رمز مدیر اولیه؛ حداقل ۱۰ نویسه |
-| `ADMIN_EMAIL` | خیر | `admin@example.com` | ایمیل مدیر اولیه |
+| `SITE_URL` | production | `http://localhost:3000` | الزامی در production؛ مبنای canonical/sitemap و origin تنها |
+| `DATA_DIR` | خیر | `./data` | مسیر مطلق یا نسبی به ریشه پروژه؛ در production باید volume پایدار باشد |
+| `ADMIN_PASSWORD` | production | فقط dev | الزامی در production؛ رمز مدیر اولیه حداقل ۱۰ نویسه |
+| `ADMIN_EMAIL` | production | `admin@example.com` در dev | الزامی در production؛ ایمیل مدیر اولیه |
 | `ADMIN_NAME` | خیر | `Site administrator` | نام نمایشی مدیر اولیه |
-| `ALLOW_REGISTRATION` | خیر | `true` | `false` ثبت‌نام عمومی را می‌بندد |
-| `MESSAGE_RETENTION_DAYS` | خیر | `0` | حذف خودکار پیام‌های قدیمی‌تر از N روز (۰ = غیرفعال) |
+| `ALLOW_REGISTRATION` | خیر | `false` | ثبت‌نام عمومی فقط با `true` فعال می‌شود |
+| `MESSAGE_RETENTION_DAYS` | production | `0` در dev | در production صریح تنظیم شود؛ حذف خودکار پیام‌های قدیمی‌تر از N روز (۰ = نگهداری نامحدود) |
 | `LOG_LEVEL` | خیر | `info` | `debug/info/warn/error/silent` |
 | `TRUST_PROXY` | خیر | `false` | فقط پشت پروکسی معتمد |
 | `TRUST_PROXY_ADDRESSES` | خیر | خالی | لیست IP پروکسی‌ها (بدون CIDR) |
 | `TRUST_PROXY_HOPS` | خیر | `1` | تعداد hop معتمد از سمت راست |
+| `EMAIL_API_KEY` | اختیاری | خالی | کلید Resend؛ برای فعال‌سازی ایمیل هر سه متغیر ایمیل لازم‌اند |
+| `EMAIL_FROM` | اختیاری | خالی | فرستنده تأییدشده در Resend |
+| `CONTACT_NOTIFICATION_EMAIL` | اختیاری | خالی | گیرنده اعلان‌های فرم تماس |
 
 نمونه کامل در [`.env.example`](../.env.example) است. هیچ‌وقت `.env` را commit نکنید.
 
@@ -43,7 +46,7 @@ npm run verify       # syntax + همه تست‌ها
 
 ## ۴. Staging و Production
 
-1. `NODE_ENV=production` و `SITE_URL=https://…` را تنظیم کنید.
+1. `NODE_ENV=production`، `SITE_URL=https://…`، `ADMIN_EMAIL` واقعی و `MESSAGE_RETENTION_DAYS` را تنظیم کنید.
 2. `ADMIN_PASSWORD` را از secret manager تزریق کنید (نه در فایل تصویر یا repository).
 3. یک volume خصوصی و پایدار روی `DATA_DIR` مانت کنید؛ کل پوشه `data/` (شامل `uploads/`، `backups/`، `message-backups/`، `sessions.json`، لاگ‌ها) باید پایدار باشد.
 4. پشت پروکسی TLS اجرا کنید. برای Nginx:
@@ -92,7 +95,7 @@ docker run -d --name portfolio \
 
 ### Render
 
-`render.yaml` موجود است: `healthCheckPath: /healthz`، دیسک ۱ گیگابایت روی `.../data` و متغیرهای `SITE_URL`/`ADMIN_*` به‌صورت secret. `ADMIN_PASSWORD` و `SITE_URL` را در داشبورد تنظیم کنید. `HOST=0.0.0.0` و `PORT` توسط پلتفرم مدیریت می‌شود.
+`render.yaml` موجود است: `healthCheckPath: /healthz`، دیسک ۱ گیگابایت روی `.../data` و `SITE_URL`، `ADMIN_EMAIL`، `ADMIN_PASSWORD` و `MESSAGE_RETENTION_DAYS` به‌صورت ورودی‌های استقرار. همهٔ این چهار مقدار را در داشبورد تنظیم کنید. اگر ایمیل تماس لازم است، `EMAIL_API_KEY`، `EMAIL_FROM` و `CONTACT_NOTIFICATION_EMAIL` را هم در داشبورد بگذارید؛ هر سه باید تنظیم شوند. `HOST=0.0.0.0` و `PORT` توسط پلتفرم مدیریت می‌شود.
 
 ## ۵. پشتیبان‌گیری و بازیابی
 
@@ -112,5 +115,5 @@ docker run -d --name portfolio \
 ## ۷. محدودیت‌های استقرار تک‌نمونه‌ای
 
 - rate limit و session در حافظه/فایل هستند؛ چند replica بدون فروشگاه مشترک پشتیبانی نمی‌شود.
-- email ارسال نمی‌شود (اعلان‌ها در پنل هستند)؛ برای بازیابی رمز/تأیید ایمیل باید SMTP اضافه شود.
+- ارسال ایمیل تماس به‌صورت اختیاری از طریق Resend پشتیبانی می‌شود؛ برای فعال‌سازی، سه متغیر ایمیل را کامل تنظیم کنید. پیام پیش از ارسال در پنل ذخیره می‌شود و خطای provider مانع ثبت پیام نیست. بازیابی رمز و تأیید ایمیل هنوز وجود ندارد؛ این اعلان‌ها هم صف پایدار/تلاش مجدد ندارند.
 - سیاست نگهداری پیام با `MESSAGE_RETENTION_DAYS` قابل فعال‌سازی است؛ برای حذف فوری/انتخابی از پنل استفاده کنید.
