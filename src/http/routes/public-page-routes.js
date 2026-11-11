@@ -148,7 +148,7 @@ function applyServerRendering(html, {
     const heading = escapeHtml(pageDocument.title);
     const mainId = page.key === "home" ? "top" : "main-content";
     output = output.replace(
-      /<main[^>]*>[\\s\\S]*?<\\/main>/i,
+      /<main[^>]*>[\s\S]*?<\/main>/i,
       '<main id="' + mainId + '" tabindex="-1"><section class="page-hero"><h1 id="page-title">' + heading + '</h1></section><div class="page-composition">' + content + '</div></main>'
     );
   } else if (page.key === "home") {
