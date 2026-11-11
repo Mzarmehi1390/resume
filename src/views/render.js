@@ -128,7 +128,7 @@ function paginationHtml({ currentPage, totalPages, hrefFor, label }) {
 /** Secondary page body (the value of #page-content). */
 export function renderPageContent({ page, site, profile, post, t, locale, pageNumber = 1, query = "" }) {
   if (page === "work") {
-    return `<div class="page-grid">${projectCards(profile.projects)}</div>`;
+    return `<div class="page-grid">${projectCards(profile.projects, locale)}</div>`;
   }
   if (page === "about") {
     const testimonial = (site.testimonials || [])[0];
