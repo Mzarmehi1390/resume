@@ -214,6 +214,14 @@ export async function handlePublicPageRoute(req, res, url, {
     return true;
   }
   const locale = resolveLocale(prefixed.locale, url.searchParams.get("lang"));
+  const responseHeaders = preview ? { ...headers } : headers;
+  if (preview) {
+    delete responseHeaders["X-Frame-Options"];
+    if (typeof responseHeaders["Content-Security-Policy"] === "string") {
+      responseHeaders["Content-Security-Policy"] = responseHeaders["Content-Security-Policy"]
+        .replace(/frame-ancestors\\s+[^;]+/i, "frame-ancestors 'self'");
+    }
+  }
   const meta = LOCALE_META[locale];
   const t = createTranslator(locale);
   const site = preview ? getDraftSite() : getSite();
@@ -320,7 +328,7 @@ export async function handlePublicPageRoute(req, res, url, {
   }
   const encoded = encodeBody(req, output, "text/html; charset=utf-8");
   res.writeHead(200, {
-    ...headers,
+    ...responseHeaders,
     "Content-Type": "text/html; charset=utf-8",
     "Cache-Control": preview ? "no-store" : "no-cache",
     ...(preview ? { "X-Robots-Tag": "noindex, nofollow, noarchive" } : { "ETag": etag }),
