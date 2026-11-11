@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { BLOCK_TYPES, validCustomElementDefinition, validPageDocument } from "../src/domain/page-schema.js";
+import { BLOCK_TYPES, validCustomElementDefinition, validPageCollection, validPageDocument } from "../src/domain/page-schema.js";
 
 const hero = {
   id: "hero-main",
@@ -36,4 +36,14 @@ test("validates versioned custom element code and its declared input schema", ()
   assert.equal(validCustomElementDefinition({ ...definition, name: "bad name" }), false);
   assert.equal(validCustomElementDefinition({ ...definition, code: "x".repeat(20_001) }), false);
   assert.equal(validCustomElementDefinition({ ...definition, inputSchema: { value: { type: "object" } } }), false);
+});
+
+test("checks custom block properties against the declared element schema", () => {
+  const definition = { id:"rating-card", name:"rating-card", version:1, inputSchema:{ rating:{type:"number",required:true,min:1,max:5} }, code:"return {tag:'p',text:props.rating};", css:"" };
+  const page = { schemaVersion:1,path:"/pages/ratings",locale:"en",title:"Ratings",description:"",blocks:[
+    {id:"rating",type:"customElement",version:1,data:{elementId:"rating-card",props:{rating:5}}}
+  ] };
+  assert.equal(validPageCollection([page],[definition]),true);
+  assert.equal(validPageCollection([{...page,blocks:[{...page.blocks[0],data:{...page.blocks[0].data,props:{rating:7}}}]}],[definition]),false);
+  assert.equal(validPageCollection([{...page,blocks:[{...page.blocks[0],data:{...page.blocks[0].data,props:{rating:5,unexpected:true}}}]}],[definition]),false);
 });
