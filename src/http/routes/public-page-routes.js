@@ -14,6 +14,7 @@ import {
   renderPageContent
 } from "../../views/render.js";
 import { encodeBody, etagFor, isNotModified } from "../content-encoding.js";
+import { renderPageDocument } from "../../views/block-renderers.js";
 
 const PAGE_FILES = Object.freeze({
   "/": { file: "index.html", key: "home" },
@@ -101,6 +102,8 @@ const PAGE_KICKERS = Object.freeze({
  */
 function applyServerRendering(html, {
   page,
+  pageDocument,
+  nonce,
   locale,
   t,
   url,
@@ -140,7 +143,15 @@ function applyServerRendering(html, {
     );
   }
 
-  if (page.key === "home") {
+  if (pageDocument) {
+    const content = renderPageDocument(pageDocument, { profile: localizedProfile, site: localizedSite, locale, nonce });
+    const heading = escapeHtml(pageDocument.title);
+    const mainId = page.key === "home" ? "top" : "main-content";
+    output = output.replace(
+      /<main[^>]*>[\\s\\S]*?<\\/main>/i,
+      '<main id="' + mainId + '" tabindex="-1"><section class="page-hero"><h1 id="page-title">' + heading + '</h1></section><div class="page-composition">' + content + '</div></main>'
+    );
+  } else if (page.key === "home") {
     const content = renderHomeMain({ profile: localizedProfile, site: localizedSite, t, locale });
     output = output.replace(/<main[^>]*>[\s\S]*?<\/main>/i, `<main id="top" tabindex="-1">${content}</main>`);
   } else if (page.key === "privacy" || page.key === "terms") {
@@ -192,7 +203,8 @@ export async function handlePublicPageRoute(req, res, url, {
 }) {
   if (!["GET", "HEAD"].includes(req.method)) return false;
   const prefixed = parseLocalePrefix(url.pathname);
-  const page = PAGE_FILES[prefixed.pathname];
+  const customPath = prefixed.pathname.startsWith("/pages/") && /^[a-z0-9-]{1,64}$/.test(prefixed.pathname.slice(7));
+  const page = PAGE_FILES[prefixed.pathname] || (customPath ? { file: "index.html", key: "custom" } : null);
   if (!page) return false;
 
   const preview = url.searchParams.get("preview") === "1";
@@ -206,6 +218,9 @@ export async function handlePublicPageRoute(req, res, url, {
   const t = createTranslator(locale);
   const site = preview ? getDraftSite() : getSite();
   const profile = preview ? getDraftProfile() : getProfile();
+  const contentPath = prefixed.pathname === "/index.html" ? "/" : prefixed.pathname;
+  const pageDocument = (site.pages || []).find((item) => item.path === contentPath && item.locale === locale);
+  if (page.key === "custom" && !pageDocument) return false;
 
   // Localized content is used only for metadata here; the client renders the
   // same localized content from /api/site?lang=.
@@ -239,8 +254,8 @@ export async function handlePublicPageRoute(req, res, url, {
   const canonical = `${siteUrl}${canonicalPath}${suffix}`;
   const faCanonical = `${siteUrl}${basePath}${suffix}`;
   const enCanonical = `${siteUrl}${localePath(basePath, "en")}${suffix}`;
-  const title = pageTitleFor(page.key, { site: localizedSite, profile: localizedProfile, post, locale, t });
-  const description = post?.excerpt || localizedSite.settings.description;
+  const title = pageDocument?.title || pageTitleFor(page.key, { site: localizedSite, profile: localizedProfile, post, locale, t });
+  const description = pageDocument?.description || post?.excerpt || localizedSite.settings.description;
 
   let html;
   try {
@@ -269,6 +284,8 @@ export async function handlePublicPageRoute(req, res, url, {
 
   output = applyServerRendering(output, {
     page,
+    pageDocument,
+    nonce: (headers["Content-Security-Policy"] || "").match(/nonce-([A-Za-z0-9_-]+)/)?.[1] || "",
     locale,
     t,
     url,
