@@ -15,7 +15,7 @@
     columns: ["ستون‌ها", { columns: [[], []] }]
   };
   const newId = () => "b-" + crypto.randomUUID().replaceAll("-", "").slice(0, 16);
-  let selectedId = null;
+  let selectedId = null;\n  let selectedParentId = null;
   let dragId = null;
 
   function pageList() { return Array.isArray(currentSite?.pages) ? currentSite.pages : []; }
@@ -114,13 +114,88 @@
     fields.push(style);
     return fields;
   }
-  function renderInspector(block) {
+  function findBlock(blocks, id) {
+    for (const block of blocks || []) {
+      if (block.id === id) return block;
+      if (block.type === "columns") {
+        const nested = findBlock(block.data.columns.flat(), id);
+        if (nested) return nested;
+      }
+    }
+    return null;
+  }
+  function removeBlock(blocks, id) {
+    const index = blocks.findIndex((item) => item.id === id);
+    if (index >= 0) { blocks.splice(index, 1); return true; }
+    for (const block of blocks) {
+      if (block.type === "columns" && removeBlock(block.data.columns.flat(), id)) {
+        for (const column of block.data.columns) {
+          const nestedIndex = column.findIndex((item) => item.id === id);
+          if (nestedIndex >= 0) { column.splice(nestedIndex, 1); return true; }
+        }
+      }
+    }
+    return false;
+  }
+  function makeBlock(type, elementId = "") {
+    if (type === "customElement") return {id:newId(),type,version:1,data:{elementId,props:{}}};
+    const template = catalog[type];
+    return template ? {id:newId(),type,version:1,data:structuredClone(template[1])} : null;
+  }
+  function renderInspector(block, parentBlock = null) {
     const inspector = $("#builder-inspector");
     inspector.replaceChildren();
     const title = document.createElement("h4"); title.textContent = "ویژگی‌های بخش"; inspector.append(title);
     for (const field of blockFields(block)) inspector.append(field);
+    if (parentBlock) {
+      const back = document.createElement("button"); back.type = "button"; back.className = "ghost"; back.textContent = "بازگشت به ستون‌ها";
+      back.addEventListener("click", () => { selectedId = parentBlock.id; selectedParentId = null; renderPage(); });
+      inspector.append(back);
+    }
+    if (block.type === "columns") {
+      block.data.columns.forEach((column, columnIndex) => {
+        const group = document.createElement("fieldset");
+        const legend = document.createElement("legend"); legend.textContent = "ستون " + (columnIndex + 1); group.append(legend);
+        for (const type of Object.keys(catalog).filter((item) => item !== "columns")) {
+          const add = document.createElement("button"); add.type = "button"; add.className = "ghost"; add.textContent = "+ " + catalog[type][0];
+          add.addEventListener("click", () => { column.push(makeBlock(type)); renderPage(); });
+          group.append(add);
+        }
+        for (const element of currentSite.customElements || []) {
+          const add = document.createElement("button"); add.type = "button"; add.className = "ghost"; add.textContent = "+ " + element.name;
+          add.addEventListener("click", () => { column.push(makeBlock("customElement", element.id)); renderPage(); });
+          group.append(add);
+        }
+        column.forEach((child, index) => {
+          const row = document.createElement("div"); row.className = "builder-nested-row";
+          const label = document.createElement("span"); label.textContent = (catalog[child.type]?.[0] || child.type) + " " + (index + 1);
+          const edit = document.createElement("button"); edit.type = "button"; edit.className = "ghost"; edit.textContent = "ویرایش";
+          edit.addEventListener("click", () => { selectedId = child.id; selectedParentId = block.id; renderInspector(child, block); });
+          row.append(label, edit);
+          for (const [title, delta] of [["↑",-1],["↓",1]]) {
+            const move = document.createElement("button"); move.type = "button"; move.className = "ghost"; move.textContent = title; move.disabled = index + delta < 0 || index + delta >= column.length;
+            move.addEventListener("click", () => { [column[index],column[index+delta]] = [column[index+delta],column[index]]; renderInspector(block); });
+            row.append(move);
+          }
+          const removeChild = document.createElement("button"); removeChild.type = "button"; removeChild.className = "ghost danger"; removeChild.textContent = "حذف";
+          removeChild.addEventListener("click", () => { column.splice(index,1); renderInspector(block); });
+          row.append(removeChild); group.append(row);
+        });
+        inspector.append(group);
+      });
+    }
     const remove = document.createElement("button"); remove.type = "button"; remove.className = "ghost danger"; remove.textContent = "حذف بخش";
-    remove.addEventListener("click", () => { const page = currentPage(); page.blocks = page.blocks.filter((item) => item.id !== block.id); selectedId = null; renderPage(); });
+    remove.addEventListener("click", () => {
+      const page = currentPage();
+      if (parentBlock) {
+        for (const column of parentBlock.data.columns) {
+          const index = column.findIndex((item) => item.id === block.id);
+          if (index >= 0) column.splice(index, 1);
+        }
+        selectedId = parentBlock.id; selectedParentId = null;
+      } else { removeBlock(page.blocks, block.id); selectedId = null; }
+      renderPage();
+    });
     inspector.append(remove);
   }
   function renderCanvas() {
@@ -131,9 +206,9 @@
       const card = document.createElement("article");
       card.className = "builder-block" + (block.id === selectedId ? " selected" : "");
       card.draggable = true; card.dataset.id = block.id; card.tabIndex = 0;
-      card.addEventListener("click", () => { selectedId = block.id; renderCanvas(); renderInspector(block); });
+      card.addEventListener("click", () => { selectedId = block.id; selectedParentId = null; renderCanvas(); renderInspector(block); });
       card.addEventListener("keydown", (event) => {
-        if (event.key === "Enter" || event.key === " ") { event.preventDefault(); selectedId = block.id; renderCanvas(); renderInspector(block); }
+        if (event.key === "Enter" || event.key === " ") { event.preventDefault(); selectedId = block.id; selectedParentId = null; renderCanvas(); renderInspector(block); }
       });
       card.addEventListener("dragstart", () => { dragId = block.id; });
       card.addEventListener("dragover", (event) => event.preventDefault());
