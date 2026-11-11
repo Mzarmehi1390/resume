@@ -304,6 +304,7 @@ export async function handlePublicPageRoute(req, res, url, {
   if (!output.includes('href="/theme.css"')) {
     output = output.replace("</head>", '  <link rel="stylesheet" href="/theme.css" />\n  </head>');
   }
+  if (preview) output = output.replace('href="/theme.css"', 'href="/theme.css?preview=1"');
 
   if (preview) {
     output = output.replace(/\s*<link\s+rel="canonical"[^>]*>/gi, "");
