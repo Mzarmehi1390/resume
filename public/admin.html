@@ -61,7 +61,7 @@
 
         <div class="grid">
           <section class="panel tab-content" id="editor">
-            <div class="panel-title"><h2>محتوای رزومه و صفحات</h2><button id="save-profile" type="button">ذخیره تغییرات</button></div>
+            <div class="panel-title"><h2>محتوای رزومه و صفحات</h2><div class="cms-publish-tools"><button id="save-profile" type="button">ذخیرهٔ پیش‌نویس</button><a id="preview-draft" href="/?preview=1" target="_blank" rel="noopener noreferrer">پیش‌نمایش نسخهٔ آزمایشی ↗</a><button id="publish-draft" type="button" hidden>انتشار عمومی</button></div></div>
             <form id="profile-form">
               <label>نام<input name="name" /></label>
               <label>عنوان شغلی<input name="role" /></label>
@@ -75,7 +75,7 @@
               <label>خدمات <small>هر خدمت در یک خط</small><textarea name="services" rows="4"></textarea></label>
               <label>مطالب وبلاگ <small>فیلدها را ساخت‌یافته ویرایش کنید</small><textarea name="posts" rows="9"></textarea></label>
             </form>
-            <output id="save-status" role="status" aria-live="polite"></output>
+            <output id="save-status" role="status" aria-live="polite"></output><section class="revision-panel" aria-labelledby="revision-heading"><h3 id="revision-heading">تاریخچهٔ انتشار</h3><div class="revision-tools"><select id="revision-select" aria-label="انتخاب نسخهٔ منتشرشده"><option value="">انتخاب نسخه</option></select><button class="ghost" id="refresh-revisions" type="button">به‌روزرسانی تاریخچه</button><button class="ghost" id="restore-revision" type="button">بازگرداندن به پیش‌نویس</button></div><output id="revision-status" role="status" aria-live="polite"></output></section>
           </section>
 
           <section class="panel tab-content" id="messages-tab" hidden>
