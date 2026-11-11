@@ -85,3 +85,15 @@ button:disabled { opacity: .55; cursor: not-allowed; }
 
 .notification.is-read{opacity:.6}
 .notification .message-actions a{font-size:11px;color:var(--accent)}
+
+.collection-editor { margin: 10px 0 18px; }
+.collection-toolbar, .collection-actions { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.collection-toolbar { margin-bottom: 10px; }
+.collection-item { min-width: 0; margin: 10px 0; padding: 16px; border: 1px solid var(--line); border-radius: 12px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.collection-item legend { padding: 0 8px; color: var(--accent); font-size: 12px; }
+.collection-item label { min-width: 0; }
+.collection-item label:has(textarea) { grid-column: 1 / -1; }
+.collection-item textarea { width: 100%; }
+.collection-actions { grid-column: 1 / -1; justify-content: flex-start; }
+.collection-actions .danger { color: #ff9e9e; }
+@media (max-width: 600px) { .collection-item { grid-template-columns: 1fr; } .collection-item label:has(textarea) { grid-column: auto; } }
