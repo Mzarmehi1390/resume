@@ -60,3 +60,44 @@ test("validates service dependencies", () => {
   assert.throws(() => createContentService({}), /repository/);
   assert.throws(() => createContentService({ repository: {}, initialContent: {} }), /repository/);
 });
+
+test("keeps service public reads pinned to published content until publish succeeds", async () => {
+  let state = {
+    schemaVersion: 2, revision: 1, draftRevision: 1, publishedRevision: 1,
+    draft: { profile: { name: "Draft name" }, site: { title: "Draft title" } },
+    published: { profile: { name: "Live name" }, site: { title: "Live title" } },
+    profile: { name: "Draft name" }, site: { title: "Draft title" }
+  };
+  const repository = {
+    get: () => structuredClone(state),
+    getDraft: () => ({ revision: state.draftRevision, ...structuredClone(state.draft) }),
+    getPublished: () => ({ revision: state.publishedRevision, ...structuredClone(state.published) }),
+    async saveProfile(profile) {
+      state.revision += 1;
+      state.draftRevision = state.revision;
+      state.draft.profile = structuredClone(profile);
+      state.profile = structuredClone(profile);
+      return structuredClone(profile);
+    },
+    async saveSite(site) {
+      state.revision += 1;
+      state.draftRevision = state.revision;
+      state.draft.site = structuredClone(site);
+      state.site = structuredClone(site);
+      return structuredClone(state);
+    },
+    async publish() {
+      state.revision += 1;
+      state.publishedRevision = state.revision;
+      state.published = structuredClone(state.draft);
+      return structuredClone(state);
+    },
+    listRevisions: () => []
+  };
+  const service = createContentService({ repository, initialContent: state });
+  await service.saveSite({ title: "Draft title 2" }, 1);
+  assert.equal(service.getDraftSite().title, "Draft title 2");
+  assert.equal(service.getSite().title, "Live title");
+  await service.publish(2, "admin-1");
+  assert.equal(service.getSite().title, "Draft title 2");
+});
