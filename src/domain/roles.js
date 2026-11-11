@@ -10,6 +10,7 @@ export const ROLES = Object.freeze(["admin", "editor", "member"]);
 export const CAPABILITIES = Object.freeze({
   "content:read": Object.freeze(["admin", "editor"]),
   "content:write": Object.freeze(["admin", "editor"]),
+  "content:publish": Object.freeze(["admin"]),
   "messages:read": Object.freeze(["admin", "editor"]),
   "messages:write": Object.freeze(["admin", "editor"]),
   "uploads:write": Object.freeze(["admin", "editor", "member"]),
