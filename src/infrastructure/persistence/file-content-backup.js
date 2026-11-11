@@ -66,7 +66,7 @@ export function createFileContentBackupManager({ directory, contentRepository })
       const payload = {
         schemaVersion: BACKUP_SCHEMA_VERSION,
         createdAt: new Date().toISOString(),
-        revision: current.revision,
+        revision: current.draftRevision ?? current.revision,
         profile: current.profile,
         site: current.site
       };
@@ -101,26 +101,27 @@ export function createFileContentBackupManager({ directory, contentRepository })
     restore: async (id, { dryRun = true, expectedRevision } = {}) => {
       const backup = await readBackup(id);
       const current = contentRepository.get();
+      const currentDraftRevision = current.draftRevision ?? current.revision;
       const preview = {
         valid: true,
         dryRun,
         backup: { id, createdAt: backup.createdAt, revision: backup.revision },
-        currentRevision: current.revision,
-        nextRevision: current.revision + 1,
+        currentRevision: currentDraftRevision,
+        nextRevision: currentDraftRevision + 1,
         changes: {
           profile: JSON.stringify(current.profile) !== JSON.stringify(backup.profile),
           site: JSON.stringify(current.site) !== JSON.stringify(backup.site)
         }
       };
       if (dryRun) return preview;
-      if (expectedRevision !== current.revision) {
+      if (expectedRevision !== currentDraftRevision) {
         const error = new Error("Content revision conflict");
         error.code = "REVISION_CONFLICT";
-        error.currentRevision = current.revision;
+        error.currentRevision = currentDraftRevision;
         throw error;
       }
       await contentRepository.saveSite({ ...backup.site, profile: backup.profile }, expectedRevision);
-      return { ...preview, dryRun: false, restored: true, currentRevision: contentRepository.get().revision };
+      return { ...preview, dryRun: false, restored: true, currentRevision: contentRepository.get().draftRevision ?? contentRepository.get().revision };
     }
   });
 }
