@@ -15,7 +15,8 @@
     columns: ["ستون‌ها", { columns: [[], []] }]
   };
   const newId = () => "b-" + crypto.randomUUID().replaceAll("-", "").slice(0, 16);
-  let selectedId = null;\n  let selectedParentId = null;
+  let selectedId = null;
+  let selectedParentId = null;
   let dragId = null;
 
   function pageList() { return Array.isArray(currentSite?.pages) ? currentSite.pages : []; }
@@ -93,7 +94,7 @@
       if (definition) for (const [key, schema] of Object.entries(definition.inputSchema || {})) {
         fields.push(createControl(key, data.props?.[key], (v) => { data.props ||= {}; data.props[key] = schema.type === "number" ? Number(v) : schema.type === "boolean" ? v === "true" : v; renderCanvas(); }, false, schema.type === "number" ? "number" : "text"));
       }
-    } else {
+    } else if (block.type !== "columns") {
       add("عنوان بخش", "heading");
       add("تعداد", "limit", false, "number");
     }
@@ -255,15 +256,13 @@
       $("#" + id).onchange = () => { currentSite.design ||= {}; currentSite.design[key] = $("#" + id).value; };
     }
     refreshPreview(); renderCanvas();
-    const selected = page.blocks.find((block) => block.id === selectedId);
-    if (selected) renderInspector(selected); else $("#builder-inspector").replaceChildren(Object.assign(document.createElement("h4"), {textContent:"ویژگی‌های بخش"}), Object.assign(document.createElement("p"), {textContent:"یک بخش را انتخاب کنید."}));
-  }
+    const parent = selectedParentId ? findBlock(page.blocks, selectedParentId) : null;
+    const selected = parent?.type === "columns" ? findBlock(parent.data.columns.flat(), selectedId) : findBlock(page.blocks, selectedId);
+    if (selected) renderInspector(selected, parent); else $("#builder-inspector").replaceChildren(Object.assign(document.createElement("h4"), {textContent:"ویژگی‌های بخش"}), Object.assign(document.createElement("p"), {textContent:"یک بخش را انتخاب کنید."}));
   function addBlock(type) {
     const page = currentPage(); if (!page) return;
-    const template = catalog[type]; if (!template) return;
-    const block = { id: newId(), type, version: 1, data: structuredClone(template[1]) };
-    page.blocks.push(block); selectedId = block.id; renderPage();
-  }
+    const block = makeBlock(type); if (!block) return;
+    page.blocks.push(block); selectedId = block.id; selectedParentId = null; renderPage();
   function updateCustomList() {
     const list = $("#custom-elements-list"); list.replaceChildren();
     for (const element of currentSite.customElements || []) {
