@@ -36,6 +36,27 @@ function parseMessageRetentionDays(value, isProduction = false) {
   return days;
 }
 
+function parseContactEmailConfig(env) {
+  const apiKey = String(env.EMAIL_API_KEY || "").trim();
+  const from = String(env.EMAIL_FROM || "").trim();
+  const recipient = normalizeEmail(env.CONTACT_NOTIFICATION_EMAIL || "");
+  const configuredCount = [apiKey, from, recipient].filter(Boolean).length;
+  if (configuredCount !== 0 && configuredCount !== 3) {
+    throw new TypeError("EMAIL_API_KEY, EMAIL_FROM, and CONTACT_NOTIFICATION_EMAIL must be set together.");
+  }
+  if (configuredCount === 0) return { emailApiKey: "", emailFrom: "", contactNotificationEmail: "" };
+
+  const senderMatch = from.match(/^.*<([^<>]+)>$/);
+  const senderAddress = (senderMatch ? senderMatch[1] : from).trim();
+  if (/[\\u0000-\\u001f\\u007f]/.test(from) || !isValidEmail(senderAddress)) {
+    throw new TypeError("EMAIL_FROM must contain a valid sender e-mail address.");
+  }
+  if (!isValidEmail(recipient)) {
+    throw new TypeError("CONTACT_NOTIFICATION_EMAIL must be a valid e-mail address.");
+  }
+  return { emailApiKey: apiKey, emailFrom: from, contactNotificationEmail: recipient };
+}
+
 function parsePort(value) {
   if (value === undefined || value === null || value === "") return DEFAULT_PORT;
   const port = Number(value);
@@ -114,6 +135,7 @@ export function createServerConfig(env = process.env, rootDirectory = process.cw
     adminName: (env.ADMIN_NAME || "Site administrator").slice(0, 120),
     allowRegistration: env.ALLOW_REGISTRATION === "true",
     messageRetentionDays: parseMessageRetentionDays(env.MESSAGE_RETENTION_DAYS, isProduction),
+    ...parseContactEmailConfig(env),
     logLevel: parseLogLevel(env.LOG_LEVEL)
   });
 }
