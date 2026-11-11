@@ -1,6 +1,6 @@
 import { createServer } from "node:http";
 import crypto from "node:crypto";
-import { existsSync, mkdirSync, readFile, stat } from "node:fs";
+import { accessSync, constants, existsSync, mkdirSync, readFile, stat } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { validProfile, validSite } from "./src/domain/validation.js";
@@ -291,6 +291,7 @@ const handle = createHttpHandler({
     (req, res, url) => handleSystemRoute(req, res, url, {
       sendJson, startedAt, uptime: () => process.uptime(), metrics, isAdmin,
       dataDir, mkdir: mkdirSync, stat,
+      checkWritable: (directory) => accessSync(directory, constants.W_OK),
       getProfile: contentService.getProfile, getSite: contentService.getSite, log
     }),
     (req, res, url, headers) => handlePublicMetadataRoute(req, res, url, {
