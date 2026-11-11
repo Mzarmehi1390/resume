@@ -39,6 +39,22 @@ function excerptOf(text, terms, maxLength = 180) {
   return `${start > 0 ? "…" : ""}${source.slice(start, end).trim()}${end < source.length ? "…" : ""}`;
 }
 
+function pageText(blocks) {
+  const values = [];
+  for (const block of blocks || []) {
+    if (block.type === "columns") {
+      for (const column of block.data.columns || []) values.push(pageText(column));
+      continue;
+    }
+    if (block.type === "customElement") continue;
+    for (const key of ["eyebrow", "title", "heading", "body", "caption", "label"]) {
+      if (typeof block.data?.[key] === "string") values.push(block.data[key]);
+    }
+    if (Array.isArray(block.data?.paragraphs)) values.push(...block.data.paragraphs.filter((item) => typeof item === "string"));
+  }
+  return values.join(" ");
+}
+
 function collectEntries(profile, site, locale) {
   const entries = [];
   for (const [index, project] of (profile.projects || []).entries()) {
@@ -60,6 +76,17 @@ function collectEntries(profile, site, locale) {
       tags: [],
       href: localePath(`/post.html?slug=${encodeURIComponent(post.slug)}`, locale),
       body: post.content
+    });
+  }
+  for (const page of (site.pages || []).filter((item) => item.locale === locale)) {
+    entries.push({
+      type: "page",
+      title: page.title,
+      excerpt: page.description,
+      meta: "",
+      tags: [],
+      href: localePath(page.path, locale),
+      body: pageText(page.blocks)
     });
   }
   for (const [index, service] of (site.services || []).entries()) {
@@ -105,7 +132,7 @@ export function createSearchService({ getProfile, getSite }) {
       if (typeof query !== "string" || query.length > 200) throw new TypeError("Search query is invalid");
       if (!Number.isInteger(page) || page < 1) throw new TypeError("Search page must be a positive integer");
       if (!Number.isInteger(limit) || limit < 1 || limit > 50) throw new TypeError("Search limit must be between 1 and 50");
-      if (!["all", "project", "post", "service", "experience", "stat"].includes(type)) {
+      if (!["all", "project", "post", "page", "service", "experience", "stat"].includes(type)) {
         throw new TypeError("Search type is invalid");
       }
 
