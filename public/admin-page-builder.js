@@ -169,8 +169,8 @@
     $("#builder-locale").value = page.locale || "fa";
     $("#builder-title-input").oninput = () => { page.title = $("#builder-title-input").value; const option = $("#builder-page").selectedOptions[0]; if (option) option.textContent = (page.locale === "fa" ? "FA" : "EN") + " · " + page.path + " — " + page.title; };
     $("#builder-description-input").oninput = () => { page.description = $("#builder-description-input").value; };
-    $("#builder-path-input").onchange = () => { page.path = $("#builder-path-input").value; updatePagePicker(); };
-    $("#builder-locale").onchange = () => { page.locale = $("#builder-locale").value; updatePagePicker(); };
+    $("#builder-path-input").onchange = () => { page.path = $("#builder-path-input").value; updatePagePicker(pageKey(page)); };
+    $("#builder-locale").onchange = () => { page.locale = $("#builder-locale").value; updatePagePicker(pageKey(page)); };
     $("#design-accent").value = currentSite.design?.accent || currentSite.settings?.accent || "#6d5dfc";
     $("#design-surface").value = currentSite.design?.surface || "#ffffff";
     $("#design-text").value = currentSite.design?.text || "#171717";
@@ -211,7 +211,7 @@
     const locale = $("#builder-locale").value || "fa";
     const page = {schemaVersion:1,path:"/pages/new-page",locale,title:"صفحهٔ جدید",description:"",blocks:[{id:newId(),type:"hero",version:1,data:{eyebrow:"",title:"عنوان صفحه",body:"",ctaLabel:"",ctaHref:"/contact.html"}}]};
     page.path = "/pages/new-page-" + Math.random().toString(36).slice(2,7);
-    currentSite.pages.push(page); updatePagePicker(); $("#builder-page").value=pageKey(page); renderPage();
+    currentSite.pages.push(page); updatePagePicker(pageKey(page));
   });
   $("#save-custom-element").addEventListener("click", async () => {
     try {
