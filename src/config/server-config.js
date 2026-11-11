@@ -48,7 +48,7 @@ function parseContactEmailConfig(env) {
 
   const senderMatch = from.match(/^.*<([^<>]+)>$/);
   const senderAddress = (senderMatch ? senderMatch[1] : from).trim();
-  if (/[\\u0000-\\u001f\\u007f]/.test(from) || !isValidEmail(senderAddress)) {
+  if (/[\u0000-\u001f\u007f]/.test(from) || !isValidEmail(senderAddress)) {
     throw new TypeError("EMAIL_FROM must contain a valid sender e-mail address.");
   }
   if (!isValidEmail(recipient)) {
