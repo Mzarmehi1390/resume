@@ -11,6 +11,7 @@ const base = {
   uptime: () => 12.6, metrics: { requests: 9, errors: 2 },
   isAdmin: () => true, dataDir: "/data", mkdir() {},
   stat: (_path, callback) => callback(null),
+  checkWritable() {},
   getProfile: () => ({}), getSite: () => ({})
 };
 
@@ -26,6 +27,20 @@ test("reports readiness only after storage and content checks succeed", async ()
   assert.equal(await handleSystemRoute({ method: "GET" }, res, { pathname: "/readyz" }, base), true);
   assert.equal(res.status, 200);
   assert.deepEqual(res.body.checks, { storage: "ok", configuration: "ok" });
+});
+
+test("fails readiness when the data directory is not writable", async () => {
+  const res = response();
+  const events = [];
+  const deps = {
+    ...base,
+    checkWritable: () => { throw new Error("permission denied"); },
+    log: (...args) => events.push(args)
+  };
+  await handleSystemRoute({ method: "GET", requestId: "req-2" }, res, { pathname: "/readyz" }, deps);
+  assert.equal(res.status, 503);
+  assert.deepEqual(res.body.checks, { storage: "failed", configuration: "failed" });
+  assert.equal(events[0][2].error, "permission denied");
 });
 
 test("returns a safe readiness failure and logs the underlying cause", async () => {
