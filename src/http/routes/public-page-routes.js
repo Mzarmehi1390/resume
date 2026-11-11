@@ -229,7 +229,8 @@ export async function handlePublicPageRoute(req, res, url, {
   const site = preview ? getDraftSite() : getSite();
   const profile = preview ? getDraftProfile() : getProfile();
   const contentPath = prefixed.pathname === "/index.html" ? "/" : prefixed.pathname;
-  const pageDocument = (site.pages || []).find((item) => item.path === contentPath && item.locale === locale);\n  const pageLocales = new Set((site.pages || []).filter((item) => item.path === contentPath).map((item) => item.locale));
+  const pageDocument = (site.pages || []).find((item) => item.path === contentPath && item.locale === locale);
+  const pageLocales = new Set((site.pages || []).filter((item) => item.path === contentPath).map((item) => item.locale));
   if (page.key === "custom" && !pageDocument) return false;
 
   // Localized content is used only for metadata here; the client renders the
