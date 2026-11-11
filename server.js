@@ -385,7 +385,12 @@ const handle = createHttpHandler({
           });
         }
         if (contactEmailService.enabled) {
-          await contactEmailService.sendContactMessage(message);
+          contactEmailService.sendContactMessage(message)
+            .then(() => log("info", "contact.email_sent", { messageId: message.id }))
+            .catch((error) => log("error", "contact.email_failed", {
+              messageId: message.id,
+              code: error.code || "EMAIL_DELIVERY_FAILED"
+            }));
         }
       },
       log
