@@ -173,7 +173,7 @@ const richProfile = {
   bio: "متن معرفی",
   skills: ["JavaScript", "UX"],
   stats: [{ value: "۵+", label: "سال" }],
-  projects: [{ title: "فروشگاه نُوا", type: "فروشگاه", description: "توضیح پروژه", tag: "Full-stack", accent: "violet" }],
+  projects: [{ title: "فروشگاه نُوا", type: "فروشگاه", description: "توضیح پروژه", tag: "Full-stack", accent: "violet", href: "https://example.com/project" }],
   experience: [{ period: "۱۴۰۳", company: "استودیو", role: "توسعه‌دهنده", description: "شرح" }],
   socials: [{ label: "GitHub", href: "https://github.com/example" }]
 };
@@ -213,6 +213,7 @@ test("server-renders the home page body, navigation, and footer", async () => {
   await handlePublicPageRoute({ method: "GET" }, res, new URL("http://localhost/"), richDeps());
   assert.match(res.body, /<main id="top" tabindex="-1">/);
   assert.match(res.body, /فروشگاه نُوا/);
+  assert.match(res.body, /href="https:\/\/example.com\/project" target="_blank" rel="noopener noreferrer"/);
   assert.match(res.body, /JavaScript/);
   assert.match(res.body, /۵\+/);
   assert.match(res.body, /href="\/work.html">پروژه‌ها<\/a>/);
@@ -230,6 +231,7 @@ test("server-renders secondary pages with localized chrome and content", async (
   assert.match(work.body, /Work that makes a difference\./);
   assert.match(work.body, /href="\/en\/work.html" aria-current="page">Work<\/a>/);
   assert.match(work.body, /class="page-grid"/);
+  assert.match(work.body, /href="https:\/\/example.com\/project" target="_blank" rel="noopener noreferrer"/);
   assert.match(work.body, /id="page-title"/);
 
   const about = response();
