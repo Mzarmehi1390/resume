@@ -32,6 +32,7 @@ test("builds an escaped sitemap from current published posts", () => {
   assert.match(res.body, /xmlns:xhtml/);
   assert.match(res.body, /hreflang="en" href="https:\/\/portfolio\.example\/en\/"/);
   assert.match(res.body, /https:\/\/portfolio\.example\/en\/work\.html/);
+  assert.ok(res.body.includes("https://portfolio.example/pages/case-study"));
 });
 
 test("serves robots policy with the canonical sitemap URL", () => {
