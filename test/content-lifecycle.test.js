@@ -57,3 +57,27 @@ test("draft edits stay private until an expected-revision publish", async () => 
     await rm(directory, { recursive: true, force: true });
   }
 });
+
+test("restores a published revision to draft without changing the live snapshot", async () => {
+  const directory = await mkdtemp(join(tmpdir(), "portfolio-content-history-"));
+  try {
+    const repository = createRepository(directory);
+    const initial = await repository.load();
+    const changed = await repository.saveDraft({
+      profile: initial.draft.profile,
+      site: { ...initial.draft.site, settings: { ...initial.draft.site.settings, tagline: "Version two" } }
+    }, initial.draftRevision);
+    const published = await repository.publish(changed.draftRevision, "admin-1");
+    const revisions = repository.listRevisions();
+    assert.equal(revisions.length, 2);
+    const restored = await repository.restoreRevision(revisions[0].id, published.draftRevision);
+    assert.equal(restored.draft.site.settings.tagline, initial.published.site.settings.tagline);
+    assert.equal(restored.published.site.settings.tagline, "Version two");
+    await assert.rejects(
+      repository.publish(changed.draftRevision, "admin-1"),
+      (error) => error.code === "REVISION_CONFLICT"
+    );
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});
