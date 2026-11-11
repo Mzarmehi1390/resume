@@ -36,7 +36,6 @@
     $("#preview-draft").href = previewUrl;
     const frame = $("#builder-preview-frame");
     if (frame && (reloadFrame || !frame.src)) frame.src = previewUrl;
-    $("#preview-draft").href = langPath + "?preview=1";
   }
   function updatePagePicker() {
     const select = $("#builder-page");
