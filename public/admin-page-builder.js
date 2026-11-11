@@ -205,7 +205,7 @@
     if (!page) { canvas.textContent = "صفحه‌ای انتخاب نشده است."; return; }
     for (const [index, block] of page.blocks.entries()) {
       const card = document.createElement("article");
-      card.className = "builder-block" + (block.id === selectedId ? " selected" : "");
+      card.className = "builder-block" + (block.id === selectedId || block.id === selectedParentId ? " selected" : "");
       card.draggable = true; card.dataset.id = block.id; card.tabIndex = 0;
       card.addEventListener("click", () => { selectedId = block.id; selectedParentId = null; renderCanvas(); renderInspector(block); });
       card.addEventListener("keydown", (event) => {
@@ -259,17 +259,19 @@
     const parent = selectedParentId ? findBlock(page.blocks, selectedParentId) : null;
     const selected = parent?.type === "columns" ? findBlock(parent.data.columns.flat(), selectedId) : findBlock(page.blocks, selectedId);
     if (selected) renderInspector(selected, parent); else $("#builder-inspector").replaceChildren(Object.assign(document.createElement("h4"), {textContent:"ویژگی‌های بخش"}), Object.assign(document.createElement("p"), {textContent:"یک بخش را انتخاب کنید."}));
+  }
   function addBlock(type) {
     const page = currentPage(); if (!page) return;
     const block = makeBlock(type); if (!block) return;
     page.blocks.push(block); selectedId = block.id; selectedParentId = null; renderPage();
+  }
   function updateCustomList() {
     const list = $("#custom-elements-list"); list.replaceChildren();
     for (const element of currentSite.customElements || []) {
       const row = document.createElement("div"); row.className = "builder-custom-row";
       const name = document.createElement("strong"); name.textContent = element.name + " · v" + element.version;
       const insert = document.createElement("button"); insert.type = "button"; insert.textContent = "افزودن به صفحه";
-      insert.addEventListener("click", () => { const page = currentPage(); if (!page) return; const block = {id:newId(),type:"customElement",version:1,data:{elementId:element.id,props:{}}}; page.blocks.push(block); selectedId=block.id; renderPage(); });
+      insert.addEventListener("click", () => { const page = currentPage(); if (!page) return; const block = {id:newId(),type:"customElement",version:1,data:{elementId:element.id,props:{}}}; page.blocks.push(block); selectedId=block.id; selectedParentId=null; renderPage(); });
       row.append(name, insert); list.append(row);
     }
   }
