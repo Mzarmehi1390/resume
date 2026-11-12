@@ -10,8 +10,8 @@ import {
   renderFooter,
   renderHomeMain,
   renderLegalContent,
-  renderNav,
-  renderPageContent
+  renderPageContent,
+  renderPublicHeader
 } from "../../views/render.js";
 import { encodeBody, etagFor, isNotModified } from "../content-encoding.js";
 
@@ -107,46 +107,39 @@ function applyServerRendering(html, {
   post,
   localizedSite,
   localizedProfile,
-  currentPath
+  currentPath,
+  theme,
+  switchHref
 }) {
-  const interactive = !["privacy", "terms"].includes(page.key);
-  const navigation = localizedSite.navigation || [];
-  const navHtml = renderNav(navigation, currentPath, locale);
   let output = html;
-
-  output = output.replace(
-    /<nav class="desktop-nav"[^>]*>[\s\S]*?<\/nav>/i,
-    `<nav class="desktop-nav" aria-label="Site navigation">${navHtml}</nav>`
-  );
-
-  if (interactive && !output.includes('id="menu-toggle"')) {
-    output = output.replace(
-      "</header>",
-      `<button class="icon-button menu-button" id="menu-toggle" aria-label="${escapeHtml(t("menu.open"))}" aria-expanded="false" aria-controls="mobile-nav">☰</button></header>`
-    );
-  }
-  if (interactive && !output.includes('id="mobile-nav"')) {
-    output = output.replace(
-      "</header>",
-      `</header><nav class="mobile-nav glass" id="mobile-nav" aria-label="Mobile navigation" hidden>${navHtml}</nav>`
-    );
+  const header = renderPublicHeader({
+    site: localizedSite,
+    profile: localizedProfile,
+    locale,
+    currentPath,
+    t,
+    theme,
+    switchHref
+  });
+  const headerPattern = /<header\b(?=[^>]*class="[^"]*\bsite-header\b[^"]*")[^>]*>[\s\S]*?<\/header>(?:\s*<nav\b(?=[^>]*id="mobile-nav")[^>]*>[\s\S]*?<\/nav>)?/i;
+  if (headerPattern.test(output)) {
+    output = output.replace(headerPattern, header);
+  } else {
+    output = output.replace("</body>", header + "</body>");
   }
 
   const mainId = page.key === "home" ? "top" : "main-content";
   if (!output.includes('class="skip-link"')) {
-    output = output.replace(
-      /<body[^>]*>/i,
-      (match) => `${match}<a class="skip-link" href="#${mainId}" data-i18n="skip">${escapeHtml(t("skip"))}</a>`
-    );
+    output = output.replace(/<body[^>]*>/i, (match) => match + '<a class="skip-link" href="#' + mainId + '" data-i18n="skip">' + escapeHtml(t("skip")) + "</a>");
   }
 
   if (page.key === "home") {
     const content = renderHomeMain({ profile: localizedProfile, site: localizedSite, t, locale });
-    output = output.replace(/<main[^>]*>[\s\S]*?<\/main>/i, `<main id="top" tabindex="-1">${content}</main>`);
+    output = output.replace(/<main[^>]*>[\s\S]*?<\/main>/i, '<main id="top" tabindex="-1">' + content + "</main>");
   } else if (page.key === "privacy" || page.key === "terms") {
     const legal = renderLegalContent({ kind: page.key, locale });
     if (legal) {
-      output = output.replace(/<main[^>]*>[\s\S]*?<\/main>/i, `<main id="main-content" tabindex="-1">${legal}</main>`);
+      output = output.replace(/<main[^>]*>[\s\S]*?<\/main>/i, '<main id="main-content" tabindex="-1">' + legal + "</main>");
     }
   } else {
     const content = renderPageContent({
@@ -160,11 +153,9 @@ function applyServerRendering(html, {
       query: url.searchParams?.get?.("q") || ""
     });
     const kicker = PAGE_KICKERS[page.key]?.[locale] || "";
-    const heading = page.key === "post" ? (post?.title || t("page.post.title")) : t(`page.${page.key}.title`);
-    output = output.replace(
-      /<main[^>]*>[\s\S]*?<\/main>/i,
-      `<main id="main-content" tabindex="-1"><section class="page-hero"><span class="kicker">${escapeHtml(kicker)}</span><h1 id="page-title">${escapeHtml(heading)}</h1></section><section class="page-content" id="page-content">${content}</section></main>`
-    );
+    const heading = page.key === "post" ? (post?.title || t("page.post.title")) : t("page." + page.key + ".title");
+    const main = '<main id="main-content" tabindex="-1"><section class="page-hero"><span class="kicker">' + escapeHtml(kicker) + '</span><h1 id="page-title">' + escapeHtml(heading) + '</h1></section><section class="page-content" id="page-content">' + content + "</section></main>";
+    output = output.replace(/<main[^>]*>[\s\S]*?<\/main>/i, main);
   }
 
   output = output.replace(/<footer[\s\S]*?<\/footer>/i, renderFooter({ profile: localizedProfile, t, locale }));
@@ -228,6 +219,8 @@ export async function handlePublicPageRoute(req, res, url, {
   const switchLocale = locale === "en" ? "fa" : "en";
   const switchPath = localePath(basePath, switchLocale);
   const switchHref = `${switchPath}${page.key === "post" && slug ? `?slug=${encodeURIComponent(slug)}` : ""}`;
+  const cookieTheme = String(req.headers?.cookie || "").split(";").map((part) => part.trim()).find((part) => part.startsWith("theme="))?.slice(6);
+  const theme = cookieTheme === "light" || cookieTheme === "dark" ? cookieTheme : (localizedSite.settings.defaultTheme === "light" ? "light" : "dark");
   let output = injectHead(html, {
     title,
     description,
@@ -240,7 +233,6 @@ export async function handlePublicPageRoute(req, res, url, {
       alternateOgLocale: LOCALE_META[switchLocale].ogLocale
     }
   });
-  output = output.replace("</header>", `  <a class="icon-button lang-switch" href="${escapeHtml(switchHref)}" hreflang="${switchLocale}" aria-label="${escapeHtml(t("lang.switch"))}">${LOCALE_META[switchLocale].short}</a>\n    </header>`);
 
   output = applyServerRendering(output, {
     page,
@@ -250,15 +242,22 @@ export async function handlePublicPageRoute(req, res, url, {
     post,
     localizedSite,
     localizedProfile,
-    currentPath: prefixed.pathname
+    currentPath: prefixed.pathname,
+    theme,
+    switchHref
   });
 
-  const lightTheme = localizedSite.settings.defaultTheme === "light";
+  output = output.replace(/<html([^>]*)>/i, (match, attributes) => `<html${attributes} data-theme="${theme}">`);
   output = output.replace(/<body([^>]*)>/i, (match, attributes) => {
-    const hasClass = /\bclass\s*=/i.test(attributes);
-    const classAttribute = !hasClass ? (lightTheme ? ' class="light"' : ' class="dark"') : "";
-    return `<body${attributes} data-locale="${locale}"${classAttribute}>`;
+    const existingClass = attributes.match(/\bclass="([^"]*)"/i)?.[1] || "";
+    const classes = existingClass.split(/\s+/).filter((name) => name && name !== "light" && name !== "dark");
+    classes.push(theme);
+    const withoutClass = attributes.replace(/\s+class="[^"]*"/i, "");
+    return `<body${withoutClass} class="${classes.join(" ")}" data-locale="${locale}">`;
   });
+  if (!output.includes('src="/theme-init.js"')) {
+    output = output.replace("</head>", '  <script src="/theme-init.js"></script>\n  </head>');
+  }
   if (!output.includes('href="/theme.css"')) {
     output = output.replace("</head>", '  <link rel="stylesheet" href="/theme.css" />\n  </head>');
   }
