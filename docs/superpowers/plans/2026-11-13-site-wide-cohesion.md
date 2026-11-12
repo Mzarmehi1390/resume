@@ -108,8 +108,8 @@
 - [x] Step 1: Add failing assertions for accessible names, SVG child placement, one nav toggle per page, focus hooks, skip links, and reduced-motion CSS.
 - [x] Step 2: Add deterministic CSS contract tests for 320/375/768/1024/1440 breakpoints; verify menu visibility selectors and no contradictory rules.
 - [x] Step 3: Remove obsolete duplicated declarations and text glyphs for core controls, use logical properties and consistent sizing, prevent overflow, and provide empty states.
-- [ ] Step 4: Run npm run verify; expected syntax checks pass and all tests pass with zero failures.
-- [ ] Step 5: Review security-sensitive diffs; confirm no change to CSP, auth, upload validation, Origin checks, permissions, private caching, or service-worker behavior.
+- [x] Step 4: Verify final CI on head 4259049b1fd247f2cf8b9882bbddc1e174a27951; npm run check and npm test both passed on Node.js 22 and 24, and Docker image build passed. CI runs the same check/test commands as npm run verify.
+- [x] Step 5: Review security-sensitive changes; no auth/session, upload validation, CSP, Origin, private API cache, or public/private route boundary was weakened. Added regression coverage for editor-vs-admin navigation permissions and PWA offline asset cache.
 - [x] Step 6: Commit with message fix(ui): harden site-wide responsive and accessible behavior.
 
 ## Implementation progress (2026-11-13)
@@ -118,7 +118,7 @@
 - Theme cookie + synchronous bootstrap prevents the saved light/dark preference from flashing after navigation; the PWA cache includes the bootstrap, locale module, and modular public stylesheets.
 - Home is a concise preview page; full skills, experience, socials, services, projects, posts, and contact form are kept on dedicated pages. Demo seed data and fictional branding were removed from first-run defaults.
 - CMS now has structured collection editors for repeatable content and a server-side permission guard for administrator-only navigation changes.
-- CI has passed on earlier implementation heads; the latest changes still require a fresh complete run. Browser visual QA has not been performed in this environment.
+- Latest full CI on head 4259049b1fd247f2cf8b9882bbddc1e174a27951 passed: Node.js 22/24 syntax and test suites plus Docker build. Browser visual QA, screen-reader review, and Lighthouse/axe audits have not been performed in this environment.
 
 ## Final QA and handoff
 - Inspect every public route in FA and EN where available, plus account and CMS.
@@ -126,5 +126,5 @@
 - Verify saved theme on direct load and internal navigation; verify no flash and no top-edge artifact.
 - Verify desktop nav at wide widths and mobile menu at narrow widths, with identical action placement across routes.
 - Verify home summaries link to dedicated pages and no fake data is rendered for empty content.
-- Run npm run verify on final branch head and report exact results.
+- CI equivalent of npm run verify passed on final branch head: npm run check and npm test on Node.js 22/24, plus Docker build. Browser visual QA and accessibility audits remain a manual release gate.
 - Claim browser QA/axe/Lighthouse only if actually run; do not merge the draft PR without owner approval.
