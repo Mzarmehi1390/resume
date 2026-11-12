@@ -4,7 +4,8 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex,nofollow,noarchive" />
-    <title>مدیریت محتوا — آریا نادری</title>
+    <meta name="theme-color" content="#f6f5f1" />
+    <title>مدیریت محتوا</title>
     <link rel="stylesheet" href="/admin.css" />
     <link rel="stylesheet" href="/styles/admin-editorial.css" />
   </head>
@@ -27,7 +28,7 @@
       <section class="dashboard" id="dashboard" tabindex="-1" hidden>
         <header>
           <div><span class="eyebrow">CONTROL CENTER</span><h1 id="dashboard-greeting">سلام</h1><p class="muted" id="dashboard-role"></p></div>
-          <div>
+          <div class="dashboard-actions">
             <a href="/" target="_blank" rel="noopener noreferrer">مشاهده سایت ↗</a>
             <a href="/account.html">حساب من</a>
             <button class="ghost" id="export-data" type="button">خروجی JSON</button>
@@ -71,10 +72,25 @@
               <label>تصویر پروفایل <small>نشانی /uploads/… یا https</small><input name="avatar" placeholder="/uploads/…" /></label>
               <label>بارگذاری تصویر <small>PNG، JPEG، WebP یا GIF تا ۲ مگابایت</small><input type="file" id="avatar-upload" accept="image/png,image/jpeg,image/webp,image/gif" /></label>
               <label>مهارت‌ها <small>هر مهارت در یک خط</small><textarea name="skills" rows="5"></textarea></label>
-              <label>پروژه‌ها <small>JSON معتبر</small><textarea name="projects" rows="10"></textarea></label>
-              <label>تجربه‌ها <small>JSON معتبر</small><textarea name="experience" rows="10"></textarea></label>
+              <fieldset class="collection-fieldset">
+                <legend>پروژه‌ها</legend>
+                <div class="collection-toolbar"><p class="muted">پروژه‌های منتشرشده در صفحهٔ کارها</p><button class="ghost" type="button" data-add-collection="projects">افزودن پروژه</button></div>
+                <div class="collection-editor" id="projects-editor" aria-live="polite"></div>
+                <textarea name="projects" hidden aria-hidden="true" tabindex="-1"></textarea>
+              </fieldset>
+              <fieldset class="collection-fieldset">
+                <legend>تجربه‌های کاری</legend>
+                <div class="collection-toolbar"><p class="muted">سوابقی که در صفحهٔ درباره نمایش داده می‌شوند</p><button class="ghost" type="button" data-add-collection="experience">افزودن تجربه</button></div>
+                <div class="collection-editor" id="experience-editor" aria-live="polite"></div>
+                <textarea name="experience" hidden aria-hidden="true" tabindex="-1"></textarea>
+              </fieldset>
               <label>خدمات <small>هر خدمت در یک خط</small><textarea name="services" rows="4"></textarea></label>
-              <label>مطالب وبلاگ <small>JSON معتبر</small><textarea name="posts" rows="9"></textarea></label>
+              <fieldset class="collection-fieldset">
+                <legend>یادداشت‌ها و مطالب</legend>
+                <div class="collection-toolbar"><p class="muted">مطالب منتشرشده در ژورنال</p><button class="ghost" type="button" data-add-collection="posts">افزودن یادداشت</button></div>
+                <div class="collection-editor" id="posts-editor" aria-live="polite"></div>
+                <textarea name="posts" hidden aria-hidden="true" tabindex="-1"></textarea>
+              </fieldset>
             </form>
             <output id="save-status" role="status" aria-live="polite"></output>
           </section>
