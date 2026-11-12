@@ -52,10 +52,7 @@ export const defaultSite = {
         { label: "About", href: "/about.html" },
         { label: "Journal", href: "/journal.html" },
         { label: "Contact", href: "/contact.html" }
-      ],
-      services: [],
-      posts: [],
-      testimonials: []
+      ]
     }
   }
 };
