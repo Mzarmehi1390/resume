@@ -163,8 +163,7 @@ footer { min-height: 88px; border-top: 1px solid var(--color-line); color: var(-
   .header-actions .icon-button .icon { width: 17px; height: 17px; }
 }
 
-.theme-icons { display: grid; place-items: center; }
-.theme-icons .icon { grid-area: 1 / 1; }
-:root[data-theme="light"] .theme-icons .icon:last-child { display: none; }
-:root[data-theme="dark"] .theme-icons .icon:first-child { display: none; }
-:root:not([data-theme="dark"]) .theme-icons .icon:last-child { display: none; }
+#theme-toggle .icon { grid-area: 1 / 1; }
+:root[data-theme="light"] #theme-toggle .icon:last-child { display: none; }
+:root[data-theme="dark"] #theme-toggle .icon:first-child { display: none; }
+:root:not([data-theme="dark"]) #theme-toggle .icon:last-child { display: none; }
