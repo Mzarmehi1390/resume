@@ -115,6 +115,7 @@ test("returns profile data and health status", async () => {
   assert.match(serviceWorkerBody, /cache-control/);
   assert.match(serviceWorkerBody, /set-cookie/);
   assert.match(serviceWorkerBody, /sw-register\.js/);
+  assert.match(serviceWorkerBody, /theme-init\\.js/);
   assert.match(serviceWorkerBody, /"\/404\.html"/);
   assert.match(serviceWorkerBody, /url\.pathname === "\/post\.html"/);
   assert.match(serviceWorkerBody, /event\.request\.mode === "navigate"/);
