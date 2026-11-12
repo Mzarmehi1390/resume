@@ -1,125 +1,39 @@
 {
   "settings": {
-    "siteName": "آریا نادری",
-    "tagline": "از ایده تا تجربه‌ای ساده و ماندگار.",
-    "description": "نمونه نمایشی رزومه و پورتفولیوی آریا نادری؛ توسعه‌دهنده وب و طراح محصول. تمام اطلاعات این وب‌سایت ساختگی و قابل ویرایش هستند.",
-    "accent": "#c5b7ff",
-    "defaultTheme": "dark",
-    "showAvailability": true
+    "siteName": "پورتفولیو",
+    "tagline": "",
+    "description": "محتوای پورتفولیو هنوز تکمیل نشده است.",
+    "accent": "#4659a8",
+    "defaultTheme": "light",
+    "showAvailability": false
   },
   "navigation": [
-    {
-      "label": "خانه",
-      "href": "/"
-    },
-    {
-      "label": "پروژه‌ها",
-      "href": "/work.html"
-    },
-    {
-      "label": "درباره من",
-      "href": "/about.html"
-    },
-    {
-      "label": "یادداشت‌ها",
-      "href": "/journal.html"
-    },
-    {
-      "label": "ارتباط",
-      "href": "/contact.html"
-    }
+    { "label": "خانه", "href": "/" },
+    { "label": "پروژه‌ها", "href": "/work.html" },
+    { "label": "درباره من", "href": "/about.html" },
+    { "label": "یادداشت‌ها", "href": "/journal.html" },
+    { "label": "ارتباط", "href": "/contact.html" }
   ],
-  "services": [
-    "طراحی و توسعه وب‌سایت واکنش‌گرا",
-    "پیاده‌سازی رابط کاربری با React و Next.js",
-    "طراحی تجربه کاربری و نمونه اولیه محصول",
-    "توسعه API و اتصال سرویس‌ها"
-  ],
-  "posts": [
-    {
-      "slug": "designing-for-clarity",
-      "title": "چطور یک رابط کاربری ساده و قابل فهم بسازیم؟",
-      "excerpt": "چند اصل کاربردی برای کاهش پیچیدگی و کمک به کاربران در رسیدن به هدفشان.",
-      "content": "یک رابط خوب قرار نیست همه قابلیت‌ها را هم‌زمان نمایش دهد؛ باید مسیر اصلی کاربر را روشن کند. ابتدا مسئله را دقیق تعریف کنید، سپس اطلاعات را اولویت‌بندی کنید و در هر صفحه فقط اقدام‌های مرتبط را برجسته نگه دارید. استفاده از واژه‌های آشنا، بازخورد روشن و الگوهای یکسان باعث می‌شود کاربر با اطمینان بیشتری از محصول استفاده کند.",
-      "date": "۱۴۰۴/۰۸/۲۱",
-      "readTime": "۴ دقیقه"
-    },
-    {
-      "slug": "building-responsive-websites",
-      "title": "چرا طراحی واکنش‌گرا فقط کوچک کردن صفحه نیست؟",
-      "excerpt": "نگاهی کوتاه به چیدمان، اولویت محتوا و تجربه کاربری در اندازه‌های مختلف نمایشگر.",
-      "content": "طراحی واکنش‌گرا یعنی محتوا و تعامل‌ها در هر اندازه نمایشگر منطقی باقی بمانند. گاهی لازم است ترتیب بخش‌ها تغییر کند، فاصله‌ها بازتنظیم شوند یا یک الگوی تعاملی ساده‌تر انتخاب شود. بهتر است تصمیم‌ها را بر اساس نیاز محتوا و رفتار واقعی کاربر بگیریم، نه صرفاً بر اساس چند عرض ثابت.",
-      "date": "۱۴۰۴/۰۶/۱۲",
-      "readTime": "۵ دقیقه"
-    }
-  ],
-  "testimonials": [
-    {
-      "quote": "همکاری در این پروژه نمونه نشان داد که توجه به جزئیات و ارتباط شفاف چقدر می‌تواند روند ساخت محصول را بهتر کند.",
-      "author": "نگار محمدی (نمونه)",
-      "role": "مدیر محصول، پروژه دیدار"
-    }
-  ],
+  "services": [],
+  "posts": [],
+  "testimonials": [],
   "i18n": {
     "en": {
       "settings": {
-        "siteName": "Aria Naderi",
-        "tagline": "From an idea to a simple, lasting experience.",
-        "description": "A demonstration résumé and portfolio for Aria Naderi, web developer and product designer. All information on this site is fictional and editable."
+        "siteName": "Portfolio",
+        "tagline": "",
+        "description": "Portfolio content has not been published yet."
       },
       "navigation": [
-        {
-          "label": "Home",
-          "href": "/"
-        },
-        {
-          "label": "Work",
-          "href": "/work.html"
-        },
-        {
-          "label": "About",
-          "href": "/about.html"
-        },
-        {
-          "label": "Journal",
-          "href": "/journal.html"
-        },
-        {
-          "label": "Contact",
-          "href": "/contact.html"
-        }
+        { "label": "Home", "href": "/" },
+        { "label": "Work", "href": "/work.html" },
+        { "label": "About", "href": "/about.html" },
+        { "label": "Journal", "href": "/journal.html" },
+        { "label": "Contact", "href": "/contact.html" }
       ],
-      "services": [
-        "Responsive website design and development",
-        "Interface implementation with React and Next.js",
-        "UX design and product prototyping",
-        "API development and service integration"
-      ],
-      "posts": [
-        {
-          "slug": "designing-for-clarity",
-          "title": "How do we build a simple, understandable interface?",
-          "excerpt": "Practical principles for reducing complexity and helping users reach their goal.",
-          "content": "A good interface does not need to show every feature at once; it should make the primary path obvious. Start by defining the problem precisely, then prioritize information and keep only relevant actions prominent on each page. Familiar language, clear feedback, and consistent patterns help users move through the product with confidence.",
-          "date": "Nov 2025",
-          "readTime": "4 min read"
-        },
-        {
-          "slug": "building-responsive-websites",
-          "title": "Why responsive design is more than shrinking a page",
-          "excerpt": "A short look at layout, content priority, and user experience across screen sizes.",
-          "content": "Responsive design means content and interactions stay sensible at every screen size. Sometimes the order of sections must change, spacing must be recalculated, or a simpler interaction pattern is the better choice. Decisions should follow the needs of the content and real user behavior, not just a few fixed widths.",
-          "date": "Sep 2025",
-          "readTime": "5 min read"
-        }
-      ],
-      "testimonials": [
-        {
-          "quote": "Working on this sample project showed how much attention to detail and clear communication can improve the product-building process.",
-          "author": "Negar Mohammadi (sample)",
-          "role": "Product Manager, Didar project"
-        }
-      ]
+      "services": [],
+      "posts": [],
+      "testimonials": []
     }
   }
 }
