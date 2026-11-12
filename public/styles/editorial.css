@@ -167,3 +167,54 @@ footer { min-height: 88px; border-top: 1px solid var(--color-line); color: var(-
 :root[data-theme="light"] #theme-toggle .icon:last-child { display: none; }
 :root[data-theme="dark"] #theme-toggle .icon:first-child { display: none; }
 :root:not([data-theme="dark"]) #theme-toggle .icon:last-child { display: none; }
+
+
+/* Landing-page previews are deliberately shorter than their full destination pages. */
+.home-about-preview {
+  display: grid;
+  grid-template-columns: minmax(0,.8fr) minmax(0,1.2fr);
+  gap: clamp(24px,5vw,72px);
+  align-items: start;
+  padding-block: clamp(48px,8vw,100px);
+  border-top: 1px solid var(--color-line);
+}
+.home-about-preview .large-copy { max-width: 62ch; }
+.home-journal { padding-block: clamp(44px,7vw,84px); border-top: 1px solid var(--color-line); }
+.home-journal-list { display: grid; }
+.home-journal-item {
+  display: grid;
+  grid-template-columns: minmax(100px,.3fr) minmax(0,1fr);
+  gap: 24px;
+  padding: 22px 0;
+  border-bottom: 1px solid var(--color-line);
+}
+.home-journal-item h3 { margin: 0 0 8px; font-size: clamp(18px,2vw,24px); }
+.home-journal-item p { margin: 0 0 10px; color: var(--color-muted); }
+.home-journal-item a, .home-about-preview .text-link { color: var(--color-accent); }
+.home-contact-cta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  margin-block: clamp(48px,8vw,100px);
+  padding: clamp(24px,4vw,48px);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+.home-contact-cta h2 { margin: 8px 0 0; font-size: clamp(28px,4vw,48px); }
+.setup-note { margin-top: 20px; color: var(--color-muted); }
+.setup-note a { color: var(--color-accent); text-decoration: underline; text-underline-offset: 4px; }
+.empty-state {
+  margin: 0;
+  padding: clamp(24px,4vw,40px);
+  border: 1px dashed var(--color-line);
+  border-radius: var(--radius-md);
+  color: var(--color-muted);
+  background: var(--color-surface);
+}
+@media (max-width: 700px) {
+  .home-about-preview { grid-template-columns: 1fr; gap: 18px; }
+  .home-contact-cta { align-items: flex-start; flex-direction: column; }
+  .home-journal-item { grid-template-columns: 1fr; gap: 8px; }
+}
