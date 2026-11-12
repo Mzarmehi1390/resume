@@ -278,3 +278,41 @@ test("injects a menu button and mobile navigation when the shell lacks them", as
   assert.match(res.body, /id="mobile-nav"/);
   assert.match(res.body, /aria-controls="mobile-nav"/);
 });
+
+
+test("shared public header keeps all navigation controls in one accessible action group", async () => {
+  const { renderPublicHeader } = await import("../src/views/render.js");
+  const header = renderPublicHeader({
+    site: richSite,
+    profile: richProfile,
+    locale: "fa",
+    currentPath: "/about.html",
+    t: (key) => key
+  });
+
+  assert.equal((header.match(/class="site-header/g) || []).length, 1);
+  assert.equal((header.match(/class="desktop-nav"/g) || []).length, 1);
+  assert.equal((header.match(/class="mobile-nav"/g) || []).length, 1);
+  assert.equal((header.match(/id="menu-toggle"/g) || []).length, 1);
+  assert.equal((header.match(/id="theme-toggle"/g) || []).length, 1);
+  assert.equal((header.match(/id="mobile-nav"/g) || []).length, 1);
+  assert.match(header, /class="header-actions"[\\s\\S]*id="search-toggle"/);
+  assert.match(header, /id="menu-toggle"[\\s\\S]*<svg[^>]*aria-hidden="true"/);
+  assert.match(header, /id="theme-toggle"[\\s\\S]*<svg[^>]*aria-hidden="true"/);
+  assert.match(header, /id="search-toggle"[\\s\\S]*<svg[^>]*aria-hidden="true"/);
+  assert.match(header, /aria-controls="mobile-nav"/);
+  assert.match(header, /aria-expanded="false"/);
+  assert.match(header, /aria-current="page">درباره من/);
+});
+
+test("all public pages use the same shared header and mobile navigation structure", async () => {
+  const paths = ["/", "/about.html", "/work.html", "/journal.html", "/post.html?slug=one", "/contact.html", "/search.html", "/privacy.html", "/terms.html"];
+  for (const path of paths) {
+    const res = response();
+    await handlePublicPageRoute({ method: "GET" }, res, new URL(`http://localhost${path}`), richDeps());
+    assert.equal((res.body.match(/class="site-header/g) || []).length, 1, path);
+    assert.equal((res.body.match(/id="menu-toggle"/g) || []).length, 1, path);
+    assert.equal((res.body.match(/id="mobile-nav"/g) || []).length, 1, path);
+    assert.match(res.body, /class="header-actions"/, path);
+  }
+});
