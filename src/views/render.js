@@ -90,7 +90,7 @@ function socialsHtml(socials = []) {
     const href = safeHref(social.href);
     return href === "#"
       ? `<span class="social-link is-disabled" aria-disabled="true" title="لینک هنوز تنظیم نشده">${escapeHtml(social.label)}</span>`
-      : `<a class="social-link" href="${escapeHtml(href)}"${/^https?:\\/\\//i.test(href) ? ' target="_blank" rel="noopener noreferrer"' : ""}>${escapeHtml(social.label)}${renderIcon("arrow")}</a>`;
+      : `<a class="social-link" href="${escapeHtml(href)}"${/^https?:\/\//i.test(href) ? ' target="_blank" rel="noopener noreferrer"' : ""}>${escapeHtml(social.label)}${renderIcon("arrow")}</a>`;
   }).join("");
 }
 
