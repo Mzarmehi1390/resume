@@ -49,9 +49,10 @@ test("serves the portfolio shell and security headers", async () => {
   assert.doesNotMatch(response.headers.get("content-security-policy"), /sha256-/);
   assert.equal(response.headers.get("cross-origin-opener-policy"), "same-origin");
   const homeHtml = await response.text();
-  assert.match(homeHtml, /آریا نادری/);
-  assert.match(homeHtml, /فروشگاه آنلاین نُوا/);
-  assert.match(homeHtml, /id="projects"/);
+  assert.match(homeHtml, /پورتفولیو/);
+  assert.match(homeHtml, /home-contact-cta/);
+  assert.match(homeHtml, /setup-note/);
+  assert.doesNotMatch(homeHtml, /آریا نادری|فروشگاه آنلاین نُوا|استودیو سپهر/);
   assert.match(homeHtml, /data-locale="fa"/);
   assert.match(homeHtml, /href="\/theme.css"/);
   const appScript = await (await fetch(`http://127.0.0.1:${port}/app.js`)).text();
@@ -263,7 +264,7 @@ test("protects and authenticates the admin CMS", async () => {
   const site = await fetch(`http://127.0.0.1:${port}/api/admin/site`, { headers: { cookie } });
   assert.equal(site.status, 200);
   const initialAdminSite = await site.json();
-  assert.equal(initialAdminSite.posts.length, 2);
+  assert.equal(initialAdminSite.posts.length, 0);
   assert.equal(initialAdminSite.revision, 1);
   const stats = await fetch(`http://127.0.0.1:${port}/api/admin/stats`, { headers: { cookie } });
   assert.equal(stats.status, 200);
