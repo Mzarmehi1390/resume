@@ -1,0 +1,18 @@
+.section-grid, .section, .stats-row, .contact-card, footer, .page-hero, .page-content {
+  width: min(var(--content-width), calc(100% - 2 * var(--page-gutter)));
+  margin-inline: auto;
+}
+.site-header { width: min(var(--content-width), calc(100% - 2 * var(--page-gutter))); margin-inline: auto; }
+.hero { min-height: min(720px, calc(100svh - 90px)); padding-block: clamp(64px, 10vw, 130px); gap: clamp(36px, 7vw, 90px); }
+.section { margin-bottom: clamp(88px, 12vw, 160px); }
+.projects-grid, .page-grid { gap: clamp(14px, 2vw, 24px); }
+@media (max-width: 800px) {
+  .hero { min-height: auto; padding-block: 76px 56px; }
+  .section { margin-bottom: 88px; }
+  .stats-row { margin-bottom: 90px; }
+}
+@media (max-width: 520px) {
+  .section-grid, .section, .stats-row, .contact-card, footer, .page-hero, .page-content {
+    width: calc(100% - 36px);
+  }
+}
