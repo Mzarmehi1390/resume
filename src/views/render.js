@@ -99,7 +99,7 @@ function projectCards(projects = []) {
 }
 
 function contactFormHtml(t, { page = false } = {}) {
-  return `<form id="contact-form" class="${page ? "glass page-form" : ""}"><div class="honeypot" aria-hidden="true"><label>website<input name="website" tabindex="-1" autocomplete="off" /></label></div><label>${escapeHtml(t("form.name"))}<input name="name" type="text" autocomplete="name" required /></label><label>${escapeHtml(t("form.email"))}<input name="email" type="email" autocomplete="email" required /></label><label>${escapeHtml(t("form.message"))}<textarea name="message" rows="${page ? 7 : 4}" required></textarea></label><button class="button button-accent" type="submit">${escapeHtml(t("form.submit"))} <span>↗</span></button><p class="form-status" role="status" aria-live="polite"></p></form>`;
+  return `<form id="contact-form" class="${page ? "glass page-form" : ""}"><div class="honeypot" aria-hidden="true"><label>website<input name="website" tabindex="-1" autocomplete="off" /></label></div><label>${escapeHtml(t("form.name"))}<input name="name" type="text" autocomplete="name" required /></label><label>${escapeHtml(t("form.email"))}<input name="email" type="email" autocomplete="email" required /></label><label>${escapeHtml(t("form.message"))}<textarea name="message" rows="${page ? 7 : 4}" required></textarea></label><button class="button button-accent" type="submit">${escapeHtml(t("form.submit"))}${renderIcon("arrow")}</button><p class="form-status" role="status" aria-live="polite"></p></form>`;
 }
 
 /** Home page body (the value of <main>). */
@@ -177,7 +177,7 @@ export function renderPageContent({ page, site, profile, post, t, locale, pageNu
     const currentPage = Math.min(Math.max(1, pageNumber), totalPages);
     const visible = posts.slice((currentPage - 1) * perPage, currentPage * perPage);
     const body = visible.length
-      ? `<div class="journal-list">${visible.map((item) => `<article class="journal-item"><span>${escapeHtml(item.date)} · ${escapeHtml(item.readTime)}</span><div><h2>${escapeHtml(item.title)}</h2><p>${escapeHtml(item.excerpt)}</p><a href="${escapeHtml(localePath(`/post.html?slug=${encodeURIComponent(item.slug)}`, locale))}">${escapeHtml(t("journal.readMore"))} ↗</a></div></article>`).join("")}</div>`
+      ? `<div class="journal-list">${visible.map((item) => `<article class="journal-item"><span>${escapeHtml(item.date)} · ${escapeHtml(item.readTime)}</span><div><h2>${escapeHtml(item.title)}</h2><p>${escapeHtml(item.excerpt)}</p><a href="${escapeHtml(localePath(`/post.html?slug=${encodeURIComponent(item.slug)}`, locale))}">${escapeHtml(t("journal.readMore"))}${renderIcon("arrow")}</a></div></article>`).join("")}</div>`
       : `<p class="muted">${escapeHtml(t("journal.empty"))}</p>`;
     return body + paginationHtml({
       currentPage,
@@ -188,13 +188,13 @@ export function renderPageContent({ page, site, profile, post, t, locale, pageNu
   }
   if (page === "post") {
     if (!post) return `<p class="muted">${escapeHtml(t("post.missing"))}</p>`;
-    return `<article class="post-article"><span class="kicker">${escapeHtml(post.date)} · ${escapeHtml(post.readTime)}</span><h2>${escapeHtml(post.title)}</h2><p class="large-copy">${escapeHtml(post.content || post.excerpt)}</p><a class="button button-accent" href="${escapeHtml(localePath("/journal.html", locale))}">${escapeHtml(t("post.back"))} ↗</a></article>`;
+    return `<article class="post-article"><span class="kicker">${escapeHtml(post.date)} · ${escapeHtml(post.readTime)}</span><h2>${escapeHtml(post.title)}</h2><p class="large-copy">${escapeHtml(post.content || post.excerpt)}</p><a class="button button-accent" href="${escapeHtml(localePath("/journal.html", locale))}">${escapeHtml(t("post.back"))}${renderIcon("arrow")}</a></article>`;
   }
   if (page === "contact") {
     return `<div class="contact-layout"><div><p class="large-copy">${escapeHtml(t("contact.intro"))}</p><p class="muted">${escapeHtml(t("contact.response"))}</p></div>${contactFormHtml(t, { page: true })}</div>`;
   }
   if (page === "search") {
-    return `<form class="glass page-form search-form" id="search-form" role="search"><label>${escapeHtml(t("search.label"))}<input name="q" type="search" value="${escapeHtml(query)}" placeholder="${escapeHtml(t("search.placeholder"))}" autofocus /></label><button class="button button-accent" type="submit">${escapeHtml(t("search.submit"))} ↗</button></form><div id="search-results" aria-live="polite"></div>`;
+    return `<form class="glass page-form search-form" id="search-form" role="search"><label>${escapeHtml(t("search.label"))}<input name="q" type="search" value="${escapeHtml(query)}" placeholder="${escapeHtml(t("search.placeholder"))}" autofocus /></label><button class="button button-accent" type="submit">${escapeHtml(t("search.submit"))}${renderIcon("arrow")}</button></form><div id="search-results" aria-live="polite"></div>`;
   }
   return "";
 }
