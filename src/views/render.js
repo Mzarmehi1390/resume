@@ -69,7 +69,7 @@ export function renderPublicHeader({ site, profile, locale, currentPath, t, them
     <nav class="desktop-nav" aria-label="${navigationLabel}">${navHtml}</nav>
     <div class="header-actions">
       <a class="icon-button" id="search-toggle" href="${escapeHtml(searchHref)}" aria-label="${escapeHtml(searchLabel)}">${renderIcon("search")}</a>
-      <button class="icon-button" id="theme-toggle" type="button" aria-label="${escapeHtml(themeLabel)}"><span class="theme-icons">${renderIcon("moon")}${renderIcon("sun")}</span></button>
+      <button class="icon-button" id="theme-toggle" type="button" aria-label="${escapeHtml(themeLabel)}">${renderIcon("moon")}${renderIcon("sun")}</button>
       <button class="icon-button menu-toggle" id="menu-toggle" type="button" aria-label="${escapeHtml(menuLabel)}" aria-expanded="false" aria-controls="mobile-nav">${renderIcon("menu")}</button>
       <a class="icon-button lang-switch" href="${escapeHtml(switchHref || localePath(currentPath, switchLocale))}" hreflang="${switchLocale}" aria-label="${escapeHtml(t("lang.switch"))}">${switchLocale.toUpperCase()}</a>
       <a class="button button-small button-accent desktop-cta" href="${escapeHtml(contactHref)}"><span>${escapeHtml(t("header.cta"))}</span>${renderIcon("arrow")}</a>
