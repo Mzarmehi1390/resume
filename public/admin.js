@@ -583,6 +583,10 @@ $("#save-profile").addEventListener("click", async () => {
     if (new Set(slugs).size !== slugs.length) throw new Error("شناسهٔ یادداشت‌ها باید یکتا باشد.");
     if (payload.projects.some((project) => !project.title.trim())) throw new Error("عنوان همهٔ پروژه‌ها را وارد کنید.");
     if (payload.experience.some((item) => !item.company.trim() || !item.role.trim())) throw new Error("سازمان و عنوان مسئولیت هر تجربه را وارد کنید.");
+    if (payload.stats.some((item) => !item.value.trim() || !item.label.trim())) throw new Error("مقدار و عنوان همهٔ شاخص‌ها را کامل کنید.");
+    if (payload.socials.some((item) => !item.label.trim() || !item.href.trim())) throw new Error("عنوان و نشانی همهٔ پیوندهای اجتماعی را کامل کنید.");
+    if (navigation.some((item) => !item.label.trim() || !item.href.trim())) throw new Error("عنوان و مسیر همهٔ پیوندهای منو را کامل کنید.");
+    if (testimonials.some((item) => !item.quote.trim() || !item.author.trim())) throw new Error("متن و نام نویسندهٔ همهٔ دیدگاه‌ها را کامل کنید.");
 
     const nextSite = {
       ...currentSite,
