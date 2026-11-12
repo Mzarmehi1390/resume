@@ -12,12 +12,17 @@ const fetchWithTimeout = (url, options = {}, timeoutMs = 8_000) => {
   return fetch(url, { ...options, signal: controller.signal }).finally(() => clearTimeout(timeout));
 };
 
+const THEME_ICONS = {
+  light: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M20.5 15.2A8.5 8.5 0 0 1 8.8 3.5 8.7 8.7 0 1 0 20.5 15.2Z"/></svg>',
+  dark: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg>'
+};
+
 function applyTheme(theme) {
   const light = theme === "light";
   document.body.classList.toggle("light", light);
   const toggle = $("#theme-toggle");
   if (!toggle) return;
-  toggle.textContent = light ? "☾" : "☼";
+  toggle.innerHTML = light ? THEME_ICONS.light : THEME_ICONS.dark;
   toggle.setAttribute("aria-label", light ? t("theme.dark") : t("theme.light"));
 }
 
