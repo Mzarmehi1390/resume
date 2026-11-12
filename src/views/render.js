@@ -212,9 +212,32 @@ const LEGAL = Object.freeze({
 
 /** English legal pages, which are not present in the static Persian HTML. */
 export function renderLegalContent({ kind, locale }) {
-  if (locale !== "en") return null;
-  const heading = LEGAL.en[kind];
+  const heading = LEGAL[locale]?.[kind];
   if (!heading) return null;
+  if (locale === "fa") {
+    if (kind === "privacy") {
+      return `<section class="page-hero"><span class="kicker">${heading.kicker}</span><h1>${heading.title}</h1></section>
+        <article class="page-content legal-content">
+          <p>این صفحه توضیح می‌دهد اطلاعاتی که از طریق فرم تماس ارسال می‌کنید چگونه استفاده و نگهداری می‌شود.</p>
+          <h2>اطلاعاتی که دریافت می‌شود</h2>
+          <p>نام، ایمیل و متن پیام شما فقط برای پاسخ‌گویی و پیگیری درخواست ذخیره می‌شود. اطلاعات پرداخت، رمز عبور یا داده‌های حساس از طریق این سایت دریافت نمی‌شود.</p>
+          <h2>نگهداری و حذف</h2>
+          <p>پیام‌ها در فضای ذخیره‌سازی خصوصی سرویس نگهداری می‌شوند و برای فروش یا تبلیغات به شخص ثالث داده نمی‌شوند. برای درخواست حذف پیام خود می‌توانید از طریق صفحه تماس اقدام کنید.</p>
+          <h2>تماس</h2>
+          <p>برای پرسش درباره حریم خصوصی، <a class="text-link" href="/contact.html">با ما تماس بگیرید</a>.</p>
+        </article>`;
+    }
+    return `<section class="page-hero"><span class="kicker">${heading.kicker}</span><h1>${heading.title}</h1></section>
+      <article class="page-content legal-content">
+        <p>با استفاده از این وب‌سایت، شما با شرایط زیر موافقت می‌کنید.</p>
+        <h2>محتوا</h2>
+        <p>محتوای متنی، طراحی و کد این سایت برای معرفی خدمات و نمونه‌کارهاست. استفاده یا بازنشر آن بدون اجازه کتبی مجاز نیست.</p>
+        <h2>فرم تماس</h2>
+        <p>اطلاعات ارسالی باید دقیق و مرتبط با درخواست شما باشد. ارسال محتوای مخرب، تبلیغاتی یا غیرقانونی ممنوع است.</p>
+        <h2>تغییرات</h2>
+        <p>ممکن است این شرایط برای هماهنگی با تغییرات سرویس به‌روزرسانی شود.</p>
+      </article>`;
+  }
   if (kind === "privacy") {
     return `<section class="page-hero"><span class="kicker">${heading.kicker}</span><h1>${heading.title}</h1></section>
       <article class="page-content legal-content">
