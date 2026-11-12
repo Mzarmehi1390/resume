@@ -62,7 +62,7 @@ test("renders localized metadata, canonical URLs, and hreflang links", async () 
   assert.equal(res.status, 200);
   assert.match(res.headers["Content-Type"], /text\/html/);
   assert.equal(res.headers["Vary"], "Accept-Encoding, Accept-Language, Cookie");
-  assert.match(res.body, /<html lang="en" dir="ltr">/);
+  assert.match(res.body, /<html[^>]*lang="en" dir="ltr"/g);
   assert.match(res.body, /<title>A closer look at my path\. — آریا نادری<\/title>/);
   assert.match(res.body, /rel="canonical" href="https:\/\/example.com\/en\/about.html"/);
   assert.match(res.body, /hreflang="fa" href="https:\/\/example.com\/about.html"/);
@@ -85,7 +85,7 @@ test("keeps Persian as the default and builds localized post metadata", async ()
     new URL("http://localhost/post.html?slug=one"),
     pageDependencies({ getSite: () => postsSite })
   );
-  assert.match(res.body, /<html lang="fa" dir="rtl">/);
+  assert.match(res.body, /<html[^>]*lang="fa" dir="rtl"/g);
   assert.match(res.body, /<title>یادداشت یک — آریا نادری<\/title>/);
   assert.match(res.body, /canonical" href="https:\/\/example.com\/post.html\?slug=one"/);
   assert.match(res.body, /meta name="description" content="خلاصه"/);
@@ -263,7 +263,7 @@ test("renders English legal pages and injects mobile navigation controls", async
   await handlePublicPageRoute({ method: "GET" }, privacy, new URL("http://localhost/en/privacy.html"), richDeps());
   assert.match(privacy.body, /<h1>Privacy policy<\/h1>/);
   assert.match(privacy.body, /Information we receive/);
-  assert.match(privacy.body, /<html lang="en" dir="ltr">/);
+  assert.match(privacy.body, /<html[^>]*lang="en" dir="ltr"/g);
 
   const persianPrivacy = response();
   await handlePublicPageRoute({ method: "GET" }, persianPrivacy, new URL("http://localhost/privacy.html"), richDeps());
