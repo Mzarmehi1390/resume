@@ -1,6 +1,10 @@
 :root {
   color-scheme: light dark;
   --color-paper: #f6f5f1;
+  --muted: #70716d;
+  --line: rgba(32,33,31,.14);
+  --glass: #fffefa;
+  --accent: #4659a8;
   --color-surface: #fffefa;
   --color-ink: #20211f;
   --color-muted: #70716d;
@@ -21,9 +25,13 @@
   --motion-fast: 160ms ease;
   --motion-normal: 240ms ease;
 }
-body:not(.light) {
+body.dark {
   color-scheme: dark;
   --color-paper: #171817;
+  --muted: #a6a79f;
+  --line: rgba(241,240,233,.16);
+  --glass: #20221f;
+  --accent: #aab7ff;
   --color-surface: #20221f;
   --color-ink: #f1f0e9;
   --color-muted: #a6a79f;
