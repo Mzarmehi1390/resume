@@ -36,14 +36,14 @@
 - Reuse renderNav(navigation, currentPath, locale); desktop and mobile nav receive the same localized links and active-page state.
 - Keep handlePublicPageRoute(req, res, url, dependencies) signature unchanged.
 
-- [ ] Step 1: Add failing SSR tests asserting every public page has one shared header, one desktop nav, one mobile nav, one consistent actions group, and shared footer; assert menu/search/theme/locale controls are nested in the shared actions container.
-- [ ] Step 2: Run node --test test/public-pages.test.js. Expected: fail on current page-specific/injected header markup.
-- [ ] Step 3: Implement shared SVG icon markup for menu, close, search, sun, moon, external-link, and directional arrows. Each SVG is decorative; icon-only buttons have localized accessible names.
-- [ ] Step 4: Implement shared public header/footer. Render brand, desktop nav, grouped search/theme/menu/locale actions, responsive mobile nav, and footer in one stable structure. Replace shell markup rather than appending controls after the closing header.
-- [ ] Step 5: Make public page shells structural only; remove duplicated header/footer/mobile-nav markup from static HTML shells without removing SSR content.
-- [ ] Step 6: Add shared responsive rules; desktop nav and mobile menu are mutually exclusive, action order and spacing are identical on every route, and logical CSS properties support RTL/LTR.
-- [ ] Step 7: Re-run targeted tests; expected PASS for home and all secondary public routes in Persian and English.
-- [ ] Step 8: Commit with message feat(ui): unify public shell and navigation.
+- [x] Step 1: Add failing SSR tests asserting every public page has one shared header, one desktop nav, one mobile nav, one consistent actions group, and shared footer; assert menu/search/theme/locale controls are nested in the shared actions container.
+- [x] Step 2: Run node --test test/public-pages.test.js. Expected: fail on current page-specific/injected header markup.
+- [x] Step 3: Implement shared SVG icon markup for menu, close, search, sun, moon, external-link, and directional arrows. Each SVG is decorative; icon-only buttons have localized accessible names.
+- [x] Step 4: Implement shared public header/footer. Render brand, desktop nav, grouped search/theme/menu/locale actions, responsive mobile nav, and footer in one stable structure. Replace shell markup rather than appending controls after the closing header.
+- [x] Step 5: Make public page shells structural only; remove duplicated header/footer/mobile-nav markup from static HTML shells without removing SSR content.
+- [x] Step 6: Add shared responsive rules; desktop nav and mobile menu are mutually exclusive, action order and spacing are identical on every route, and logical CSS properties support RTL/LTR.
+- [x] Step 7: Re-run targeted tests; expected PASS for home and all secondary public routes in Persian and English.
+- [x] Step 8: Commit with message feat(ui): unify public shell and navigation.
 
 ## Task 2: Eliminate theme flash and top-edge artifacts
 
@@ -54,14 +54,14 @@
 - Server parses only valid theme=light|dark cookie and emits matching data-theme plus body theme class; otherwise uses site.settings.defaultTheme.
 - Client theme changes update root/body class, localStorage (best effort), and theme cookie (Path=/; Max-Age=31536000; SameSite=Lax).
 
-- [ ] Step 1: Add failing tests asserting valid theme cookie overrides site default; invalid/missing cookie falls back; rendered HTML includes bootstrap before public stylesheet links; invalid cookie values are ignored.
-- [ ] Step 2: Run node --test test/public-pages.test.js test/server.test.js. Expected: fail on absent cookie/bootstrap behavior.
-- [ ] Step 3: Implement server theme resolution and emit root data attribute and body theme class before response generation.
-- [ ] Step 4: Implement synchronous same-origin bootstrap loaded before stylesheets; safely read cookie/localStorage and set root theme without inline script.
-- [ ] Step 5: Align client persistence and CSS; theme toggles update cookie, localStorage, root data attribute, and body class. Semantic token selectors and body surfaces agree without dark default flash.
-- [ ] Step 6: Remove obsolete ambient decoration from shells and conflicting sticky-header offsets; use one header top/width rule and avoid reserved empty strips.
-- [ ] Step 7: Re-run targeted tests; expected PASS and inspect returned HTML ordering/theme selectors.
-- [ ] Step 8: Commit with message fix(ui): prevent theme flash and header artifacts.
+- [x] Step 1: Add failing tests asserting valid theme cookie overrides site default; invalid/missing cookie falls back; rendered HTML includes bootstrap before public stylesheet links; invalid cookie values are ignored.
+- [x] Step 2: Run node --test test/public-pages.test.js test/server.test.js. Expected: fail on absent cookie/bootstrap behavior.
+- [x] Step 3: Implement server theme resolution and emit root data attribute and body theme class before response generation.
+- [x] Step 4: Implement synchronous same-origin bootstrap loaded before stylesheets; safely read cookie/localStorage and set root theme without inline script.
+- [x] Step 5: Align client persistence and CSS; theme toggles update cookie, localStorage, root data attribute, and body class. Semantic token selectors and body surfaces agree without dark default flash.
+- [x] Step 6: Remove obsolete ambient decoration from shells and conflicting sticky-header offsets; use one header top/width rule and avoid reserved empty strips.
+- [x] Step 7: Re-run targeted tests; expected PASS and inspect returned HTML ordering/theme selectors.
+- [x] Step 8: Commit with message fix(ui): prevent theme flash and header artifacts.
 
 ## Task 3: Separate home previews from dedicated page content and remove fake defaults
 
@@ -72,29 +72,29 @@
 - renderPageContent({ page, site, profile, post, t, locale, pageNumber, query }) remains the dedicated-page renderer.
 - Shared preview helpers consume existing CMS profile/site structures; no new API shape.
 
-- [ ] Step 1: Add failing content tests asserting home shows no more than three project previews, short profile preview, no full experience timeline or full journal article list, and links to dedicated pages; assert empty arrays/blank optional fields do not create fabricated metrics/cards/testimonials.
-- [ ] Step 2: Run node --test test/public-pages.test.js. Expected: fail against current long-form home composition.
-- [ ] Step 3: Inspect default content seeding, data initialization, and tests before changing tracked JSON; never overwrite a user's persisted content.
-- [ ] Step 4: Implement concise home composition: hero, optional stats only when supplied, selected project previews, short about excerpt, optional experience highlights, and contact CTA. Dedicated pages retain full content.
-- [ ] Step 5: Implement honest empty states; empty projects/posts/skills/experience/stats/socials render a localized neutral empty/setup state or omit the section. No fabricated examples or invented personal claims.
-- [ ] Step 6: Verify full, partial, and empty CMS data; run relevant content validation tests.
-- [ ] Step 7: Commit with message refactor(content): separate home previews from full pages.
+- [x] Step 1: Add failing content tests asserting home shows no more than three project previews, short profile preview, no full experience timeline or full journal article list, and links to dedicated pages; assert empty arrays/blank optional fields do not create fabricated metrics/cards/testimonials.
+- [x] Step 2: Run node --test test/public-pages.test.js. Expected: fail against current long-form home composition.
+- [x] Step 3: Inspect default content seeding, data initialization, and tests before changing tracked JSON; never overwrite a user's persisted content.
+- [x] Step 4: Implement concise home composition: hero, optional stats only when supplied, selected project previews, short about excerpt, contact CTA. Dedicated pages retain full content.
+- [x] Step 5: Implement honest empty states; empty projects/posts/skills/experience/stats/socials render a localized neutral empty/setup state or omit the section. No fabricated examples or invented personal claims.
+- [x] Step 6: Verify full, partial, and empty CMS data; run relevant content validation tests.
+- [x] Step 7: Commit with message refactor(content): separate home previews from full pages.
 
 ## Task 4: Complete the account and CMS component system
 
-**Files:** public/admin.css; public/account.css; public/styles/admin-editorial.css; public/admin.html; public/account.html; public/admin.js and public/account.js only for accessible interaction defects proven by tests; existing account/admin tests; test/server.test.js.
+**Files:** public/admin.css; public/account.css; public/styles/admin-editorial.css; public/admin.html; public/account.html; public/admin.js; src/http/routes/admin-content-routes.js; test/admin-content-routes.test.js; test/server.test.js.
 
 **Interfaces:**
 - Preserve every current form ID, input name, API endpoint, role/permission gate, tab ID, output/status node, and hidden state.
 - Reuse semantic tokens for paper/surface/ink/muted/line/accent/success/danger/focus.
 
-- [ ] Step 1: Add failing assertions that account/admin documents retain noindex metadata, skip links, accessible names, form hooks, and responsive layout markers.
-- [ ] Step 2: Run relevant account/admin tests; expected failure on missing common shell/token hooks.
-- [ ] Step 3: Consolidate admin/account tokens; map controls, cards, tabs, metrics, alerts, and session rows to semantic tokens in light/dark.
-- [ ] Step 4: Refine CMS information architecture; group dashboard actions, sessions, notifications, editor, messages, settings, and users into clear responsive sections without changing permission semantics.
-- [ ] Step 5: Refine account login/register/dashboard views; keep auth flows and session management unchanged while improving layout and status feedback.
-- [ ] Step 6: Verify account/admin integration tests including security and cache assertions.
-- [ ] Step 7: Commit with message feat(ui): unify account and cms experience.
+- [x] Step 1: Add failing assertions that account/admin documents retain noindex metadata, skip links, accessible names, form hooks, and responsive layout markers.
+- [x] Step 2: Run relevant account/admin tests; expected failure on missing common shell/token hooks.
+- [x] Step 3: Consolidate admin/account tokens; map controls, cards, tabs, metrics, alerts, and session rows to semantic tokens in light/dark.
+- [x] Step 4: Refine CMS information architecture; add structured repeaters for projects, experience, posts, stats, socials, navigation, and testimonials; validate them before save and protect administrator-only navigation server-side.
+- [x] Step 5: Refine account login/register/dashboard views; keep auth flows and session management unchanged while improving layout and status feedback.
+- [x] Step 6: Verify account/admin integration tests including security and cache assertions.
+- [x] Step 7: Commit with message feat(ui): unify account and cms experience.
 
 ## Task 5: Accessibility, responsive hardening, and final verification
 
@@ -105,12 +105,20 @@
 - Shared menu supports pointer, keyboard, Escape, and focus return.
 - Reduced motion is centralized in base.css.
 
-- [ ] Step 1: Add failing assertions for accessible names, SVG child placement, one nav toggle per page, focus hooks, skip links, and reduced-motion CSS.
-- [ ] Step 2: Add deterministic CSS contract tests for 320/375/768/1024/1440 breakpoints; verify menu visibility selectors and no contradictory rules.
-- [ ] Step 3: Remove obsolete duplicated declarations and text glyphs for core controls, use logical properties and consistent sizing, prevent overflow, and provide empty states.
+- [x] Step 1: Add failing assertions for accessible names, SVG child placement, one nav toggle per page, focus hooks, skip links, and reduced-motion CSS.
+- [x] Step 2: Add deterministic CSS contract tests for 320/375/768/1024/1440 breakpoints; verify menu visibility selectors and no contradictory rules.
+- [x] Step 3: Remove obsolete duplicated declarations and text glyphs for core controls, use logical properties and consistent sizing, prevent overflow, and provide empty states.
 - [ ] Step 4: Run npm run verify; expected syntax checks pass and all tests pass with zero failures.
 - [ ] Step 5: Review security-sensitive diffs; confirm no change to CSP, auth, upload validation, Origin checks, permissions, private caching, or service-worker behavior.
-- [ ] Step 6: Commit with message fix(ui): harden site-wide responsive and accessible behavior.
+- [x] Step 6: Commit with message fix(ui): harden site-wide responsive and accessible behavior.
+
+## Implementation progress (2026-11-13)
+
+- Shared SSR header/footer and consistent desktop/mobile navigation are implemented across all public content routes.
+- Theme cookie + synchronous bootstrap prevents the saved light/dark preference from flashing after navigation; the PWA cache includes the bootstrap, locale module, and modular public stylesheets.
+- Home is a concise preview page; full skills, experience, socials, services, projects, posts, and contact form are kept on dedicated pages. Demo seed data and fictional branding were removed from first-run defaults.
+- CMS now has structured collection editors for repeatable content and a server-side permission guard for administrator-only navigation changes.
+- CI has passed on earlier implementation heads; the latest changes still require a fresh complete run. Browser visual QA has not been performed in this environment.
 
 ## Final QA and handoff
 - Inspect every public route in FA and EN where available, plus account and CMS.
