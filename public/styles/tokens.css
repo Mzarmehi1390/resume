@@ -1,5 +1,5 @@
 :root {
-  color-scheme: light dark;
+  color-scheme: light;
   --color-paper: #f6f5f1;
   --muted: #70716d;
   --line: rgba(32,33,31,.14);
@@ -25,7 +25,7 @@
   --motion-fast: 160ms ease;
   --motion-normal: 240ms ease;
 }
-body.dark {
+:root[data-theme="dark"] {
   color-scheme: dark;
   --color-paper: #171817;
   --muted: #a6a79f;
