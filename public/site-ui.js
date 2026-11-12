@@ -1,9 +1,15 @@
 const safeStorageGet = (key) => { try { return localStorage.getItem(key); } catch { return null; } };
 const safeStorageSet = (key, value) => { try { localStorage.setItem(key, value); } catch { /* storage may be unavailable */ } };
-const safeCookieGet = (key) => document.cookie.split(";").map((part) => part.trim()).find((part) => part.startsWith(key + "="))?.slice(key.length + 1) || null;
+const safeCookieGet = (key) => {
+  try {
+    return document.cookie.split(";").map((part) => part.trim()).find((part) => part.startsWith(key + "="))?.slice(key.length + 1) || null;
+  } catch { return null; }
+};
 const safeCookieSet = (key, value) => {
-  const secure = location.protocol === "https:" ? "; Secure" : "";
-  document.cookie = key + "=" + value + "; Path=/; Max-Age=31536000; SameSite=Lax" + secure;
+  try {
+    const secure = location.protocol === "https:" ? "; Secure" : "";
+    document.cookie = key + "=" + value + "; Path=/; Max-Age=31536000; SameSite=Lax" + secure;
+  } catch { /* theme remains functional without cookies */ }
 };
 
 export function initSiteControls(t) {
