@@ -109,6 +109,9 @@ test("returns profile data and health status", async () => {
   }
   const manifest = await fetch(`http://127.0.0.1:${port}/manifest.webmanifest`);
   assert.equal(manifest.status, 200);
+  const themeBootstrap = await (await fetch(`http://127.0.0.1:${port}/theme-init.js`)).text();
+  assert.match(themeBootstrap, /localStorage\.getItem/);
+  assert.match(themeBootstrap, /themeColor\.content/);
   const serviceWorker = await fetch(`http://127.0.0.1:${port}/sw.js`);
   assert.equal(serviceWorker.status, 200);
   const serviceWorkerBody = await serviceWorker.text();
