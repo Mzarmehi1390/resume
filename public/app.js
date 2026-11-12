@@ -17,6 +17,7 @@ const THEME_ICONS = {
 function applyTheme(theme) {
   const light = theme === "light";
   document.body.classList.toggle("light", light);
+  document.body.classList.toggle("dark", !light);
   const toggle = $("#theme-toggle");
   if (!toggle) return;
   toggle.innerHTML = light ? THEME_ICONS.light : THEME_ICONS.dark;
