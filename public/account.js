@@ -41,7 +41,7 @@ function showAuth(message = "", isError = false) {
   authView.hidden = false;
   dashboardView.hidden = true;
   if (message) setStatus(authStatus, message, isError);
-  document.title = "ورود به حساب — آریا نادری";
+  document.title = "ورود به حساب — پورتفولیو";
 }
 
 function activateTab(name) {
@@ -75,7 +75,7 @@ function showDashboard(me) {
   $("#account-email").textContent = me.user.email;
   $("#profile-form").elements.name.value = me.user.name;
   $("#profile-form").elements.email.value = me.user.email;
-  document.title = `حساب ${me.user.name} — آریا نادری`;
+  document.title = `حساب ${me.user.name} — پورتفولیو`;
   dashboardView.focus();
   loadSessions();
   loadNotifications();
