@@ -150,6 +150,10 @@ test("serves an absolute sitemap and branded 404 page", async () => {
   assert.match(adminPage, /skip-link/);
   assert.match(adminPage, /id="admin-main"/);
   assert.match(adminPage, /role="tablist"/);
+  assert.match(adminPage, /id="projects-editor"/);
+  assert.match(adminPage, /id="experience-editor"/);
+  assert.match(adminPage, /id="posts-editor"/);
+  assert.match(adminPage, /data-add-collection="projects"/);
   assert.match(adminPage, /aria-selected="true"/);
   const adminScript = await (await fetch(`http://127.0.0.1:${port}/admin.js`)).text();
   assert.match(adminScript, /ArrowLeft/);
@@ -157,6 +161,8 @@ test("serves an absolute sitemap and branded 404 page", async () => {
   assert.match(adminScript, /dashboard\.focus\(\)/);
   assert.match(adminScript, /role", error \? "alert" : "status"/);
   assert.match(adminScript, /new AbortController/);
+  assert.match(adminScript, /function renderCollection/);
+  assert.match(adminScript, /function syncCollection/);
   assert.match(adminScript, /پاسخ‌گویی سرور طول کشید/);
   for (const pathname of ["/privacy.html", "/terms.html"]) {
     const body = await (await fetch(`http://127.0.0.1:${port}${pathname}`)).text();
