@@ -23,7 +23,7 @@ export function initSiteControls(t) {
   };
 
   applyTheme(safeCookieGet("theme") || safeStorageGet("theme") || (
-    document.documentElement.dataset.theme === "light" || document.body.classList.contains("light") ? "light" : "dark"
+    document.documentElement.dataset.theme === "dark" || document.body.classList.contains("dark") ? "dark" : "light"
   ));
 
   document.querySelector("#theme-toggle")?.addEventListener("click", () => {
