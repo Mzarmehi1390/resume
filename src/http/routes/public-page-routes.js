@@ -40,7 +40,10 @@ function escapeHtml(value) {
 }
 
 function pageTitleFor(key, { site, profile, post, locale, t }) {
-  if (key === "home") return `${site.settings.siteName} — ${profile.role}`;
+  if (key === "home") {
+    const isPlaceholder = ["نام شما", "Your name"].includes(profile.name) || ["عنوان حرفه‌ای شما", "Your professional title"].includes(profile.role);
+    return isPlaceholder ? site.settings.siteName : `${site.settings.siteName} — ${profile.role}`;
+  }
   if (key === "post") return `${post?.title || t("page.post.title")} — ${profile.name}`;
   if (STATIC_TITLES[key]) return `${STATIC_TITLES[key][locale] || STATIC_TITLES[key].fa} — ${site.settings.siteName}`;
   const titles = { work: "page.work.title", about: "page.about.title", journal: "page.journal.title", contact: "page.contact.title", search: "page.search.title" };
@@ -71,11 +74,8 @@ function injectHead(html, { title, description, canonical, alternate, headLinks 
     `<meta name="twitter:title" content="${escapeHtml(title)}" />`,
     `<meta name="twitter:description" content="${escapeHtml(description)}" />`
   ].join("\n    ");
-  if (/<meta\s+property="og:url"[^>]*>/i.test(output)) {
-    output = output.replace(/<meta\s+property="og:url"[^>]*>/i, socialMeta);
-  } else {
-    output = output.replace("</head>", `    ${socialMeta}\n  </head>`);
-  }
+  output = output.replace(/<meta\s+(?:property="og:[^"]+"|name="twitter:[^"]+)[^>]*>/gi, "");
+  output = output.replace("</head>", \`    \${socialMeta}\n  </head>\`);
   const alternates = [
     `<link rel="alternate" hreflang="fa" href="${escapeHtml(alternate.fa)}" />`,
     `<link rel="alternate" hreflang="en" href="${escapeHtml(alternate.en)}" />`,
