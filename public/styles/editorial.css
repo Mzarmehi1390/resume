@@ -162,3 +162,9 @@ footer { min-height: 88px; border-top: 1px solid var(--color-line); color: var(-
   .header-actions .icon-button { flex-basis: 36px; width: 36px; height: 36px; }
   .header-actions .icon-button .icon { width: 17px; height: 17px; }
 }
+
+.theme-icons { display: grid; place-items: center; }
+.theme-icons .icon { grid-area: 1 / 1; }
+:root[data-theme="light"] .theme-icons .icon:last-child { display: none; }
+:root[data-theme="dark"] .theme-icons .icon:first-child { display: none; }
+:root:not([data-theme="dark"]) .theme-icons .icon:last-child { display: none; }
