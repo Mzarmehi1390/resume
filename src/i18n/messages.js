@@ -90,7 +90,7 @@ const FA = {
   "post.back": "بازگشت به یادداشت‌ها",
   "post.missing": "این یادداشت پیدا نشد.",
   "search.pagination": "صفحه‌بندی نتایج",
-  "contact.response": "پاسخ‌گویی معمولاً در کمتر از ۲۴ ساعت انجام می‌شود.",
+  "contact.response": "از این فرم برای ارسال پیام و درخواست همکاری استفاده کنید.",
   "footer.rights": "همه حقوق محفوظ است."
 };
 
@@ -172,7 +172,7 @@ const EN = {
   "post.back": "Back to journal",
   "post.missing": "This entry could not be found.",
   "search.pagination": "Search result pages",
-  "contact.response": "Replies usually arrive in less than 24 hours.",
+  "contact.response": "Use this form to send a message or collaboration enquiry.",
   "footer.rights": "All rights reserved."
 };
 
