@@ -26,7 +26,7 @@ function applyTheme(theme) {
 
 // The server already rendered the default theme and content. Only the visitor's
 // saved preference and the interactive behaviours are applied here.
-applyTheme(safeStorageGet("theme") || "light");
+applyTheme(safeStorageGet("theme") || (document.body.classList.contains("light") ? "light" : "dark"));
 $("#theme-toggle")?.addEventListener("click", () => {
   const theme = document.body.classList.contains("light") ? "dark" : "light";
   safeStorageSet("theme", theme);
