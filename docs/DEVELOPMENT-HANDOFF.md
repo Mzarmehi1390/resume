@@ -44,8 +44,10 @@ npm start       # اجرای سرور
 | `src/application/` | سرویس‌های کاربردی و هماهنگی use caseها |
 | `src/http/` | چرخه درخواست، پاسخ و routeها |
 | `src/infrastructure/` | ذخیره‌سازی فایل، نشست، پشتیبان و لاگ |
-| `src/views/render.js` | رندر مشترک هدر، فوتر، صفحه خانه و صفحات محتوایی |\n| `public/index.html`, `public/app.js` | پوسته صفحه اصلی و تعاملات اختصاصی آن |
-| `public/*.html`, `public/page.js`, `public/site-ui.js` | پوسته صفحات داخلی و کنترل‌های مشترک |\n| `public/theme-init.js`, `public/styles/` | اعمال تم پیش از اولین paint و توکن‌ها/کامپوننت‌های CSS |
+| `src/views/render.js` | رندر مشترک هدر، فوتر، صفحه خانه و صفحات محتوایی |
+| `public/index.html`, `public/app.js` | پوسته صفحه اصلی و تعاملات اختصاصی آن |
+| `public/*.html`, `public/page.js`, `public/site-ui.js` | پوسته صفحات داخلی و کنترل‌های مشترک |
+| `public/theme-init.js`, `public/styles/` | اعمال تم پیش از اولین paint و توکن‌ها/کامپوننت‌های CSS |
 | `public/admin.html`, `public/admin.js` | پنل مدیریت |
 | `public/styles.css`, `public/page.css` | ظاهر و چیدمان |
 | `public/sw.js` | رفتار PWA و cache آفلاین |
