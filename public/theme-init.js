@@ -1,10 +1,15 @@
 (() => {
   const validTheme = (value) => value === "light" || value === "dark";
-  const cookieTheme = document.cookie
-    .split(";")
-    .map((part) => part.trim())
-    .find((part) => part.startsWith("theme="))
-    ?.slice(6);
+  let cookieTheme = null;
+  try {
+    cookieTheme = document.cookie
+      .split(";")
+      .map((part) => part.trim())
+      .find((part) => part.startsWith("theme="))
+      ?.slice(6);
+  } catch {
+    // Cookie access can be restricted; continue with local storage or SSR.
+  }
   let storedTheme = null;
   try {
     storedTheme = localStorage.getItem("theme");
