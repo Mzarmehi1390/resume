@@ -268,7 +268,7 @@ test("renders English legal pages and injects mobile navigation controls", async
 
   const persianPrivacy = response();
   await handlePublicPageRoute({ method: "GET" }, persianPrivacy, new URL("http://localhost/privacy.html"), richDeps());
-  assert.match(persianPrivacy.body, /<main>/);
+  assert.match(persianPrivacy.body, /<main[^>]*>/);
   assert.doesNotMatch(persianPrivacy.body, /Information we receive/);
 });
 
