@@ -199,13 +199,14 @@ test("server-renders the home page body, navigation, and footer", async () => {
   await handlePublicPageRoute({ method: "GET" }, res, new URL("http://localhost/"), richDeps());
   assert.match(res.body, /<main id="top" tabindex="-1">/);
   assert.match(res.body, /فروشگاه نُوا/);
-  assert.match(res.body, /JavaScript/);
   assert.match(res.body, /۵\+/);
   assert.match(res.body, /href="\/work.html">پروژه‌ها<\/a>/);
   assert.match(res.body, /href="\/" aria-current="page"/);
   assert.match(res.body, /<footer>/);
   assert.match(res.body, /حساب کاربری/);
-  assert.match(res.body, /id="contact-form"/);
+  assert.doesNotMatch(res.body, /id="contact-form"/);
+  assert.doesNotMatch(res.body, /id="experience"/);
+  assert.match(res.body, /home-contact-cta/);
   assert.match(res.body, /class="skip-link"/);
   assert.match(res.body, /href="\/theme.css"/);
 });
