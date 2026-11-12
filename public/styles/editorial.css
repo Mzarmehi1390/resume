@@ -53,3 +53,15 @@ footer { min-height: 88px; border-top: 1px solid var(--color-line); color: var(-
   .contact-card { padding: 22px; }
   .page-form { padding: 20px; }
 }
+
+.menu-toggle { display: none; }
+.mobile-nav { display: none; }
+@media (max-width: 760px) {
+  .site-header { width: calc(100% - 32px); flex-wrap: wrap; gap: 12px; }
+  .site-header .desktop-nav { display: none; }
+  .menu-toggle { display: inline-grid; margin-inline-start: auto; }
+  .mobile-nav:not([hidden]) { display: grid; order: 5; flex-basis: 100%; gap: 0; padding-block: 8px; border-top: 1px solid var(--color-line); }
+  .mobile-nav a { padding: 12px 4px; border-bottom: 1px solid var(--color-line); color: var(--color-muted); }
+  .mobile-nav a:last-child { border-bottom: 0; }
+  .mobile-nav a:hover, .mobile-nav a[aria-current="page"] { color: var(--color-accent); }
+}
