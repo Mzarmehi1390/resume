@@ -128,7 +128,8 @@ function syncCollection(name) {
   const config = COLLECTIONS[name];
   const container = $(config.container);
   const items = [...container.querySelectorAll(".collection-card")].map((card) => {
-    const item = {};
+    let item = {};
+    try { item = JSON.parse(card.dataset.original || "{}"); } catch { item = {}; }
     card.querySelectorAll("[data-collection-field]").forEach((field) => {
       item[field.dataset.collectionField] = field.value;
     });
@@ -151,6 +152,7 @@ function renderCollection(name, items) {
   items.forEach((item, index) => {
     const card = document.createElement("fieldset");
     card.className = "collection-card";
+    card.dataset.original = JSON.stringify(item);
     const legend = document.createElement("legend");
     legend.textContent = config.itemLabel + " " + (index + 1);
     card.append(legend);
