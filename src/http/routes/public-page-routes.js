@@ -242,12 +242,14 @@ export async function handlePublicPageRoute(req, res, url, {
     post,
     localizedSite,
     localizedProfile,
-    currentPath: prefixed.pathname,
+    currentPath: basePath,
     theme,
     switchHref
   });
 
   output = output.replace(/<html([^>]*)>/i, (match, attributes) => `<html${attributes} data-theme="${theme}">`);
+  const themeColor = theme === "light" ? "#f6f5f1" : "#171817";
+  output = output.replace(/<meta\\s+name="theme-color"[^>]*>/i, `<meta name="theme-color" content="${themeColor}" />`);
   output = output.replace(/<body([^>]*)>/i, (match, attributes) => {
     const existingClass = attributes.match(/\bclass="([^"]*)"/i)?.[1] || "";
     const classes = existingClass.split(/\s+/).filter((name) => name && name !== "light" && name !== "dark");
