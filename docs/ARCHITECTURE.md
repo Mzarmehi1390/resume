@@ -5,7 +5,7 @@
 The application currently runs as a Node.js HTTP server with no runtime package dependencies. The server serves static files from `public/`, exposes public profile/site APIs, and provides authenticated admin APIs. Browser code is split across the public homepage, secondary pages, and the CMS.
 
 Persistent data is file-backed under `data/`:
-- `profile.json` and `site.json`: editable public content.
+- `content-state.json`: canonical versioned snapshot for editable public content; `profile.json` and `site.json` are imported only as legacy bootstrap files when no snapshot exists.
 - `messages.ndjson`: contact submissions.
 - `sessions.json`: admin sessions.
 - `application.ndjson` and `audit.ndjson`: operational and audit events.
@@ -44,8 +44,11 @@ The container expects `/app/data` to be mounted as a persistent writable volume.
 - `src/infrastructure/persistence/file-content-backup.js`: immutable, SHA-256-checksummed content snapshots, integrity listing, dry-run restore previews, and revision-guarded restore.
 - `src/infrastructure/persistence/file-message-repository.js`: serialized NDJSON message storage, legacy-ID migration, stable message IDs, immutable append snapshots, append-time field validation, duplicate-ID rejection, bounded filtered pagination and recent-index updates, atomic status updates, and checksum-guarded full replacement; concurrent restores re-check the checksum inside the serialized write queue.
 - `src/infrastructure/persistence/file-message-backup.js`: checksummed message-only snapshots, integrity listing, dry-run previews, and conflict-safe restore guarded by a fingerprint of the current message set.
-- `public/app.js`: homepage rendering and contact/theme interactions.
-- `public/page.js`: secondary page rendering and page-level interactions.
+- `src/views/render.js`: shared server-rendered public header, navigation, footer, homepage previews, dedicated content pages, and inline SVG icon primitives.
+- `src/http/routes/public-page-routes.js`: injects the shared shell, page content, metadata, saved theme, and pre-paint bootstrap across public routes.
+- `public/site-ui.js`: single client module for theme persistence and accessible responsive navigation, reused by homepage and secondary pages.
+- `public/theme-init.js`: synchronous head bootstrap that applies cookie/localStorage theme before stylesheets and updates browser theme color.
+- `public/app.js`: homepage-only contact/search enhancements; `public/page.js`: secondary-page enhancements.
 - `public/admin.js`: CMS interactions.
 - `test/`: server integration and domain validation tests.
 
