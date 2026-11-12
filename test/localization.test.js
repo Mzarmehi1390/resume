@@ -109,6 +109,7 @@ test("untranslated default collections fall back to canonical content", () => {
     ...defaultSite,
     posts: [{ slug: "real-note", title: "A real note", excerpt: "Summary", content: "Content", date: "2026-11-13", readTime: "2 min" }]
   };
+  assert.equal(localizeProfile(defaultProfile, "en").name, "نام شما");
   assert.equal(localizeProfile(profileWithProjects, "en").projects[0].title, "A real project");
   assert.equal(localizeSite(siteWithPosts, "en").posts[0].title, "A real note");
 });
