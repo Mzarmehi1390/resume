@@ -35,6 +35,26 @@ $("#theme-toggle")?.addEventListener("click", () => {
   applyTheme(theme);
 });
 
+// Secondary-page shells share the same accessible mobile navigation as the home page.
+if (!$("#menu-toggle") && $(".site-header") && $("#site-nav")) {
+  const desktopNav = $("#site-nav");
+  const toggle = document.createElement("button");
+  toggle.type = "button";
+  toggle.id = "menu-toggle";
+  toggle.className = "icon-button menu-toggle";
+  toggle.setAttribute("aria-expanded", "false");
+  toggle.setAttribute("aria-controls", "mobile-nav");
+  toggle.setAttribute("aria-label", t("menu.open"));
+  toggle.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>';
+  const mobile = document.createElement("nav");
+  mobile.id = "mobile-nav";
+  mobile.className = "mobile-nav";
+  mobile.setAttribute("aria-label", t("menu.open"));
+  mobile.hidden = true;
+  desktopNav.querySelectorAll("a").forEach((link) => mobile.append(link.cloneNode(true)));
+  $(".site-header").append(toggle, mobile);
+}
+
 const menuToggle = $("#menu-toggle");
 const mobileNav = $("#mobile-nav");
 if (menuToggle && mobileNav) {
