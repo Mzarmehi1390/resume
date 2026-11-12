@@ -244,3 +244,8 @@ footer { min-height: 88px; border-top: 1px solid var(--color-line); color: var(-
   border-radius: 10px;
   color: var(--color-accent);
 }
+
+.menu-toggle .icon { grid-area: 1 / 1; }
+.menu-toggle .icon:last-child { display: none; }
+.menu-toggle[aria-expanded="true"] .icon:first-child { display: none; }
+.menu-toggle[aria-expanded="true"] .icon:last-child { display: block; }
