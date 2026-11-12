@@ -13,3 +13,23 @@
 .pagination a{display:grid;place-items:center;min-width:36px;height:36px;border:1px solid var(--line);border-radius:9px;font-size:12px}
 .pagination a[aria-current="page"]{background:var(--accent);color:#242039}
 .pagination a:hover{border-color:var(--accent)}
+
+/* Editorial secondary-page refinements */
+.page-hero .kicker { color: var(--color-accent); }
+.page-grid .project-card { min-width: 0; }
+.journal-item { gap: clamp(18px, 4vw, 48px); }
+.journal-item h2 { line-height: 1.4; }
+.search-form { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: end; gap: 14px; }
+.search-form label { min-width: 0; }
+.search-form input { width: 100%; }
+.legal-content { overflow-wrap: anywhere; }
+.post-article { padding-inline: 0; }
+@media (max-width: 560px) {
+  .page-hero { margin-top: 64px; }
+  .page-hero h1 { font-size: clamp(36px, 12vw, 54px); }
+  .service-list li { gap: 16px; font-size: 14px; }
+  .search-form { grid-template-columns: 1fr; }
+  .search-form .button { width: 100%; }
+  .quote-card { padding: 24px; font-size: 18px; }
+  .legal-content h2 { font-size: 23px; }
+}
