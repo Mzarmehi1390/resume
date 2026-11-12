@@ -265,7 +265,7 @@ export function renderLegalContent({ kind, locale }) {
     <article class="page-content legal-content">
       <p>These terms describe the conditions for using this website and its content.</p>
       <h2>Content</h2>
-      <p>All résumé, project, and journal content is provided for demonstration and informational purposes. Replace it with verified real information before using the site publicly.</p>
+      <p>Content published on this website is managed by the site operator. Do not reproduce or redistribute material without the relevant permission.</p>
       <h2>Acceptable use</h2>
       <p>Do not attempt to disrupt the service, access other accounts, or submit unlawful or harmful content through the contact form.</p>
       <h2>Liability</h2>
