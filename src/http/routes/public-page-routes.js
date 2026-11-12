@@ -256,7 +256,7 @@ export async function handlePublicPageRoute(req, res, url, {
   const lightTheme = localizedSite.settings.defaultTheme === "light";
   output = output.replace(/<body([^>]*)>/i, (match, attributes) => {
     const hasClass = /\bclass\s*=/i.test(attributes);
-    const classAttribute = lightTheme && !hasClass ? ' class="light"' : "";
+    const classAttribute = !hasClass ? (lightTheme ? ' class="light"' : ' class="dark"') : "";
     return `<body${attributes} data-locale="${locale}"${classAttribute}>`;
   });
   if (!output.includes('href="/theme.css"')) {
