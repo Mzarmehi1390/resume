@@ -235,7 +235,7 @@ export function renderLegalContent({ kind, locale }) {
           <h2>نگهداری و حذف</h2>
           <p>پیام‌ها در فضای ذخیره‌سازی خصوصی سرویس نگهداری می‌شوند و برای فروش یا تبلیغات به شخص ثالث داده نمی‌شوند. برای درخواست حذف پیام خود می‌توانید از طریق صفحه تماس اقدام کنید.</p>
           <h2>تماس</h2>
-          <p>برای پرسش درباره حریم خصوصی، <a class="text-link" href="/contact.html">با ما تماس بگیرید</a>.</p>
+          <p>برای پرسش درباره حریم خصوصی، <a class="text-link" href="${escapeHtml(localePath("/contact.html", locale))}">با ما تماس بگیرید</a>.</p>
         </article>`;
     }
     return `<section class="page-hero"><span class="kicker">${heading.kicker}</span><h1>${heading.title}</h1></section>
