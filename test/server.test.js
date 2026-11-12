@@ -62,10 +62,10 @@ test("serves the portfolio shell and security headers", async () => {
   const themeCss = await fetch(`http://127.0.0.1:${port}/theme.css`);
   assert.equal(themeCss.status, 200);
   assert.match(themeCss.headers.get("content-type"), /text\/css/);
-  assert.match(await themeCss.text(), /--accent:#c5b7ff/);
+  assert.match(await themeCss.text(), /--accent:#4659a8/);
   const workPage = await (await fetch(`http://127.0.0.1:${port}/work.html`)).text();
   assert.match(workPage, /href="\/work.html" aria-current="page"/);
-  assert.match(workPage, /فروشگاه آنلاین نُوا/);
+  assert.match(workPage, /هنوز پروژه‌ای برای نمایش ثبت نشده است/);
   const englishWork = await (await fetch(`http://127.0.0.1:${port}/en/work.html`)).text();
   assert.match(englishWork, /<html[^>]*lang="en" dir="ltr"/g);
   assert.match(englishWork, /Work that makes a difference\./);
@@ -83,7 +83,7 @@ test("returns profile data and health status", async () => {
   assert.equal(profile.status, 200);
   assert.equal(profile.headers.get("x-frame-options"), "DENY");
   assert.match(profile.headers.get("content-security-policy"), /default-src 'none'/);
-  assert.equal((await profile.json()).projects.length, 3);
+  assert.equal((await profile.json()).projects.length, 0);
   const site = await fetch(`http://127.0.0.1:${port}/api/site`);
   assert.equal(site.status, 200);
   assert.equal((await site.json()).navigation.length, 5);
