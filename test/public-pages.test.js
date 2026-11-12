@@ -349,3 +349,45 @@ test("invalid saved theme values fall back to the configured site theme", async 
   assert.match(res.body, /<html[^>]*data-theme="dark"/);
   assert.match(res.body, /<body[^>]*class="dark"/);
 });
+
+
+test("home page renders bounded previews instead of duplicating full destination pages", async () => {
+  const { renderHomeMain } = await import("../src/views/render.js");
+  const profile = {
+    ...richProfile,
+    name: "Test Person",
+    role: "Designer",
+    bio: "A concise introduction for the home page. ".repeat(12),
+    projects: Array.from({ length: 7 }, (_, index) => ({
+      title: "Project " + index,
+      type: "Product",
+      description: "A project description " + index,
+      tag: "Product",
+      accent: "blue"
+    })),
+    experience: Array.from({ length: 6 }, (_, index) => ({
+      period: "2020–2021",
+      company: "Company " + index,
+      role: "Role " + index,
+      description: "Full experience description " + index
+    }))
+  };
+  const site = {
+    ...richSite,
+    posts: Array.from({ length: 8 }, (_, index) => ({
+      slug: "note-" + index,
+      title: "Note " + index,
+      excerpt: "A short note " + index,
+      date: "2026-01-01",
+      readTime: "3 min"
+    }))
+  };
+  const html = renderHomeMain({ profile, site, locale: "en", t: (key) => key });
+  assert.equal((html.match(/class="project-card/g) || []).length, 3);
+  assert.equal((html.match(/class="home-journal-item/g) || []).length, 2);
+  assert.doesNotMatch(html, /Full experience description/);
+  assert.doesNotMatch(html, /contact-form/);
+  assert.match(html, /\/work\.html/);
+  assert.match(html, /\/about\.html/);
+  assert.match(html, /\/journal\.html/);
+});
