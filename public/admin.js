@@ -424,7 +424,7 @@ async function loadNotifications() {
       if (item.link) {
         const link = document.createElement("a");
         link.href = item.link;
-        link.textContent = "مشاهده ↗";
+        link.textContent = "مشاهده";
         actions.append(link);
       }
       if (!item.read) {
