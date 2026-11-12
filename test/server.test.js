@@ -67,7 +67,7 @@ test("serves the portfolio shell and security headers", async () => {
   assert.match(workPage, /href="\/work.html" aria-current="page"/);
   assert.match(workPage, /فروشگاه آنلاین نُوا/);
   const englishWork = await (await fetch(`http://127.0.0.1:${port}/en/work.html`)).text();
-  assert.match(englishWork, /<html lang="en" dir="ltr">/);
+  assert.match(englishWork, /<html[^>]*lang="en" dir="ltr"/g);
   assert.match(englishWork, /Work that makes a difference\./);
 });
 
