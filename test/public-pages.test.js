@@ -286,7 +286,7 @@ test("shared public header keeps all navigation controls in one accessible actio
     site: richSite,
     profile: richProfile,
     locale: "fa",
-    currentPath: "/about.html",
+    currentPath: "/work.html",
     t: (key) => key
   });
 
@@ -302,7 +302,7 @@ test("shared public header keeps all navigation controls in one accessible actio
   assert.match(header, /id="search-toggle"[\s\S]*<svg[^>]*aria-hidden="true"/);
   assert.match(header, /aria-controls="mobile-nav"/);
   assert.match(header, /aria-expanded="false"/);
-  assert.match(header, /aria-current="page">درباره من/);
+  assert.match(header, /aria-current="page">پروژه‌ها/);
 });
 
 test("all public pages use the same shared header and mobile navigation structure", async () => {
