@@ -8,16 +8,7 @@ export const defaultProfile = {
   skills: [],
   projects: [],
   experience: [],
-  socials: [],
-  i18n: {
-    en: {
-      name: "Your name",
-      role: "Your professional title",
-      location: "Location not set",
-      availability: "Availability not set",
-      bio: "Your profile introduction has not been added yet."
-    }
-  }
+  socials: []
 };
 
 export const defaultSite = {
