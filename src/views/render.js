@@ -48,7 +48,7 @@ const ICON_PATHS = Object.freeze({
 export function renderIcon(name) {
   const paths = ICON_PATHS[name];
   if (!paths) return "";
-  return \`<svg class="icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">\${paths}</svg>\`;
+  return `<svg class="icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${paths}</svg>`;
 }
 
 export function renderPublicHeader({ site, profile, locale, currentPath, t, theme, switchHref }) {
@@ -64,18 +64,18 @@ export function renderPublicHeader({ site, profile, locale, currentPath, t, them
   const searchHref = localePath("/search.html", locale);
   const contactHref = localePath("/contact.html", locale);
   const brand = escapeHtml(site.settings?.siteName || profile.name || "");
-  return \`<header class="site-header">
-    <a class="brand" href="\${escapeHtml(homeHref)}"><span class="brand-mark" aria-hidden="true">✳</span><span>\${brand}</span></a>
-    <nav class="desktop-nav" aria-label="\${escapeHtml(t("navigation.main"))}">\${navHtml}</nav>
+  return `<header class="site-header">
+    <a class="brand" href="${escapeHtml(homeHref)}"><span class="brand-mark" aria-hidden="true">✳</span><span>${brand}</span></a>
+    <nav class="desktop-nav" aria-label="${escapeHtml(t("navigation.main"))}">${navHtml}</nav>
     <div class="header-actions">
-      <a class="icon-button" id="search-toggle" href="\${escapeHtml(searchHref)}" aria-label="\${escapeHtml(searchLabel)}">\${renderIcon("search")}</a>
-      <button class="icon-button" id="theme-toggle" type="button" aria-label="\${escapeHtml(themeLabel)}">\${renderIcon(themeIcon)}</button>
-      <button class="icon-button menu-toggle" id="menu-toggle" type="button" aria-label="\${escapeHtml(menuLabel)}" aria-expanded="false" aria-controls="mobile-nav">\${renderIcon("menu")}</button>
-      <a class="icon-button lang-switch" href="\${escapeHtml(switchHref || localePath(currentPath, switchLocale))}" hreflang="\${switchLocale}" aria-label="\${escapeHtml(t("lang.switch"))}">\${switchLocale.toUpperCase()}</a>
-      <a class="button button-small button-accent desktop-cta" href="\${escapeHtml(contactHref)}"><span>\${escapeHtml(t("header.cta"))}</span>\${renderIcon("arrow")}</a>
+      <a class="icon-button" id="search-toggle" href="${escapeHtml(searchHref)}" aria-label="${escapeHtml(searchLabel)}">${renderIcon("search")}</a>
+      <button class="icon-button" id="theme-toggle" type="button" aria-label="${escapeHtml(themeLabel)}">${renderIcon(themeIcon)}</button>
+      <button class="icon-button menu-toggle" id="menu-toggle" type="button" aria-label="${escapeHtml(menuLabel)}" aria-expanded="false" aria-controls="mobile-nav">${renderIcon("menu")}</button>
+      <a class="icon-button lang-switch" href="${escapeHtml(switchHref || localePath(currentPath, switchLocale))}" hreflang="${switchLocale}" aria-label="${escapeHtml(t("lang.switch"))}">${switchLocale.toUpperCase()}</a>
+      <a class="button button-small button-accent desktop-cta" href="${escapeHtml(contactHref)}"><span>${escapeHtml(t("header.cta"))}</span>${renderIcon("arrow")}</a>
     </div>
   </header>
-  <nav class="mobile-nav" id="mobile-nav" aria-label="\${escapeHtml(t("navigation.main"))}" hidden>\${navHtml}<a class="mobile-cta" href="\${escapeHtml(contactHref)}">\${escapeHtml(t("header.cta"))}</a></nav>\`;
+  <nav class="mobile-nav" id="mobile-nav" aria-label="${escapeHtml(t("navigation.main"))}" hidden>${navHtml}<a class="mobile-cta" href="${escapeHtml(contactHref)}">${escapeHtml(t("header.cta"))}</a></nav>`;
 }
 
 function splitHeading(text, locale) {
