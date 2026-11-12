@@ -102,6 +102,12 @@
               </fieldset>
               <label>خدمات <small>هر خدمت در یک خط</small><textarea name="services" rows="4"></textarea></label>
               <fieldset class="collection-fieldset">
+                <legend>دیدگاه‌ها</legend>
+                <div class="collection-toolbar"><p class="muted">فقط دیدگاه‌های واقعی با اجازهٔ انتشار</p><button class="ghost" type="button" data-add-collection="testimonials">افزودن دیدگاه</button></div>
+                <div class="collection-editor" id="testimonials-editor" aria-live="polite"></div>
+                <textarea name="testimonials" hidden aria-hidden="true" tabindex="-1"></textarea>
+              </fieldset>
+              <fieldset class="collection-fieldset">
                 <legend>یادداشت‌ها و مطالب</legend>
                 <div class="collection-toolbar"><p class="muted">مطالب منتشرشده در ژورنال</p><button class="ghost" type="button" data-add-collection="posts">افزودن یادداشت</button></div>
                 <div class="collection-editor" id="posts-editor" aria-live="polite"></div>
@@ -144,12 +150,6 @@
                 <div class="collection-toolbar"><p class="muted">ترتیب و نشانی صفحات عمومی</p><button class="ghost" type="button" data-add-collection="navigation">افزودن پیوند منو</button></div>
                 <div class="collection-editor" id="navigation-editor" aria-live="polite"></div>
                 <textarea name="navigation" hidden aria-hidden="true" tabindex="-1"></textarea>
-              </fieldset>
-              <fieldset class="collection-fieldset">
-                <legend>دیدگاه‌ها</legend>
-                <div class="collection-toolbar"><p class="muted">فقط دیدگاه‌های واقعی با اجازهٔ انتشار</p><button class="ghost" type="button" data-add-collection="testimonials">افزودن دیدگاه</button></div>
-                <div class="collection-editor" id="testimonials-editor" aria-live="polite"></div>
-                <textarea name="testimonials" hidden aria-hidden="true" tabindex="-1"></textarea>
               </fieldset>
             </form>
             <output id="settings-status" role="status" aria-live="polite"></output>
