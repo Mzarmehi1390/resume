@@ -75,7 +75,7 @@ function injectHead(html, { title, description, canonical, alternate, headLinks 
     `<meta name="twitter:description" content="${escapeHtml(description)}" />`
   ].join("\n    ");
   output = output.replace(/<meta\s+(?:property="og:[^"]+"|name="twitter:[^"]+)[^>]*>/gi, "");
-  output = output.replace("</head>", \`    \${socialMeta}\n  </head>\`);
+  output = output.replace("</head>", `    ${socialMeta}\n  </head>`);
   const alternates = [
     `<link rel="alternate" hreflang="fa" href="${escapeHtml(alternate.fa)}" />`,
     `<link rel="alternate" hreflang="en" href="${escapeHtml(alternate.en)}" />`,
