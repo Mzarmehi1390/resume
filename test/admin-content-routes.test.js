@@ -124,3 +124,32 @@ test("does not refresh application content during a dry-run backup preview", asy
   assert.equal(refreshed, 0);
 });
 
+
+
+test("content editors cannot change administrator-only navigation", async () => {
+  let saved = false;
+  const currentSite = {
+    settings: { defaultTheme: "light" },
+    navigation: [{ label: "Home", href: "/" }]
+  };
+  const nextSite = {
+    revision: 7,
+    settings: { defaultTheme: "light" },
+    navigation: [{ label: "Injected link", href: "/unexpected" }],
+    profile: { name: "Editor" }
+  };
+  const h = harness({
+    authorize: (_req, capability) => capability === "content:write",
+    getSite: () => currentSite,
+    readBody: async () => nextSite,
+    saveSite: async () => { saved = true; }
+  });
+  await handleAdminContentRoutes(
+    { method: "PUT", headers: {}, requestId: "req-editor-nav" },
+    h.response,
+    new URL("http://localhost/api/admin/site"),
+    h.dependencies
+  );
+  assert.equal(h.calls[0].status, 403);
+  assert.equal(saved, false);
+});
