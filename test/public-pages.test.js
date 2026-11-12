@@ -301,7 +301,8 @@ test("shared public header keeps all navigation controls in one accessible actio
   assert.equal((header.match(/id="mobile-nav"/g) || []).length, 1);
   assert.match(header, /class="header-actions"[\s\S]*id="search-toggle"/);
   assert.match(header, /id="menu-toggle"[^>]*><svg[^>]*aria-hidden="true"/);
-  assert.match(header, /id="menu-toggle"[^>]*><svg[^>]*><\\/svg><svg[^>]*aria-hidden="true"/);
+  const menuButton = header.match(/<button[^>]*id="menu-toggle"[^>]*>([\\s\\S]*?)<\\/button>/)?.[1] || "";
+  assert.equal((menuButton.match(/<svg/g) || []).length, 2);
   assert.match(header, /id="theme-toggle"[^>]*><svg[^>]*aria-hidden="true"/);
   assert.match(header, /id="search-toggle"[^>]*><svg[^>]*aria-hidden="true"/);
   assert.match(header, /aria-controls="mobile-nav"/);
