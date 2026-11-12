@@ -55,8 +55,7 @@ export function renderPublicHeader({ site, profile, locale, currentPath, t, them
   const navigation = site.navigation || [];
   const navHtml = renderNav(navigation, currentPath, locale);
   const switchLocale = locale === "en" ? "fa" : "en";
-  const resolvedTheme = theme === "light" ? "light" : "dark";
-  const themeLabel = t(resolvedTheme === "light" ? "theme.dark" : "theme.light");
+  const themeLabel = t("theme.toggle");
   const searchLabel = t("search.label");
   const menuLabel = t("menu.open");
   const homeHref = localePath("/", locale);
