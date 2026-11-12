@@ -224,6 +224,8 @@ test("server-renders secondary pages with localized chrome and content", async (
   assert.match(about.body, /Services/);
   assert.match(about.body, /Web development/);
   assert.match(about.body, /quote-card/);
+  assert.match(about.body, /Professional experience|تجربه‌های حرفه‌ای/);
+  assert.match(about.body, /Skills|مهارت‌ها/);
 
   const contact = response();
   await handlePublicPageRoute({ method: "GET" }, contact, new URL("http://localhost/en/contact.html"), richDeps());
