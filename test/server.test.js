@@ -69,8 +69,9 @@ test("serves the portfolio shell and security headers", async () => {
   const themeCss = await fetch(`http://127.0.0.1:${port}/theme.css`);
   assert.equal(themeCss.status, 200);
   assert.match(themeCss.headers.get("content-type"), /text\/css/);
-  assert.match(await themeCss.text(), /--accent:#4659a8/);
-  assert.match(await themeCss.clone().text(), /--color-accent:#4659a8/);
+  const themeCssText = await themeCss.text();
+  assert.match(themeCssText, /--accent:#4659a8/);
+  assert.match(themeCssText, /--color-accent:#4659a8/);
   const workPage = await (await fetch(`http://127.0.0.1:${port}/work.html`)).text();
   assert.match(workPage, /href="\/work.html" aria-current="page"/);
   assert.match(workPage, /هنوز پروژه‌ای برای نمایش ثبت نشده است/);
