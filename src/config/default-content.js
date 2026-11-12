@@ -15,12 +15,7 @@ export const defaultProfile = {
       role: "Your professional title",
       location: "Location not set",
       availability: "Availability not set",
-      bio: "Your profile introduction has not been added yet.",
-      stats: [],
-      skills: [],
-      projects: [],
-      experience: [],
-      socials: []
+      bio: "Your profile introduction has not been added yet."
     }
   }
 };
