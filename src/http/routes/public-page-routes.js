@@ -44,10 +44,11 @@ function pageTitleFor(key, { site, profile, post, locale, t }) {
     const isPlaceholder = ["نام شما", "Your name"].includes(profile.name) || ["عنوان حرفه‌ای شما", "Your professional title"].includes(profile.role);
     return isPlaceholder ? site.settings.siteName : `${site.settings.siteName} — ${profile.role}`;
   }
-  if (key === "post") return `${post?.title || t("page.post.title")} — ${profile.name}`;
+  const displayName = ["نام شما", "Your name"].includes(profile.name) ? site.settings.siteName : profile.name;
+  if (key === "post") return `${post?.title || t("page.post.title")} — ${displayName}`;
   if (STATIC_TITLES[key]) return `${STATIC_TITLES[key][locale] || STATIC_TITLES[key].fa} — ${site.settings.siteName}`;
   const titles = { work: "page.work.title", about: "page.about.title", journal: "page.journal.title", contact: "page.contact.title", search: "page.search.title" };
-  return `${t(titles[key] || "page.contact.title")} — ${profile.name}`;
+  return `${t(titles[key] || "page.contact.title")} — ${displayName}`;
 }
 
 function injectHead(html, { title, description, canonical, alternate, headLinks }) {
