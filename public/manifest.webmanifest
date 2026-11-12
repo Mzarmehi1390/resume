@@ -1,11 +1,12 @@
 {
-  "name": "آریا نادری — پورتفولیو",
-  "short_name": "آریا نادری",
+  "name": "پورتفولیو",
+  "short_name": "Portfolio",
+  "description": "Portfolio website",
   "lang": "fa",
   "dir": "rtl",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#0d0d12",
-  "theme_color": "#c5b7ff",
+  "background_color": "#f6f5f1",
+  "theme_color": "#f6f5f1",
   "icons": [{ "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml" }]
 }
