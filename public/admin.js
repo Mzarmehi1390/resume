@@ -74,48 +74,48 @@ async function loadIdentity() {
 
 const COLLECTIONS = Object.freeze({
   projects: {
-    container: "#projects-editor",
-    empty: "هنوز پروژه‌ای ثبت نشده است.",
-    itemLabel: "پروژه",
-    fields: [
-      ["title", "عنوان پروژه", "input"],
-      ["type", "دسته‌بندی و تاریخ", "input"],
-      ["description", "توضیحات", "textarea"],
-      ["tag", "برچسب", "input"],
-      ["accent", "رنگ تأکیدی", "input"]
-    ],
+    form: "#profile-form", container: "#projects-editor", empty: "هنوز پروژه‌ای ثبت نشده است.", itemLabel: "پروژه",
+    fields: [["title", "عنوان پروژه", "input"], ["type", "دسته‌بندی و تاریخ", "input"], ["description", "توضیحات", "textarea"], ["tag", "برچسب", "input"], ["accent", "رنگ تأکیدی", "input"]],
     blank: { title: "", type: "", description: "", tag: "", accent: "blue" }
   },
   experience: {
-    container: "#experience-editor",
-    empty: "هنوز سابقه‌ای ثبت نشده است.",
-    itemLabel: "تجربه",
-    fields: [
-      ["period", "بازهٔ زمانی", "input"],
-      ["company", "سازمان یا مجموعه", "input"],
-      ["role", "عنوان مسئولیت", "input"],
-      ["description", "شرح فعالیت", "textarea"]
-    ],
+    form: "#profile-form", container: "#experience-editor", empty: "هنوز سابقه‌ای ثبت نشده است.", itemLabel: "تجربه",
+    fields: [["period", "بازهٔ زمانی", "input"], ["company", "سازمان یا مجموعه", "input"], ["role", "عنوان مسئولیت", "input"], ["description", "شرح فعالیت", "textarea"]],
     blank: { period: "", company: "", role: "", description: "" }
   },
   posts: {
-    container: "#posts-editor",
-    empty: "هنوز یادداشتی ثبت نشده است.",
-    itemLabel: "یادداشت",
-    fields: [
-      ["slug", "شناسهٔ نشانی (فقط حروف انگلیسی و خط تیره)", "input"],
-      ["title", "عنوان", "input"],
-      ["excerpt", "خلاصه", "textarea"],
-      ["content", "متن کامل", "textarea"],
-      ["date", "تاریخ انتشار", "input"],
-      ["readTime", "زمان مطالعه", "input"]
-    ],
+    form: "#profile-form", container: "#posts-editor", empty: "هنوز یادداشتی ثبت نشده است.", itemLabel: "یادداشت",
+    fields: [["slug", "شناسهٔ نشانی (فقط حروف انگلیسی و خط تیره)", "input"], ["title", "عنوان", "input"], ["excerpt", "خلاصه", "textarea"], ["content", "متن کامل", "textarea"], ["date", "تاریخ انتشار", "input"], ["readTime", "زمان مطالعه", "input"]],
     blank: { slug: "", title: "", excerpt: "", content: "", date: "", readTime: "" }
+  },
+  stats: {
+    form: "#profile-form", container: "#stats-editor", empty: "هنوز شاخصی ثبت نشده است.", itemLabel: "شاخص",
+    fields: [["value", "مقدار", "input"], ["label", "عنوان شاخص", "input"]],
+    blank: { value: "", label: "" }
+  },
+  socials: {
+    form: "#profile-form", container: "#socials-editor", empty: "هنوز پیوندی ثبت نشده است.", itemLabel: "پیوند",
+    fields: [["label", "عنوان پیوند", "input"], ["href", "نشانی (URL)", "input"]],
+    blank: { label: "", href: "" }
+  },
+  navigation: {
+    form: "#settings-form", container: "#navigation-editor", empty: "پیوندی در منو ثبت نشده است.", itemLabel: "پیوند منو",
+    fields: [["label", "عنوان", "input"], ["href", "مسیر یا نشانی", "input"]],
+    blank: { label: "", href: "/" }
+  },
+  testimonials: {
+    form: "#settings-form", container: "#testimonials-editor", empty: "دیدگاهی ثبت نشده است.", itemLabel: "دیدگاه",
+    fields: [["quote", "متن دیدگاه", "textarea"], ["author", "نام نویسنده", "input"], ["role", "عنوان یا ارتباط", "input"]],
+    blank: { quote: "", author: "", role: "" }
   }
 });
 
+function collectionForm(name) {
+  return $(COLLECTIONS[name].form);
+}
+
 function readCollection(name) {
-  const hidden = $("#profile-form").elements[name];
+  const hidden = collectionForm(name).elements[name];
   try {
     const parsed = JSON.parse(hidden.value || "[]");
     return Array.isArray(parsed) ? parsed : [];
@@ -134,7 +134,7 @@ function syncCollection(name) {
     });
     return item;
   });
-  $("#profile-form").elements[name].value = JSON.stringify(items, null, 2);
+  collectionForm(name).elements[name].value = JSON.stringify(items, null, 2);
 }
 
 function renderCollection(name, items) {
@@ -162,7 +162,7 @@ function renderCollection(name, items) {
       const field = document.createElement(elementType);
       field.dataset.collectionField = key;
       field.value = item[key] ?? "";
-      field.maxLength = key === "content" || key === "description" ? 10000 : 500;
+      field.maxLength = key === "content" || key === "description" || key === "quote" ? 10000 : 500;
       if (elementType === "textarea") field.rows = key === "content" ? 6 : 3;
       if (key === "slug") {
         field.maxLength = 100;
@@ -209,9 +209,12 @@ function fillProfile(profile) {
   const form = $("#profile-form");
   for (const key of ["name", "role", "location", "bio", "avatar"]) form.elements[key].value = profile[key] || "";
   form.elements.skills.value = (profile.skills || []).join("\n");
+  renderCollection("stats", profile.stats || []);
+  renderCollection("socials", profile.socials || []);
   renderCollection("projects", profile.projects || []);
   renderCollection("experience", profile.experience || []);
 }
+
 function fillSite(site) {
   currentSite = site;
   fillProfile(site.profile);
@@ -221,7 +224,8 @@ function fillSite(site) {
   const settings = $("#settings-form");
   for (const key of ["siteName", "tagline", "description", "accent", "defaultTheme"]) settings.elements[key].value = site.settings?.[key] || "";
   settings.elements.showAvailability.checked = site.settings?.showAvailability !== false;
-  settings.elements.navigation.value = JSON.stringify(site.navigation || [], null, 2);
+  renderCollection("navigation", site.navigation || []);
+  renderCollection("testimonials", site.testimonials || []);
 }
 async function refreshBackups() {
   const result = await request("/api/admin/backups");
@@ -551,7 +555,53 @@ $("#avatar-upload").addEventListener("change", async (event) => {
   }
 });
 
-$("#save-profile").addEventListener("click", async () => { const form = $("#profile-form"); const settings = $("#settings-form"); try { const payload = Object.fromEntries(new FormData(form)); payload.skills = payload.skills.split("\n").map((item) => item.trim()).filter(Boolean); payload.services = payload.services.split("\n").map((item) => item.trim()).filter(Boolean); payload.projects = JSON.parse(payload.projects); payload.experience = JSON.parse(payload.experience); payload.posts = JSON.parse(payload.posts); const nextSettings = Object.fromEntries(new FormData(settings)); nextSettings.showAvailability = settings.elements.showAvailability.checked; nextSettings.navigation = JSON.parse(nextSettings.navigation); const saved = await request("/api/admin/site", { method: "PUT", body: JSON.stringify({ ...currentSite, ...payload, profile: { ...currentSite.profile, ...payload }, settings: { ...currentSite.settings, ...nextSettings }, services: payload.services, posts: payload.posts }) }); currentSite.revision = saved.revision; status($("#save-status"), "تمام تغییرات ذخیره شد."); status($("#settings-status"), "تنظیمات ذخیره شد."); } catch (error) { status($("#save-status"), error.message, true); status($("#settings-status"), error.message, true); } });
+$("#save-profile").addEventListener("click", async () => {
+  const form = $("#profile-form");
+  const settings = $("#settings-form");
+  try {
+    const payload = Object.fromEntries(new FormData(form));
+    payload.skills = payload.skills.split("\n").map((item) => item.trim()).filter(Boolean);
+    payload.stats = JSON.parse(payload.stats);
+    payload.socials = JSON.parse(payload.socials);
+    payload.projects = JSON.parse(payload.projects);
+    payload.experience = JSON.parse(payload.experience);
+    payload.services = payload.services.split("\n").map((item) => item.trim()).filter(Boolean);
+    payload.posts = JSON.parse(payload.posts);
+
+    const nextSettings = Object.fromEntries(new FormData(settings));
+    nextSettings.showAvailability = settings.elements.showAvailability.checked;
+    const navigation = JSON.parse(nextSettings.navigation);
+    const testimonials = JSON.parse(nextSettings.testimonials);
+    delete nextSettings.navigation;
+    delete nextSettings.testimonials;
+
+    const { services, posts, ...profileFields } = payload;
+    if (posts.some((post) => !/^[a-z0-9-]+$/i.test(post.slug) || !post.title.trim())) {
+      throw new Error("برای هر یادداشت، شناسهٔ انگلیسی معتبر و عنوان وارد کنید.");
+    }
+    const slugs = posts.map((post) => post.slug.toLowerCase());
+    if (new Set(slugs).size !== slugs.length) throw new Error("شناسهٔ یادداشت‌ها باید یکتا باشد.");
+    if (payload.projects.some((project) => !project.title.trim())) throw new Error("عنوان همهٔ پروژه‌ها را وارد کنید.");
+    if (payload.experience.some((item) => !item.company.trim() || !item.role.trim())) throw new Error("سازمان و عنوان مسئولیت هر تجربه را وارد کنید.");
+
+    const nextSite = {
+      ...currentSite,
+      settings: { ...currentSite.settings, ...nextSettings },
+      navigation,
+      services,
+      posts,
+      testimonials,
+      profile: { ...currentSite.profile, ...profileFields }
+    };
+    const saved = await request("/api/admin/site", { method: "PUT", body: JSON.stringify(nextSite) });
+    currentSite = { ...nextSite, revision: saved.revision };
+    status($("#save-status"), "تمام تغییرات ذخیره شد.");
+    status($("#settings-status"), "تنظیمات ذخیره شد.");
+  } catch (error) {
+    status($("#save-status"), error.message, true);
+    status($("#settings-status"), error.message, true);
+  }
+});
 $("#refresh-messages").addEventListener("click", () => loadMessages(true).catch((error) => status($("#save-status"), error.message, true)));
 $("#load-more-messages").addEventListener("click", () => loadMessages(false).catch((error) => status($("#save-status"), error.message, true)));
 $("#message-filter").addEventListener("change", () => loadMessages(true).catch((error) => status($("#save-status"), error.message, true)));
