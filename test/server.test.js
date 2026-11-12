@@ -70,6 +70,7 @@ test("serves the portfolio shell and security headers", async () => {
   assert.equal(themeCss.status, 200);
   assert.match(themeCss.headers.get("content-type"), /text\/css/);
   assert.match(await themeCss.text(), /--accent:#4659a8/);
+  assert.match(await themeCss.clone().text(), /--color-accent:#4659a8/);
   const workPage = await (await fetch(`http://127.0.0.1:${port}/work.html`)).text();
   assert.match(workPage, /href="\/work.html" aria-current="page"/);
   assert.match(workPage, /هنوز پروژه‌ای برای نمایش ثبت نشده است/);
