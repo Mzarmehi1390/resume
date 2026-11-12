@@ -151,11 +151,24 @@ function paginationHtml({ currentPage, totalPages, hrefFor, label }) {
 /** Secondary page body (the value of #page-content). */
 export function renderPageContent({ page, site, profile, post, t, locale, pageNumber = 1, query = "" }) {
   if (page === "work") {
-    return `<div class="page-grid">${projectCards(profile.projects)}</div>`;
+    const projects = profile.projects || [];
+    return projects.length
+      ? `<div class="page-grid">${projectCards(projects)}</div>`
+      : `<p class="empty-state">${escapeHtml(t("work.empty"))}</p>`;
   }
   if (page === "about") {
-    const testimonial = (site.testimonials || [])[0];
-    return `<div class="editorial-grid"><div><p class="large-copy">${escapeHtml(profile.bio)}</p><h2>${escapeHtml(t("about.services"))}</h2><ul class="service-list">${(site.services || []).map((service) => `<li>${escapeHtml(service)} <span>↗</span></li>`).join("")}</ul></div><div class="quote-card glass">“${escapeHtml(testimonial?.quote || "")}”<strong>${escapeHtml(testimonial?.author || "")}</strong><small>${escapeHtml(testimonial?.role || "")}</small></div></div>`;
+    const testimonial = (site.testimonials || []).find((item) => item.quote && item.author);
+    const services = site.services || [];
+    const hasBio = profile.bio && !["معرفی هنوز تکمیل نشده است.", "Your profile introduction has not been added yet."].includes(profile.bio);
+    const bio = hasBio ? `<p class="large-copy">${escapeHtml(profile.bio)}</p>` : "";
+    const serviceList = services.length
+      ? `<h2>${escapeHtml(t("about.services"))}</h2><ul class="service-list">${services.map((service) => `<li>${escapeHtml(service)}</li>`).join("")}</ul>`
+      : "";
+    const quote = testimonial
+      ? `<blockquote class="quote-card"><p>“${escapeHtml(testimonial.quote)}”</p><strong>${escapeHtml(testimonial.author)}</strong><small>${escapeHtml(testimonial.role || "")}</small></blockquote>`
+      : "";
+    if (!bio && !serviceList && !quote) return `<p class="empty-state">${escapeHtml(t("about.empty"))}</p>`;
+    return `<div class="editorial-grid"><div>${bio}${serviceList}</div>${quote}</div>`;
   }
   if (page === "journal") {
     const perPage = 4;
