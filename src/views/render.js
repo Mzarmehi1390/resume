@@ -35,6 +35,49 @@ export function renderNav(navigation = [], currentPath = "/", locale = "fa") {
   }).join("");
 }
 
+
+const ICON_PATHS = Object.freeze({
+  search: '<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/>',
+  moon: '<path d="M20.5 15.2A8.5 8.5 0 0 1 8.8 3.5 8.7 8.7 0 1 0 20.5 15.2Z"/>',
+  menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
+  close: '<path d="m6 6 12 12M18 6 6 18"/>',
+  arrow: '<path d="M7 17 17 7M7 7h10v10"/>'
+});
+
+export function renderIcon(name) {
+  const paths = ICON_PATHS[name];
+  if (!paths) return "";
+  return \`<svg class="icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">\${paths}</svg>\`;
+}
+
+export function renderPublicHeader({ site, profile, locale, currentPath, t, theme, switchHref }) {
+  const navigation = site.navigation || [];
+  const navHtml = renderNav(navigation, currentPath, locale);
+  const switchLocale = locale === "en" ? "fa" : "en";
+  const resolvedTheme = theme === "light" ? "light" : "dark";
+  const themeIcon = resolvedTheme === "light" ? "moon" : "sun";
+  const themeLabel = t(resolvedTheme === "light" ? "theme.dark" : "theme.light");
+  const searchLabel = t("search.label");
+  const menuLabel = t("menu.open");
+  const homeHref = localePath("/", locale);
+  const searchHref = localePath("/search.html", locale);
+  const contactHref = localePath("/contact.html", locale);
+  const brand = escapeHtml(site.settings?.siteName || profile.name || "");
+  return \`<header class="site-header">
+    <a class="brand" href="\${escapeHtml(homeHref)}"><span class="brand-mark" aria-hidden="true">✳</span><span>\${brand}</span></a>
+    <nav class="desktop-nav" aria-label="\${escapeHtml(t("navigation.main"))}">\${navHtml}</nav>
+    <div class="header-actions">
+      <a class="icon-button" id="search-toggle" href="\${escapeHtml(searchHref)}" aria-label="\${escapeHtml(searchLabel)}">\${renderIcon("search")}</a>
+      <button class="icon-button" id="theme-toggle" type="button" aria-label="\${escapeHtml(themeLabel)}">\${renderIcon(themeIcon)}</button>
+      <button class="icon-button menu-toggle" id="menu-toggle" type="button" aria-label="\${escapeHtml(menuLabel)}" aria-expanded="false" aria-controls="mobile-nav">\${renderIcon("menu")}</button>
+      <a class="icon-button lang-switch" href="\${escapeHtml(switchHref || localePath(currentPath, switchLocale))}" hreflang="\${switchLocale}" aria-label="\${escapeHtml(t("lang.switch"))}">\${switchLocale.toUpperCase()}</a>
+      <a class="button button-small button-accent desktop-cta" href="\${escapeHtml(contactHref)}"><span>\${escapeHtml(t("header.cta"))}</span>\${renderIcon("arrow")}</a>
+    </div>
+  </header>
+  <nav class="mobile-nav" id="mobile-nav" aria-label="\${escapeHtml(t("navigation.main"))}" hidden>\${navHtml}<a class="mobile-cta" href="\${escapeHtml(contactHref)}">\${escapeHtml(t("header.cta"))}</a></nav>\`;
+}
+
 function splitHeading(text, locale) {
   const delimiter = locale === "en" ? ", " : "،";
   const parts = String(text ?? "").split(delimiter);
