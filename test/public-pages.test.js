@@ -231,7 +231,7 @@ test("server-renders secondary pages with localized chrome and content", async (
   await handlePublicPageRoute({ method: "GET" }, contact, new URL("http://localhost/en/contact.html"), richDeps());
   assert.match(contact.body, /Send message/);
   assert.match(contact.body, /mailto|type="email"/);
-  assert.match(contact.body, /Replies usually arrive/);
+  assert.match(contact.body, /Use this form to send a message or collaboration enquiry/);
 });
 
 test("server-renders journal pagination and post bodies", async () => {
