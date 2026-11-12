@@ -8,6 +8,7 @@ import {
   resolveLocale
 } from "../src/i18n/messages.js";
 import { localizeContent, localizeProfile, localizeSite } from "../src/application/content-localization.js";
+import { defaultProfile, defaultSite } from "../src/config/default-content.js";
 
 const profile = {
   name: "آریا",
@@ -96,4 +97,18 @@ test("localizes site sections and merges settings", () => {
   assert.equal(content.locale, "en");
   assert.equal(content.profile.name, "Aria");
   assert.equal(content.site.settings.siteName, "Aria");
+});
+
+
+test("untranslated default collections fall back to canonical content", () => {
+  const profileWithProjects = {
+    ...defaultProfile,
+    projects: [{ title: "A real project", type: "Web", description: "Verified project", tag: "Web", accent: "blue" }]
+  };
+  const siteWithPosts = {
+    ...defaultSite,
+    posts: [{ slug: "real-note", title: "A real note", excerpt: "Summary", content: "Content", date: "2026-11-13", readTime: "2 min" }]
+  };
+  assert.equal(localizeProfile(profileWithProjects, "en").projects[0].title, "A real project");
+  assert.equal(localizeSite(siteWithPosts, "en").posts[0].title, "A real note");
 });
