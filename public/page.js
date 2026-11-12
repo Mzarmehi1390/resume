@@ -28,7 +28,7 @@ function applyTheme(theme) {
 
 // Page bodies are rendered by the server from the same templates used by the
 // client, so this module only wires interactions.
-applyTheme(safeStorageGet("theme") || (document.body.classList.contains("light") ? "light" : "dark"));
+applyTheme(safeStorageGet("theme") || "light");
 $("#theme-toggle")?.addEventListener("click", () => {
   const theme = document.body.classList.contains("light") ? "dark" : "light";
   safeStorageSet("theme", theme);
@@ -63,6 +63,7 @@ if (menuToggle && mobileNav) {
     menuToggle.setAttribute("aria-label", t("menu.open"));
     mobileNav.hidden = true;
   };
+  document.addEventListener("keydown", (event) => { if (event.key === "Escape") closeMenu(); });
   menuToggle.addEventListener("click", () => {
     const isOpen = menuToggle.getAttribute("aria-expanded") === "true";
     menuToggle.setAttribute("aria-expanded", String(!isOpen));
