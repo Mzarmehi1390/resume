@@ -55,6 +55,7 @@ test("serves the portfolio shell and security headers", async () => {
   assert.doesNotMatch(homeHtml, /آریا نادری|فروشگاه آنلاین نُوا|استودیو سپهر/);
   assert.match(homeHtml, /data-locale="fa"/);
   assert.match(homeHtml, /href="\/theme.css"/);
+  assert.ok(homeHtml.indexOf('<script src="/theme-init.js"></script>') < homeHtml.indexOf('rel="stylesheet"'));
   const appScript = await (await fetch(`http://127.0.0.1:${port}/app.js`)).text();
   assert.match(appScript, /contact-form/);
   const pageScript = await (await fetch(`http://127.0.0.1:${port}/page.js`)).text();
@@ -96,6 +97,7 @@ test("returns profile data and health status", async () => {
       const body = await page.text();
       assert.match(body, /manifest\.webmanifest/);
       assert.match(body, /sw-register\.js/);
+      assert.match(body, /src="\\/page\\.js"/);
     }
   }
   const manifest = await fetch(`http://127.0.0.1:${port}/manifest.webmanifest`);
