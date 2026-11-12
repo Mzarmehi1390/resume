@@ -45,6 +45,6 @@ export function handleThemeRoute(req, res, url, { getSite, headers }) {
     "Content-Type": "text/css; charset=utf-8",
     "Cache-Control": "no-cache"
   });
-  res.end(req.method === "HEAD" ? undefined : `:root{--accent:${accent}}\n`);
+  res.end(req.method === "HEAD" ? undefined : `:root{--accent:${accent};--color-accent:${accent}}\n:root[data-theme="dark"]{--color-accent:color-mix(in srgb,var(--accent) 65%,#fff)}\n`);
   return true;
 }
