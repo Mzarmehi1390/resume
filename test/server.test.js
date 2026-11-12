@@ -123,6 +123,7 @@ test("returns profile data and health status", async () => {
   assert.match(serviceWorkerBody, /set-cookie/);
   assert.match(serviceWorkerBody, /sw-register\.js/);
   assert.match(serviceWorkerBody, /theme-init\.js/);
+  for (const asset of ["/i18n.js", "/styles/tokens.css", "/styles/base.css", "/styles/layout.css", "/styles/components.css", "/styles/editorial.css"]) assert.ok(serviceWorkerBody.includes(asset), `offline shell should cache ${asset}`);
   assert.match(serviceWorkerBody, /"\/404\.html"/);
   assert.match(serviceWorkerBody, /url\.pathname === "\/post\.html"/);
   assert.match(serviceWorkerBody, /event\.request\.mode === "navigate"/);
