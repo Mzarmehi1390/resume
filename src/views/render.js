@@ -104,54 +104,45 @@ function contactFormHtml(t, { page = false } = {}) {
 
 /** Home page body (the value of <main>). */
 export function renderHomeMain({ profile, site, t, locale }) {
-  const settings = site.settings;
+  const settings = site.settings || {};
+  const projects = (profile.projects || []).slice(0, 3);
+  const posts = (site.posts || []).slice(0, 2);
+  const stats = (profile.stats || []).filter((item) => item.value && item.label);
+  const isPlaceholder = ["نام شما", "Your name"].includes(profile.name)
+    || ["عنوان حرفه‌ای شما", "Your professional title"].includes(profile.role)
+    || ["معرفی هنوز تکمیل نشده است.", "Your profile introduction has not been added yet."].includes(profile.bio);
+  const hasProfileContent = !isPlaceholder && Boolean(profile.bio && profile.bio.trim());
+  const title = settings.tagline || (hasProfileContent ? profile.name + " — " + profile.role : t("home.setupTitle"));
+  const intro = hasProfileContent ? profile.bio : t("home.setupCopy");
   const avatar = profile.avatar
-    ? `<img class="hero-avatar" src="${escapeHtml(profile.avatar)}" alt="" loading="lazy" />`
+    ? '<img class="hero-avatar" src="' + escapeHtml(profile.avatar) + '" alt="" loading="lazy" />'
     : '<div class="orb"><div class="orb-core"></div></div>';
-  const availability = settings.showAvailability === false
-    ? ""
-    : `<div class="eyebrow"><span class="status-dot"></span> <span id="availability">${escapeHtml(profile.availability)}</span></div>`;
-  const stats = (profile.stats || []).map((stat) => `<div class="stat"><strong>${escapeHtml(stat.value)}</strong><span>${escapeHtml(stat.label)}</span></div>`).join("");
-  const skills = (profile.skills || []).map((skill, index) => `<span class="skill"><i>0${index + 1}</i>${escapeHtml(skill)}</span>`).join("");
-  const experience = (profile.experience || []).map((item) => `<article class="timeline-item"><span class="period">${escapeHtml(item.period)}</span><div><h3>${escapeHtml(item.role)}</h3><strong>${escapeHtml(item.company)}</strong><p>${escapeHtml(item.description)}</p></div></article>`).join("");
+  const availability = settings.showAvailability && profile.availability
+    ? '<div class="eyebrow"><span class="status-dot"></span><span id="availability">' + escapeHtml(profile.availability) + '</span></div>'
+    : "";
+  const statsSection = stats.length
+    ? '<section class="stats-row" id="stats">' + stats.map((stat) => '<div class="stat"><strong>' + escapeHtml(stat.value) + '</strong><span>' + escapeHtml(stat.label) + '</span></div>').join("") + "</section>"
+    : "";
+  const projectSection = projects.length
+    ? '<section class="section home-projects" id="work"><div class="section-heading"><div><span class="kicker">01 / ' + escapeHtml(t("home.workKicker")) + '</span><h2>' + escapeHtml(t("home.work1")) + '<br /><span>' + escapeHtml(t("home.work2")) + '</span></h2></div><a class="text-link" href="' + escapeHtml(localePath("/work.html", locale)) + '">' + escapeHtml(t("home.readMore")) + ' ' + renderIcon("arrow") + '</a></div><div class="projects-grid">' + projectCards(projects) + "</div></section>"
+    : "";
+  const aboutSection = hasProfileContent
+    ? '<section class="home-about-preview section" id="about"><div><span class="kicker">02 / ' + escapeHtml(t("home.aboutKicker")) + '</span><h2>' + escapeHtml(t("home.about1")) + '<br /><span>' + escapeHtml(t("home.about2")) + '</span></h2></div><div><p class="large-copy">' + escapeHtml(profile.bio.length > 240 ? profile.bio.slice(0, 237).trimEnd() + "…" : profile.bio) + '</p><a class="text-link" href="' + escapeHtml(localePath("/about.html", locale)) + '">' + escapeHtml(t("home.readMore")) + " " + renderIcon("arrow") + "</a></div></section>"
+    : "";
+  const journalSection = posts.length
+    ? '<section class="section home-journal"><div class="section-heading"><div><span class="kicker">03 / JOURNAL</span><h2>' + escapeHtml(t("page.journal.title")) + '</h2></div><a class="text-link" href="' + escapeHtml(localePath("/journal.html", locale)) + '">' + escapeHtml(t("home.readMore")) + " " + renderIcon("arrow") + '</a></div><div class="home-journal-list">' + posts.map((post) => '<article class="home-journal-item"><span class="period">' + escapeHtml(post.date) + '</span><div><h3>' + escapeHtml(post.title) + '</h3><p>' + escapeHtml(post.excerpt) + '</p><a href="' + escapeHtml(localePath("/post.html?slug=" + encodeURIComponent(post.slug), locale)) + '">' + escapeHtml(t("journal.readMore")) + '</a></div></article>').join("") + "</div></section>"
+    : "";
+  const setupNote = hasProfileContent ? "" : '<p class="setup-note"><a href="/admin.html">' + escapeHtml(t("home.setupAction")) + "</a></p>";
 
-  return `<section class="hero section-grid">
-        <div class="hero-copy">
-          ${availability}
-          <h1 id="hero-tagline">${splitHeading(settings.tagline || `${profile.name} — ${profile.role}`, locale)}</h1>
-          <p class="hero-lede" id="bio">${escapeHtml(profile.bio)}</p>
-          <div class="hero-actions"><a class="button button-accent" href="#work">${escapeHtml(t("hero.work"))} <span>←</span></a><a class="text-link" href="#about">${escapeHtml(t("hero.about"))} <span>↓</span></a><button class="text-link print-button" id="print-resume" type="button">${escapeHtml(t("hero.print"))} <span>⌘P</span></button></div>
-        </div>
-        <div class="hero-visual glass"${profile.avatar ? "" : ' role="img" aria-label="Abstract colorful sphere"'}>
-          <div class="visual-top"><span class="mono-label">AVAILABLE / 2026</span><span class="spark">✦</span></div>
-          ${avatar}
-          <div class="visual-caption"><span>${escapeHtml(t("home.visual1"))}</span><span>${escapeHtml(t("home.visual2"))}</span></div>
-        </div>
-      </section>
-
-      <section class="stats-row glass" id="stats">${stats}</section>
-
-      <section class="section" id="work">
-        <div class="section-heading"><div><span class="kicker">01 / ${escapeHtml(t("home.workKicker"))}</span><h2>${escapeHtml(t("home.work1"))}<br /><span>${escapeHtml(t("home.work2"))}</span></h2></div><p id="work-intro">${escapeHtml(settings.description || t("home.workIntro"))}</p></div>
-        <div class="projects-grid" id="projects">${projectCards(profile.projects)}</div>
-      </section>
-
-      <section class="about-layout section" id="about">
-        <div><span class="kicker">02 / ${escapeHtml(t("home.aboutKicker"))}</span><h2>${escapeHtml(t("home.about1"))}<br /><span>${escapeHtml(t("home.about2"))}</span></h2></div>
-        <div class="about-content"><p class="large-copy" id="about-copy">${escapeHtml(profile.bio)}</p><div class="skill-list" id="skills">${skills}</div></div>
-      </section>
-
-      <section class="section" id="experience">
-        <div class="section-heading compact"><div><span class="kicker">03 / ${escapeHtml(t("home.expKicker"))}</span><h2>${escapeHtml(t("home.exp1"))}<br /><span>${escapeHtml(t("home.exp2"))}</span></h2></div></div>
-        <div class="timeline" id="experience-list">${experience}</div>
-      </section>
-
-      <section class="contact-card glass" id="contact">
-        <div><span class="kicker">04 / ${escapeHtml(t("home.contactKicker"))}</span><h2>${escapeHtml(t("home.contact1"))}<br /><em>${escapeHtml(t("home.contact2"))}</em></h2><p>${escapeHtml(t("contact.intro"))}</p><div class="socials" id="socials">${socialsHtml(profile.socials)}</div></div>
-        ${contactFormHtml(t)}
-      </section>`;
+  return '<section class="hero section-grid"><div class="hero-copy">' + availability
+    + '<h1 id="hero-tagline">' + splitHeading(title, locale) + "</h1>"
+    + '<p class="hero-lede" id="bio">' + escapeHtml(intro) + "</p>"
+    + '<div class="hero-actions"><a class="button button-accent" href="' + escapeHtml(localePath("/work.html", locale)) + '">' + escapeHtml(t("hero.work")) + " " + renderIcon("arrow") + '</a><a class="text-link" href="' + escapeHtml(localePath("/contact.html", locale)) + '">' + escapeHtml(t("home.contactCta")) + "</a></div>"
+    + setupNote
+    + '</div><div class="hero-visual" aria-hidden="true"><div class="visual-top"><span class="mono-label">PORTFOLIO /</span></div>' + avatar + '<div class="visual-caption"><span>' + escapeHtml(t("home.visual1")) + '</span><span>' + escapeHtml(t("home.visual2")) + "</span></div></div></section>"
+    + statsSection + projectSection + aboutSection + journalSection
+    + '<section class="home-contact-cta"><div><span class="kicker">04 / ' + escapeHtml(t("home.contactKicker")) + '</span><h2>' + escapeHtml(t("home.contact1")) + ' <em>' + escapeHtml(t("home.contact2")) + '</em></h2></div><a class="button button-accent" href="' + escapeHtml(localePath("/contact.html", locale)) + '">' + escapeHtml(t("home.contactCta")) + " " + renderIcon("arrow") + "</a></section>";
 }
-
 function paginationHtml({ currentPage, totalPages, hrefFor, label }) {
   if (totalPages <= 1) return "";
   return `<nav class="pagination" aria-label="${escapeHtml(label)}">${Array.from({ length: totalPages }, (_, index) => `<a href="${escapeHtml(hrefFor(index + 1))}"${index + 1 === currentPage ? ' aria-current="page"' : ""}>${index + 1}</a>`).join("")}</nav>`;
