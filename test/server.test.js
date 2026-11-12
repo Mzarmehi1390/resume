@@ -97,7 +97,7 @@ test("returns profile data and health status", async () => {
       const body = await page.text();
       assert.match(body, /manifest\.webmanifest/);
       assert.match(body, /sw-register\.js/);
-      assert.match(body, /src="\\/page\\.js"/);
+      assert.ok(body.includes('src="/page.js"'));
     }
   }
   const manifest = await fetch(`http://127.0.0.1:${port}/manifest.webmanifest`);
