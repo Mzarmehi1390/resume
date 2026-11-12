@@ -162,13 +162,24 @@ export function renderPageContent({ page, site, profile, post, t, locale, pageNu
     const hasBio = profile.bio && !["معرفی هنوز تکمیل نشده است.", "Your profile introduction has not been added yet."].includes(profile.bio);
     const bio = hasBio ? `<p class="large-copy">${escapeHtml(profile.bio)}</p>` : "";
     const serviceList = services.length
-      ? `<h2>${escapeHtml(t("about.services"))}</h2><ul class="service-list">${services.map((service) => `<li>${escapeHtml(service)}</li>`).join("")}</ul>`
+      ? `<section class="about-section"><h2>${escapeHtml(t("about.services"))}</h2><ul class="service-list">${services.map((service) => `<li>${escapeHtml(service)}</li>`).join("")}</ul></section>`
+      : "";
+    const skills = (profile.skills || []).filter(Boolean);
+    const skillsList = skills.length
+      ? `<section class="about-section"><h2>${escapeHtml(t("about.skills"))}</h2><div class="about-skill-list">${skills.map((skill) => `<span class="skill">${escapeHtml(skill)}</span>`).join("")}</div></section>`
+      : "";
+    const experience = (profile.experience || []).filter((item) => item.role || item.company);
+    const experienceList = experience.length
+      ? `<section class="about-section"><h2>${escapeHtml(t("about.experience"))}</h2><div class="timeline">${experience.map((item) => `<article class="timeline-item"><span class="period">${escapeHtml(item.period)}</span><div><h3>${escapeHtml(item.role)}</h3><strong>${escapeHtml(item.company)}</strong><p>${escapeHtml(item.description)}</p></div></article>`).join("")}</div></section>`
+      : "";
+    const socialLinks = (profile.socials || []).length
+      ? `<section class="about-section"><h2>${escapeHtml(t("about.socials"))}</h2><div class="socials">${socialsHtml(profile.socials)}</div></section>`
       : "";
     const quote = testimonial
       ? `<blockquote class="quote-card"><p>“${escapeHtml(testimonial.quote)}”</p><strong>${escapeHtml(testimonial.author)}</strong><small>${escapeHtml(testimonial.role || "")}</small></blockquote>`
       : "";
-    if (!bio && !serviceList && !quote) return `<p class="empty-state">${escapeHtml(t("about.empty"))}</p>`;
-    return `<div class="editorial-grid"><div>${bio}${serviceList}</div>${quote}</div>`;
+    if (!bio && !serviceList && !skillsList && !experienceList && !socialLinks && !quote) return `<p class="empty-state">${escapeHtml(t("about.empty"))}</p>`;
+    return `<div class="editorial-grid"><div>${bio}${serviceList}${skillsList}${experienceList}${socialLinks}</div>${quote}</div>`;
   }
   if (page === "journal") {
     const perPage = 4;
