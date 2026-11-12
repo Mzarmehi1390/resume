@@ -6,30 +6,79 @@
   --muted: #70716d;
   --admin-paper: #f6f5f1;
   --admin-ink: #20211f;
+  --admin-control: #fffefa;
+  --admin-shadow: 0 18px 50px rgba(28,30,35,.055);
+  --admin-success: #28674e;
+  --admin-danger: #a33d38;
 }
-body { color: var(--admin-ink); background: var(--admin-paper); font-family: "Vazirmatn", "Segoe UI", sans-serif; line-height: 1.75; }
+body.dark {
+  color-scheme: dark;
+  --panel: #20221f;
+  --line: rgba(241,240,233,.16);
+  --accent: #aab7ff;
+  --muted: #a6a79f;
+  --admin-paper: #171817;
+  --admin-ink: #f1f0e9;
+  --admin-control: #191b19;
+  --admin-shadow: 0 18px 50px rgba(0,0,0,.2);
+  --admin-success: #8bc9a8;
+  --admin-danger: #f0a19b;
+}
+body {
+  color: var(--admin-ink);
+  background: var(--admin-paper);
+  font-family: "Vazirmatn", "Segoe UI", sans-serif;
+  line-height: 1.75;
+}
 .admin-shell { width: min(1200px, calc(100% - 40px)); margin: clamp(24px,5vw,56px) auto; }
-.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: clamp(18px,3vw,30px); box-shadow: 0 18px 50px rgba(28,30,35,.055); backdrop-filter: none; }
+.panel {
+  color: var(--admin-ink);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: clamp(18px,3vw,30px);
+  box-shadow: var(--admin-shadow);
+  backdrop-filter: none;
+}
 .login-panel, .auth-panel { width: min(480px, 100%); }
 .eyebrow { color: var(--accent); letter-spacing: .09em; }
 h1,h2,h3 { color: var(--admin-ink); letter-spacing: -.035em; }
 p,.muted,label { color: var(--muted); }
-input,textarea,select { background: #fff; color: var(--admin-ink); border: 1px solid var(--line); border-radius: 8px; min-height: 44px; }
+input,textarea,select {
+  background: var(--admin-control);
+  color: var(--admin-ink);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  min-height: 44px;
+}
+input::placeholder,textarea::placeholder { color: var(--muted); opacity: .8; }
 textarea { min-height: 120px; }
-button,.panel-title button { background: var(--admin-ink); color: #fffefa; border-radius: 8px; min-height: 42px; transition: background 160ms ease, transform 160ms ease; }
-button:hover:not(:disabled) { background: var(--accent); transform: translateY(-1px); }
+button,.panel-title button {
+  background: var(--admin-ink);
+  color: var(--admin-paper);
+  border-radius: 8px;
+  min-height: 42px;
+  transition: background 160ms ease, transform 160ms ease;
+}
+button:hover:not(:disabled) { background: var(--accent); color: var(--admin-paper); transform: translateY(-1px); }
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible,a:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
 .ghost,.dashboard header a { background: transparent; color: var(--muted); }
 .ghost:hover:not(:disabled) { background: var(--admin-paper); color: var(--admin-ink); }
 .tab { background: transparent; color: var(--muted); border: 1px solid var(--line); }
-.tab.active { background: var(--admin-ink); color: white; }
+.tab.active { background: var(--admin-ink); color: var(--admin-paper); }
 .metric { border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
 .message,.session-row { border-color: var(--line); }
 .message a,.user-main span { color: var(--accent); }
-.success { color: #28674e; }
-.error { color: #a33d38; }
-.skip-link { top: -60px; background: var(--admin-ink); color: white; }
+.success { color: var(--admin-success); }
+.error { color: var(--admin-danger); }
+.skip-link { top: -60px; background: var(--admin-ink); color: var(--admin-paper); }
 .skip-link:focus { top: 12px; }
-.account-page .brand-mark { background: var(--admin-ink); color: white; border-radius: 50%; }
+.account-page .brand-mark { background: var(--admin-ink); color: var(--admin-paper); border-radius: 50%; }
+.account-page form small { color: var(--muted); }
+.account-page .session-badge { color: var(--admin-success); border-color: var(--line); }
 @media (max-width: 640px) {
   .admin-shell { width: calc(100% - 28px); margin-block: 20px; }
   .metrics { grid-template-columns: repeat(2,minmax(0,1fr)); }
