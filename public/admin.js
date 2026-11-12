@@ -104,7 +104,7 @@ const COLLECTIONS = Object.freeze({
     blank: { label: "", href: "/" }
   },
   testimonials: {
-    form: "#settings-form", container: "#testimonials-editor", empty: "دیدگاهی ثبت نشده است.", itemLabel: "دیدگاه",
+    form: "#profile-form", container: "#testimonials-editor", empty: "دیدگاهی ثبت نشده است.", itemLabel: "دیدگاه",
     fields: [["quote", "متن دیدگاه", "textarea"], ["author", "نام نویسنده", "input"], ["role", "عنوان یا ارتباط", "input"]],
     blank: { quote: "", author: "", role: "" }
   }
@@ -215,6 +215,7 @@ function fillProfile(profile) {
   renderCollection("socials", profile.socials || []);
   renderCollection("projects", profile.projects || []);
   renderCollection("experience", profile.experience || []);
+  renderCollection("testimonials", currentSite.testimonials || []);
 }
 
 function fillSite(site) {
@@ -227,7 +228,6 @@ function fillSite(site) {
   for (const key of ["siteName", "tagline", "description", "accent", "defaultTheme"]) settings.elements[key].value = site.settings?.[key] || "";
   settings.elements.showAvailability.checked = site.settings?.showAvailability !== false;
   renderCollection("navigation", site.navigation || []);
-  renderCollection("testimonials", site.testimonials || []);
 }
 async function refreshBackups() {
   const result = await request("/api/admin/backups");
@@ -569,6 +569,7 @@ $("#save-profile").addEventListener("click", async () => {
     payload.experience = JSON.parse(payload.experience);
     payload.services = payload.services.split("\n").map((item) => item.trim()).filter(Boolean);
     payload.posts = JSON.parse(payload.posts);
+    payload.testimonials = JSON.parse(payload.testimonials);
 
     const nextSettings = Object.fromEntries(new FormData(settings));
     nextSettings.showAvailability = settings.elements.showAvailability.checked;
@@ -577,7 +578,7 @@ $("#save-profile").addEventListener("click", async () => {
     delete nextSettings.navigation;
     delete nextSettings.testimonials;
 
-    const { services, posts, ...profileFields } = payload;
+    const { services, posts, testimonials, ...profileFields } = payload;
     if (posts.some((post) => !/^[a-z0-9-]+$/i.test(post.slug) || !post.title.trim())) {
       throw new Error("برای هر یادداشت، شناسهٔ انگلیسی معتبر و عنوان وارد کنید.");
     }
