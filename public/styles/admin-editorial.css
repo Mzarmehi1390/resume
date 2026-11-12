@@ -129,7 +129,8 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 #profile-form > label:nth-of-type(7),
 #profile-form > .collection-fieldset,
 #settings-form > label:nth-of-type(3),
-#settings-form > label:nth-of-type(7) { grid-column: 1 / -1; }
+#settings-form > label:nth-of-type(7),
+#settings-form > .collection-fieldset { grid-column: 1 / -1; }
 .collection-fieldset {
   min-width: 0;
   grid-column: 1 / -1;
