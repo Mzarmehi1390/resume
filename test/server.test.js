@@ -61,6 +61,11 @@ test("serves the portfolio shell and security headers", async () => {
   const pageScript = await (await fetch(`http://127.0.0.1:${port}/page.js`)).text();
   assert.match(pageScript, /search-form/);
   assert.match(pageScript, /theme-toggle/);
+  const editorialCss = await (await fetch(`http://127.0.0.1:${port}/styles/editorial.css`)).text();
+  assert.match(editorialCss, /@media \(max-width: 840px\)/);
+  assert.match(editorialCss, /\.menu-toggle \{ display: inline-grid; \}/);
+  assert.match(editorialCss, /@media \(min-width: 841px\)/);
+  assert.match(editorialCss, /\.site-header \{[\s\S]*margin: 0 auto;/);
   const themeCss = await fetch(`http://127.0.0.1:${port}/theme.css`);
   assert.equal(themeCss.status, 200);
   assert.match(themeCss.headers.get("content-type"), /text\/css/);
