@@ -158,7 +158,7 @@ function applyServerRendering(html, {
     output = output.replace(/<main[^>]*>[\s\S]*?<\/main>/i, main);
   }
 
-  output = output.replace(/<footer[\s\S]*?<\/footer>/i, renderFooter({ profile: localizedProfile, t, locale }));
+  output = output.replace(/<footer[\s\S]*?<\/footer>/i, renderFooter({ profile: localizedProfile, site: localizedSite, t, locale }));
   return output;
 }
 
