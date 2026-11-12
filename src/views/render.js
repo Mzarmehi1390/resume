@@ -116,7 +116,8 @@ export function renderHomeMain({ profile, site, t, locale }) {
   const avatar = profile.avatar
     ? '<img class="hero-avatar" src="' + escapeHtml(profile.avatar) + '" alt="" loading="lazy" />'
     : '<div class="orb"><div class="orb-core"></div></div>';
-  const availability = settings.showAvailability && profile.availability
+  const hasAvailability = settings.showAvailability && profile.availability && !["وضعیت همکاری تنظیم نشده", "Availability not set"].includes(profile.availability);
+  const availability = hasAvailability
     ? '<div class="eyebrow"><span class="status-dot"></span><span id="availability">' + escapeHtml(profile.availability) + '</span></div>'
     : "";
   const statsSection = stats.length
