@@ -29,7 +29,7 @@ function applyTheme(theme) {
 
 // Page bodies are rendered by the server from the same templates used by the
 // client, so this module only wires interactions.
-applyTheme(safeStorageGet("theme") || "light");
+applyTheme(safeStorageGet("theme") || (document.body.classList.contains("light") ? "light" : "dark"));
 $("#theme-toggle")?.addEventListener("click", () => {
   const theme = document.body.classList.contains("light") ? "dark" : "light";
   safeStorageSet("theme", theme);
