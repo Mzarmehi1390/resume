@@ -296,10 +296,10 @@ test("shared public header keeps all navigation controls in one accessible actio
   assert.equal((header.match(/id="menu-toggle"/g) || []).length, 1);
   assert.equal((header.match(/id="theme-toggle"/g) || []).length, 1);
   assert.equal((header.match(/id="mobile-nav"/g) || []).length, 1);
-  assert.match(header, /class="header-actions"[\\s\\S]*id="search-toggle"/);
-  assert.match(header, /id="menu-toggle"[\\s\\S]*<svg[^>]*aria-hidden="true"/);
-  assert.match(header, /id="theme-toggle"[\\s\\S]*<svg[^>]*aria-hidden="true"/);
-  assert.match(header, /id="search-toggle"[\\s\\S]*<svg[^>]*aria-hidden="true"/);
+  assert.match(header, /class="header-actions"[\s\S]*id="search-toggle"/);
+  assert.match(header, /id="menu-toggle"[\s\S]*<svg[^>]*aria-hidden="true"/);
+  assert.match(header, /id="theme-toggle"[\s\S]*<svg[^>]*aria-hidden="true"/);
+  assert.match(header, /id="search-toggle"[\s\S]*<svg[^>]*aria-hidden="true"/);
   assert.match(header, /aria-controls="mobile-nav"/);
   assert.match(header, /aria-expanded="false"/);
   assert.match(header, /aria-current="page">درباره من/);
@@ -315,4 +315,30 @@ test("all public pages use the same shared header and mobile navigation structur
     assert.equal((res.body.match(/id="mobile-nav"/g) || []).length, 1, path);
     assert.match(res.body, /class="header-actions"/, path);
   }
+});
+
+
+test("server renders a valid saved theme before the first stylesheet", async () => {
+  const res = response();
+  await handlePublicPageRoute(
+    { method: "GET", headers: { cookie: "session=opaque; theme=light" } },
+    res,
+    new URL("http://localhost/about.html"),
+    pageDependencies({ readFile: async () => HTML.replace("</head>", '<link rel="stylesheet" href="/styles.css" /></head>') })
+  );
+  assert.match(res.body, /<html[^>]*data-theme="light"/);
+  assert.match(res.body, /<body[^>]*class="light"/);
+  assert.ok(res.body.indexOf('<script src="/theme-init.js"></script>') < res.body.indexOf('<link rel="stylesheet" href="/styles.css"'));
+});
+
+test("invalid saved theme values fall back to the configured site theme", async () => {
+  const res = response();
+  await handlePublicPageRoute(
+    { method: "GET", headers: { cookie: "theme=purple" } },
+    res,
+    new URL("http://localhost/about.html"),
+    pageDependencies()
+  );
+  assert.match(res.body, /<html[^>]*data-theme="dark"/);
+  assert.match(res.body, /<body[^>]*class="dark"/);
 });
