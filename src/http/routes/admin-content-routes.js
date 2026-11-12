@@ -57,8 +57,12 @@ export async function handleAdminContentRoutes(req, res, url, dependencies) {
       if (!Number.isSafeInteger(nextSite.revision) || nextSite.revision < 1) return respond(sendJson, res, 428, { error: "نسخهٔ محتوا ارسال نشده است. صفحه را تازه‌سازی کنید." });
       // Branding and navigation are administrator-only settings; editors may
       // change content but must not silently alter the site identity.
-      if (!authorize(req, "settings:write") && JSON.stringify(nextSite.settings) !== JSON.stringify(getSite().settings)) {
-        return respond(sendJson, res, 403, { error: "تغییر تنظیمات سایت فقط برای مدیر مجاز است." });
+      const currentSite = getSite();
+      if (!authorize(req, "settings:write") && (
+        JSON.stringify(nextSite.settings) !== JSON.stringify(currentSite.settings) ||
+        JSON.stringify(nextSite.navigation) !== JSON.stringify(currentSite.navigation)
+      )) {
+        return respond(sendJson, res, 403, { error: "تغییر تنظیمات و منوی سایت فقط برای مدیر مجاز است." });
       }
       await saveSite(nextSite, nextSite.revision);
       audit(req, "site.updated", { sections: Object.keys(nextSite) });
