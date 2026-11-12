@@ -574,9 +574,7 @@ $("#save-profile").addEventListener("click", async () => {
     const nextSettings = Object.fromEntries(new FormData(settings));
     nextSettings.showAvailability = settings.elements.showAvailability.checked;
     const navigation = JSON.parse(nextSettings.navigation);
-    const testimonials = JSON.parse(nextSettings.testimonials);
     delete nextSettings.navigation;
-    delete nextSettings.testimonials;
 
     const { services, posts, testimonials, ...profileFields } = payload;
     if (posts.some((post) => !/^[a-z0-9-]+$/i.test(post.slug) || !post.title.trim())) {
