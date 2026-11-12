@@ -71,19 +71,153 @@ async function loadIdentity() {
     activateTab(document.querySelector('[data-tab="editor"]'));
   }
 }
+
+const COLLECTIONS = Object.freeze({
+  projects: {
+    container: "#projects-editor",
+    empty: "هنوز پروژه‌ای ثبت نشده است.",
+    itemLabel: "پروژه",
+    fields: [
+      ["title", "عنوان پروژه", "input"],
+      ["type", "دسته‌بندی و تاریخ", "input"],
+      ["description", "توضیحات", "textarea"],
+      ["tag", "برچسب", "input"],
+      ["accent", "رنگ تأکیدی", "input"]
+    ],
+    blank: { title: "", type: "", description: "", tag: "", accent: "blue" }
+  },
+  experience: {
+    container: "#experience-editor",
+    empty: "هنوز سابقه‌ای ثبت نشده است.",
+    itemLabel: "تجربه",
+    fields: [
+      ["period", "بازهٔ زمانی", "input"],
+      ["company", "سازمان یا مجموعه", "input"],
+      ["role", "عنوان مسئولیت", "input"],
+      ["description", "شرح فعالیت", "textarea"]
+    ],
+    blank: { period: "", company: "", role: "", description: "" }
+  },
+  posts: {
+    container: "#posts-editor",
+    empty: "هنوز یادداشتی ثبت نشده است.",
+    itemLabel: "یادداشت",
+    fields: [
+      ["slug", "شناسهٔ نشانی (فقط حروف انگلیسی و خط تیره)", "input"],
+      ["title", "عنوان", "input"],
+      ["excerpt", "خلاصه", "textarea"],
+      ["content", "متن کامل", "textarea"],
+      ["date", "تاریخ انتشار", "input"],
+      ["readTime", "زمان مطالعه", "input"]
+    ],
+    blank: { slug: "", title: "", excerpt: "", content: "", date: "", readTime: "" }
+  }
+});
+
+function readCollection(name) {
+  const hidden = $("#profile-form").elements[name];
+  try {
+    const parsed = JSON.parse(hidden.value || "[]");
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function syncCollection(name) {
+  const config = COLLECTIONS[name];
+  const container = $(config.container);
+  const items = [...container.querySelectorAll(".collection-card")].map((card) => {
+    const item = {};
+    card.querySelectorAll("[data-collection-field]").forEach((field) => {
+      item[field.dataset.collectionField] = field.value;
+    });
+    return item;
+  });
+  $("#profile-form").elements[name].value = JSON.stringify(items, null, 2);
+}
+
+function renderCollection(name, items) {
+  const config = COLLECTIONS[name];
+  const container = $(config.container);
+  if (!container) return;
+  container.replaceChildren();
+  if (!items.length) {
+    const empty = document.createElement("p");
+    empty.className = "collection-empty";
+    empty.textContent = config.empty;
+    container.append(empty);
+  }
+  items.forEach((item, index) => {
+    const card = document.createElement("fieldset");
+    card.className = "collection-card";
+    const legend = document.createElement("legend");
+    legend.textContent = config.itemLabel + " " + (index + 1);
+    card.append(legend);
+    const grid = document.createElement("div");
+    grid.className = "collection-fields";
+    for (const [key, labelText, elementType] of config.fields) {
+      const label = document.createElement("label");
+      label.textContent = labelText;
+      const field = document.createElement(elementType);
+      field.dataset.collectionField = key;
+      field.value = item[key] ?? "";
+      field.maxLength = key === "content" || key === "description" ? 10000 : 500;
+      if (elementType === "textarea") field.rows = key === "content" ? 6 : 3;
+      if (key === "slug") {
+        field.maxLength = 100;
+        field.pattern = "[a-zA-Z0-9-]+";
+        field.autocapitalize = "off";
+        field.spellcheck = false;
+      }
+      field.addEventListener("input", () => syncCollection(name));
+      label.append(field);
+      grid.append(label);
+    }
+    const actions = document.createElement("div");
+    actions.className = "collection-card-actions";
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.className = "ghost danger-action";
+    remove.textContent = "حذف " + config.itemLabel;
+    remove.setAttribute("aria-label", "حذف " + config.itemLabel + " " + (index + 1));
+    remove.addEventListener("click", () => {
+      const next = readCollection(name);
+      next.splice(index, 1);
+      renderCollection(name, next);
+    });
+    actions.append(remove);
+    card.append(grid, actions);
+    container.append(card);
+  });
+  syncCollection(name);
+}
+
+document.querySelectorAll("[data-add-collection]").forEach((button) => {
+  button.addEventListener("click", () => {
+    const name = button.dataset.addCollection;
+    if (!COLLECTIONS[name]) return;
+    const items = readCollection(name);
+    items.push({ ...COLLECTIONS[name].blank });
+    renderCollection(name, items);
+    const container = $(COLLECTIONS[name].container);
+    container.querySelector(".collection-card:last-child [data-collection-field]")?.focus();
+  });
+});
+
 function fillProfile(profile) {
   const form = $("#profile-form");
   for (const key of ["name", "role", "location", "bio", "avatar"]) form.elements[key].value = profile[key] || "";
   form.elements.skills.value = (profile.skills || []).join("\n");
-  form.elements.projects.value = JSON.stringify(profile.projects || [], null, 2);
-  form.elements.experience.value = JSON.stringify(profile.experience || [], null, 2);
+  renderCollection("projects", profile.projects || []);
+  renderCollection("experience", profile.experience || []);
 }
 function fillSite(site) {
   currentSite = site;
   fillProfile(site.profile);
   const form = $("#profile-form");
   form.elements.services.value = (site.services || []).join("\n");
-  form.elements.posts.value = JSON.stringify(site.posts || [], null, 2);
+  renderCollection("posts", site.posts || []);
   const settings = $("#settings-form");
   for (const key of ["siteName", "tagline", "description", "accent", "defaultTheme"]) settings.elements[key].value = site.settings?.[key] || "";
   settings.elements.showAvailability.checked = site.settings?.showAvailability !== false;
