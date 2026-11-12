@@ -1,5 +1,5 @@
-const CACHE_NAME = "portfolio-shell-v7";
-const APP_SHELL = ["/", "/work.html", "/about.html", "/journal.html", "/contact.html", "/post.html", "/search.html", "/privacy.html", "/terms.html", "/404.html", "/styles.css", "/page.css", "/app.js", "/page.js", "/theme-init.js", "/sw-register.js", "/favicon.svg", "/manifest.webmanifest"];
+const CACHE_NAME = "portfolio-shell-v8";
+const APP_SHELL = ["/", "/work.html", "/about.html", "/journal.html", "/contact.html", "/post.html", "/search.html", "/privacy.html", "/terms.html", "/404.html", "/styles.css", "/styles/legacy.css", "/styles/tokens.css", "/styles/base.css", "/styles/layout.css", "/styles/components.css", "/styles/editorial.css", "/page.css", "/app.js", "/page.js", "/i18n.js", "/theme-init.js", "/sw-register.js", "/favicon.svg", "/manifest.webmanifest"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_SHELL)));
