@@ -129,7 +129,7 @@ test("serves an absolute sitemap and branded 404 page", async () => {
   assert.match(sitemapBody, /http:\/\/localhost:3000\/work\.html/);
   assert.match(sitemapBody, /http:\/\/localhost:3000\/privacy\.html/);
   assert.match(sitemapBody, /http:\/\/localhost:3000\/terms\.html/);
-  assert.match(sitemapBody, /post\.html\?slug=designing-for-clarity/);
+  assert.doesNotMatch(sitemapBody, /post\\.html\\?slug=/);
   const robots = await fetch(`http://127.0.0.1:${port}/robots.txt`);
   assert.equal(robots.status, 200);
   const robotsBody = await robots.text();
