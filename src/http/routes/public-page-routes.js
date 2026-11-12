@@ -256,7 +256,7 @@ export async function handlePublicPageRoute(req, res, url, {
     return `<body${withoutClass} class="${classes.join(" ")}" data-locale="${locale}">`;
   });
   if (!output.includes('src="/theme-init.js"')) {
-    output = output.replace("</head>", '  <script src="/theme-init.js"></script>\n  </head>');
+    output = output.replace(/<link\\b[^>]*rel="stylesheet"[^>]*>/i, (link) => '<script src="/theme-init.js"></script>\\n  ' + link);
   }
   if (!output.includes('href="/theme.css"')) {
     output = output.replace("</head>", '  <link rel="stylesheet" href="/theme.css" />\n  </head>');
