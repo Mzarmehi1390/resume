@@ -164,10 +164,11 @@
 
 وضعیت تازه‌شده در 2026-11-13:
 
-- baseline کد ممیزی‌شده: `2b3f919fd432c5c7422c290bea7a36f7bd88196c`.
-- PR #3 در حال حاضر Open + Draft + Unmerged است. GitHub پس از reconcile مقدار `mergeable=true` و `mergeable_state=unstable` گزارش کرده است.
-- workflow run شمارهٔ `43479104205` روی exact baseline اجرا شد، اما هر چهار job (Node 22، Node 24، Docker و browser/accessibility) در چند ثانیه failure شدند؛ هیچ step اجرایی ثبت نشده و `logs_url` تهی است. rerun دوم نیز همین نتیجه را داشت. این وضعیت نشان‌دهندهٔ مشکل runner/زیرساخت CI است و نه نتیجهٔ معتبر تست‌های کد.
-- آخرین اجرای واقعی قابل مشاهده روی commit قدیمی‌تر `8b98a0913f9a191b3758015916e6125182436829`، Node 22/24 و Docker را موفق کرد، اما browser smoke در assertion مربوط به متن سوییچ زبان شکست خورد. commit بعدی `1a4bfbcd345e8846819df32574bfd822c531fb2d` assertion را با متن واقعی انگلیسی هم‌راستا کرد؛ script فعلی `Change language` را بررسی می‌کند، اما اصلاح هنوز روی exact baseline به‌طور واقعی اجرا و تأیید نشده است.
+- merge baseline کد: `2b3f919fd432c5c7422c290bea7a36f7bd88196c`; چهار commit مستنداتی بعدی handoff/branch status را به‌روز کرده‌اند. آخرین ref بررسی‌شده پیش از این به‌روزرسانی مستندات `6e5fe8573a44e8d8a8432fc1de24937ba11043eb` بود.
+- آخرین مقایسهٔ زندهٔ `main...design/modern-editorial-overhaul`: وضعیت `ahead`، 550 commit جلو و صفر عقب؛ merge-base برابر HEAD فعلی `main` است.
+- PR #3 همچنان Open + Draft + Unmerged است؛ GitHub مقدار `mergeable=true` و `mergeable_state=unstable` گزارش می‌کند.
+- workflow run شمارهٔ `43479381928` روی exact HEAD `6e5fe8573a44e8d8a8432fc1de24937ba11043eb` اجرا شد. هر چهار job (Node 22، Node 24، Docker و browser/accessibility) در چند ثانیه failure شدند؛ هیچ step اجرایی ثبت نشده و `logs_url` تهی است. rerun attempt 2 نیز همین وضعیت را داشت. این یک failure زیرساخت/runner است و نتیجهٔ معتبر تست کد نیست.
+- اجرای واقعی قدیمی‌تر روی commit `8b98a0913f9a191b3758015916e6125182436829`، Node 22/24 و Docker را موفق کرد، اما browser smoke در assertion متن سوییچ زبان شکست خورد. commit بعدی `1a4bfbcd345e8846819df32574bfd822c531fb2d` assertion را با متن واقعی انگلیسی هم‌راستا کرد؛ script فعلی `Change language` را بررسی می‌کند، اما اصلاح هنوز روی exact HEAD به‌طور واقعی اجرا و تأیید نشده است.
 - تست‌های regression جدید مربوط به permission فایل‌های قدیمی، recovery snapshot پیام‌ها و restore payloadها نوشته شده‌اند؛ در این محیط اجرا نشده‌اند.
 - بنابراین exact-head CI و تست‌ها **تأییدنشده** هستند. ادعای سبز بودن baseline یا production readiness ممنوع است.
 - پس از رفع مشکل runner، روی exact latest HEAD اجرا کنید: `npm ci`, `npm run check`, `npm test`, `npm run verify`, browser smoke/accessibility و Docker build. اگر محیط اجرای محلی ندارید، صریحاً بگویید تست اجرا نشده است.
