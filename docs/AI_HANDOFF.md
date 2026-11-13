@@ -9,12 +9,11 @@
 - شاخهٔ فعال توسعهٔ محصول: `design/modern-editorial-overhaul`
 - PR مرتبط: [#3 — Site-wide redesign: single-owner CMS, bilingual content, and search](https://github.com/Mzarmehi1390/resume/pull/3)
 - وضعیت PR در زمان تهیهٔ سند: **Open + Draft + Unmerged**. هیچ استقراری در این مرحله انجام نشده است.
-- آخرین commit شاخهٔ فعال در زمان بررسی: `64704c3eab0657750b3a80d9beea111162cf1961` (2026-11-13، ثبت ممیزی محدودیت تلاش ورود مالک).
-- آخرین commit شاخهٔ `main`: `cd48fd450365560ecdd64a57a84edc71ae2c7f80` (2026-11-09).
-- `design/modern-editorial-overhaul` نسبت به `main` دارای 469 commit جلوتر گزارش شده و تغییرات مهمی در معماری محصول، مدل مالکیت، رابط و تست دارد. این شاخه را با main یکی فرض نکنید.
-- `codex/stabilize-deploy-defaults-20261110` نیز شاخه‌ای مستقل با 168 commit جلوتر از main است؛ شامل تغییرات پیکربندی استقرار، CMS/page schema و قابلیت‌های دیگر. پیش از هر استفاده، diff آن با شاخهٔ فعال را بررسی کنید.
-- `content/sample-portfolio-profile` در زمان بررسی دقیقاً با main یکسان بود.
-- هیچ branchای را صرفاً به دلیل نام یا تعداد commitها merge/cherry-pick نکنید. PR #3 مرجع کار جاری است؛ شاخهٔ فعال را حفظ کنید و بدون درخواست صریح مالک merge یا deploy نکنید.
+- آخرین commit شاخهٔ فعال در زمان بررسی: `5827b317841e060c415f28be03cc5fd52087ca55` (2026-11-13، ایجاد انحصاری فایل snapshot بازیابی پیام‌ها). والد مستقیم: `49f7326d6b6db1f16b6164a79eb3bb0c2375627a`.
+- آخرین commit شاخهٔ `main`: `4637e7cb93c15a340a65ef5c38bb145bcf8ee186` (طبق ref جاری مخزن در 2026-11-13).
+- ref شاخهٔ فعال در زمان تازه‌سازی برابر `5827b317841e060c415f28be03cc5fd52087ca55` و ref شاخهٔ main برابر `4637e7cb93c15a340a65ef5c38bb145bcf8ee186` است؛ برای شمارش ahead/behind یا نتیجه‌گیری دربارهٔ تعارض، compare تازه بگیرید.
+- شاخه‌های دیگرِ مشاهده‌شده: `codex/stabilize-deploy-defaults-20261110` (`d50a7dceafbdea9a276dedf30d29c46d4740fe9f`) و `content/sample-portfolio-profile` (`cd48fd450365560ecdd64a57a84edc71ae2c7f80`). این‌ها فقط سوابق تاریخی‌اند و منبع کد برای ادغام نیستند.
+- هیچ کدی از شاخه‌های تاریخی merge/cherry-pick/port نشود. PR #3 تنها مسیر انتقال شاخهٔ مرجع به main است. مالک هدف نهایی انتقال به main و سپس پاک‌سازی شاخه‌های تاریخی را تأیید کرده است؛ اجرای merge و حذف فقط پس از عبور از دروازه‌های تست، رفع تعارض و راستی‌آزمایی کامل انجام شود. Deploy همچنان مجوز جداگانه می‌خواهد.
 
 ## 2. هدف و تصمیم‌های محصول
 
@@ -163,10 +162,13 @@
 
 ## 10. CI و وضعیت اعتبارسنجی واقعی
 
-در آخرین بررسی:
+وضعیت تازه‌شده در 2026-11-13:
+- HEAD شاخهٔ مرجع: `5827b317841e060c415f28be03cc5fd52087ca55`.
+- lookup workflow runs برای همین SHA خروجی خالی داشته است؛ وضعیت commit check API برابر `pending` با صفر status context است. بنابراین CI روی exact HEAD هنوز تأیید نشده است.
+- PR #3 همچنان Open + Draft + Unmerged و `mergeable=false` است.
 - آخرین CI سبز ثبت‌شده در توضیحات PR مربوط به commit قدیمی‌تر `9b754c70983c1d042028dc46d684579d11e3e461` بوده: 307 تست، check، Node 22/24 و Docker build.
 - این نتیجه برای HEAD فعلی معتبر نیست.
-- آخرین run روی HEAD `64704c3eab0657750b3a80d9beea111162cf1961` در 2026-11-13 با conclusion=failure ثبت شده؛ اما jobها `runner_id=0` و بدون step/log هستند. این شکست اجرای واقعی تست‌ها نیست و نتیجهٔ موفق/ناموفق کد را ثابت نمی‌کند؛ CI در این run عملاً روی runner اجرا نشده است.
+- گزارش قدیمی run روی HEAD `64704c3eab0657750b3a80d9beea111162cf1961` با runnerهای بدون step/log صرفاً سابقه است و برای HEAD فعلی نتیجه محسوب نمی‌شود.
 - بنابراین وضعیت فعلی CI را **نامشخص/تأییدنشده** تلقی کنید. ادعای سبز بودن HEAD ممنوع است.
 - پس از هر تغییر اجرا کنید: `npm run check`, `npm test`, و در صورت تغییر UI/routeها smoke tests مرورگر و workflow. اگر محیط اجرای محلی ندارید، صریحاً بگویید تست اجرا نشده است.
 - آخرین توضیح PR می‌گوید Playwright/Chromium suite برای 30 render در اندازه‌های 320/768/1440، menu/search، login، CMS، keyboard tab، English override، media و axe وجود دارد؛ فایل workflow و script را برای فرمان و وضعیت دقیق بررسی کنید.
@@ -201,7 +203,8 @@
 ## 13. Guardrails برای عامل بعدی
 
 - روی `design/modern-editorial-overhaul` کار کن، مگر آنکه مالک صریحاً شاخهٔ دیگری تعیین کند.
-- PR #3 را Draft و unmerged نگه دار تا پذیرش نهایی، CI سبز روی HEAD و مجوز صریح merge فراهم شود.
+- PR #3 را تا رفع تعارض و عبور CI/test/browser/Docker روی exact HEAD در حالت Draft و unmerged نگه دار. مالک هدف ادغام به main را تأیید کرده است؛ پس از عبور همهٔ gateها، از PR #3 برای انتقال استفاده کن.
+- پس از تأیید merge موفق و تطابق main با commit مورد انتظار، شاخه‌های تاریخی را با فهرست refهای تازه بررسی و حذف کن؛ هرگز `main` یا `design/modern-editorial-overhaul` را حذف نکن. در صورت نبود ابزار حذف امن یا ابهام در وضعیت ref، حذف را متوقف و دقیق گزارش کن.
 - هیچ deploy، merge، تغییر مخرب داده، reset رمز یا پاک‌سازی backup بدون مجوز صریح انجام نده.
 - تغییرات را کوچک، مرتبط و تست‌محور نگه دار؛ از تغییرات گسترده و هم‌زمان در auth، persistence و UI اجتناب کن.
 - قبل از update هر فایل، نسخهٔ همان شاخه را تازه fetch کن و SHA جدید را استفاده کن.
