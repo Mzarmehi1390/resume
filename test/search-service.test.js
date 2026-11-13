@@ -70,7 +70,7 @@ test("searches localized English content instead of returning the Persian source
   });
   const result = localized.search({ query: "interface design", locale: "en" });
   assert.ok(result.items.some((item) => item.title === "Interface design"));
-  assert.ok(result.items.every((item) => !/[\\u0600-\\u06ff]/.test(item.title)));
+  assert.ok(result.items.every((item) => !/[\u0600-\u06ff]/.test(item.title)));
 });
 
 test("filters by content type", () => {
@@ -135,7 +135,7 @@ test("serves search results over HTTP and validates filters", async () => {
 
 
   await handlePublicSearchRoute({ method: "GET" }, {}, new URL("http://localhost/api/search?limit=500"), deps);
-  assert.equal(calls[1].status, 400);
+  assert.equal(calls[2].status, 400);
 
   assert.equal(await handlePublicSearchRoute({ method: "GET" }, {}, new URL("http://localhost/api/profile"), deps), false);
 });
