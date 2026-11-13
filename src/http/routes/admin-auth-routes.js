@@ -43,7 +43,10 @@ export async function handleAdminAuthRoute(req, res, url, {
   const tokenOf = (request) => cookies(request)[sessionCookieName];
   const sessionOf = (request) => {
     const token = tokenOf(request);
-    return token ? authService.getSession(token) : null;
+    const session = token ? authService.getSession(token) : null;
+    if (!session || session.role !== "admin" || !session.userId || !userService) return null;
+    const owner = userService.getById(session.userId);
+    return owner?.role === "admin" && owner.status === "active" ? session : null;
   };
 
   if (url.pathname === "/api/admin/login" && req.method === "POST") {
@@ -82,7 +85,7 @@ export async function handleAdminAuthRoute(req, res, url, {
         audit(req, "auth.login.failed");
         return respond(sendJson, res, 401, { error: "ایمیل یا رمز عبور نادرست است." });
       }
-      if (!can(result.role, "content:read")) {
+      if (result.role !== "admin") {
         audit(req, "auth.login.denied_role", { userId: result.user.id, role: result.role });
         return respond(sendJson, res, 403, { error: "این حساب دسترسی به پنل مدیریت ندارد." });
       }
