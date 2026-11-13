@@ -330,7 +330,8 @@ test("lists active sessions and selectively revokes one", async () => {
 
 test("rejects editor sessions from the owner-only admin session API", async () => {
   const h = harness();
-  const editorToken = await h.dependencies.authService.createSession({ userId: "editor-1", role: "editor" });
+  const editorToken = "legacy-editor-session-token-with-enough-characters";
+  h.sessions.set(hashSessionToken(editorToken), { userId: "editor-1", role: "editor", createdAt: Date.now() });
   h.dependencies.cookies = () => ({ admin_session: editorToken });
   await handleAdminAuthRoute({ method: "GET" }, h.response, new URL("http://localhost/api/admin/sessions"), h.dependencies);
   assert.equal(h.calls[0].status, 401);
