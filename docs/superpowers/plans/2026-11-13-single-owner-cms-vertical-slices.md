@@ -10,8 +10,8 @@
 | --- | --- | --- | --- | --- | --- |
 | Owner identity/login | Login form, password change, sessions | `/api/admin/login`, `me`, `sessions`, `password` | Owner-only user service, role policy, session service | `users.json`, `sessions.json` | Implemented; optional-email contract aligned |
 | Overview | Metrics panel | `/api/admin/stats`, `/metrics` | Message service + audit reader | Messages and audit NDJSON | Implemented; intentionally lightweight |
-| Profile/content collections | Structured Persian repeaters | `GET/PUT /api/admin/profile` | Profile validation + content service | Versioned content snapshot | Persian base implemented; English override editor missing |
-| Site settings/navigation | Persian settings form and navigation repeater | `GET/PUT /api/admin/site` | Site validation; settings write guard | Versioned content snapshot | Persian base implemented; English override editor missing |
+| Profile/content collections | Structured Persian repeaters | `GET/PUT /api/admin/profile` | Profile validation + content service | Versioned content snapshot | Persian structured editor plus validated English JSON override editor |
+| Site settings/navigation | Persian settings form and navigation repeater | `GET/PUT /api/admin/site` | Site validation; settings write guard | Versioned content snapshot | Persian settings form plus validated English JSON override editor |
 | Contact inbox | Filter, paging, status, delete, export, backup | `/api/admin/messages`, message backups | Message service | Messages NDJSON + backup snapshots | Implemented |
 | Notifications | Owner inbox, mark read | `/api/notifications` | Owner notification service | Notification repository | Implemented |
 | Media library | Avatar upload only | Upload list/create/delete endpoints | Upload route/store | Upload files + metadata | **Gap:** no library browser, selection, usage display, or safe cleanup UI |
@@ -72,3 +72,12 @@
 - Upload and deletion now fail closed without an active owner identity. New upload records always carry the persisted owner ID; the legacy `staff` fallback is removed.
 - The upload API exposes `maxFiles` additively. Tests cover API capacity metadata, owner identity, referenced-file deletion, UI controls, pagination, and responsive styles.
 - Full CI for the media-library implementation passed on commit `11598df0a619fcbce2904a268c292cd9869dcaab` (Node.js 22/24 checks and Docker build). Subsequent commits in this section are documentation-only; browser QA for real image previews, keyboard interaction, and responsive rendering remains a manual release gate.
+
+
+### English override editor progress
+
+- Added a dedicated owner-only CMS tab for `profile.i18n.en` and `site.i18n.en` with separate JSON editors, schema examples, client-side object parsing, and server-side domain validation.
+- Saving both documents uses one revision-guarded `PUT /api/admin/site`, preserving the Persian editor and preventing partial profile/site translation updates.
+- Integration coverage verifies English overrides are persisted, rendered on `/en/`, and returned by locale-aware project search.
+- Full CI passed on commit `d3edada0b10dc6e036880d73c646e4cf878d32bc`: Node.js 22, Node.js 24, and Docker image build.
+- Task 2 implementation is complete. Task 3 contract/feedback audit and manual browser acceptance remain.
