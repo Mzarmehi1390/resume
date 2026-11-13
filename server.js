@@ -240,7 +240,9 @@ function sessionFromRequest(req) {
 
 function authorize(req, capability) {
   const session = sessionFromRequest(req);
-  return Boolean(session) && can(session.role, capability);
+  if (!session || session.role !== "admin" || !session.userId) return false;
+  const owner = userService.getById(session.userId);
+  return owner?.role === "admin" && owner.status === "active" && can("admin", capability);
 }
 
 function actorOf(req) {
