@@ -95,3 +95,10 @@
 - Still required: Lighthouse, manual screen-reader/visual review, real-content review, and a complete green CI run on the final PR head.
 
 - Removed the shadowed static `public/sitemap.xml`; the dynamic locale-aware metadata route is the single sitemap source. Kept `sw-register.js` because it is still referenced by the legal and 404 shell documents.
+
+### Owner login throttling audit
+
+- A focused security review found that the per-account login limiter was checked but its email bucket was never incremented. The per-client limiter was active, but rotating source addresses could avoid the intended account-level threshold.
+- Login now records a normalized account-key attempt before password verification, while retaining the existing synchronous per-client reservation and successful-login reset behavior.
+- Added a regression test that rotates client addresses and confirms the third failed attempt for the same account is rejected.
+- Verification is pending on the current branch head; the previous Actions attempts failed before runner assignment (runner_id=0) and therefore provide no test result.
