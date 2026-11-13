@@ -86,3 +86,19 @@ test("rejects invalid replacement data without changing stored messages", async 
     assert.equal((await repository.readAll()).length, 1);
   } finally { await rm(directory, { recursive: true, force: true }); }
 });
+
+
+test("fails closed when private message-backup directory creation is unavailable", async () => {
+  const directory = await mkdtemp(join(tmpdir(), "portfolio-message-backup-permissions-"));
+  try {
+    const repository = createFileMessageRepository({ filePath: join(directory, "messages.ndjson") });
+    await repository.append(message("one"));
+    const backupDirectory = join(directory, "backups");
+    await writeFile(backupDirectory, "not a directory", "utf8");
+    const manager = createFileMessageBackupManager({ directory: backupDirectory, messageRepository: repository });
+    await assert.rejects(manager.create(), (error) => ["EEXIST", "ENOTDIR"].includes(error.code));
+    assert.deepEqual((await repository.readAll()).map((entry) => entry.id), ["one"]);
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});
