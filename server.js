@@ -328,6 +328,7 @@ const handle = createHttpHandler({
       sendJson, readBody, jsonRequestAllowed, originAllowed,
       clientAddress: (request) => clientAddress(request, trustProxy, trustedProxyHops, trustedProxyAddresses),
       sessionCookieName, cookies, authService, userService,
+      ownerEmail: ownerProvisioning.owner?.email || "",
       audit, loginRateLimiter, maxLoginAttempts, isProduction, log
     }),
     (req, res, url) => handleUploadRoutes(req, res, url, {
