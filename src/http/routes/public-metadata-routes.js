@@ -39,7 +39,7 @@ export function handlePublicMetadataRoute(req, res, url, {
   }
 
   if (url.pathname === "/robots.txt") {
-    const robots = `User-agent: *\nAllow: /\nDisallow: /admin.html\nDisallow: /account.html\nDisallow: /api/\nDisallow: /metrics\nDisallow: /en/admin.html\nDisallow: /en/account.html\n\nSitemap: ${siteUrl}/sitemap.xml\n`;
+    const robots = `User-agent: *\nAllow: /\nDisallow: /admin.html\nDisallow: /api/\nDisallow: /metrics\nDisallow: /en/admin.html\n\nSitemap: ${siteUrl}/sitemap.xml\n`;
     res.writeHead(200, {
       ...headers,
       "Content-Type": "text/plain; charset=utf-8",
