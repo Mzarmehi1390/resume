@@ -59,7 +59,6 @@ async function loadIdentity() {
   capabilities = me.capabilities || [];
   $("#dashboard-greeting").textContent = `سلام، ${me.user?.name || "مدیر"}`;
   $("#dashboard-role").textContent = roleLabels[me.role] || me.role;
-  $("#users-tab-btn").hidden = !can("users:manage");
   $("#settings-tab-tab").hidden = !can("settings:write");
   const backupsAllowed = can("backups:manage");
   for (const id of ["create-backup", "preview-restore", "confirm-restore", "backup-select",
