@@ -48,6 +48,7 @@ test("persists a validated message with a stable identifier", async () => {
   assert.equal(h.saved.length, 1);
   assert.equal(h.saved[0].id, "message-1");
   assert.equal(h.saved[0].status, "unread");
+  assert.equal(Object.hasOwn(h.saved[0], "userId"), false);
 });
 
 test("rejects invalid payloads and honeypot submissions", async () => {
