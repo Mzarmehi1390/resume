@@ -13,6 +13,15 @@ function setStatus(element, text, isError = false) {
   element.setAttribute("role", isError ? "alert" : "status");
 }
 
+function showInlineError(container, error) {
+  container.replaceChildren();
+  const message = document.createElement("p");
+  message.className = "error";
+  message.setAttribute("role", "alert");
+  message.textContent = error.message;
+  container.append(message);
+}
+
 async function request(url, options = {}, timeoutMs = 10_000) {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), timeoutMs);
@@ -130,14 +139,14 @@ async function loadSessions() {
           await loadSessions();
         } catch (error) {
           revoke.disabled = false;
-          setStatus(authStatus, error.message, true);
+          showInlineError($("#sessions"), error);
         }
       });
       row.append(detail, revoke);
       container.append(row);
     }
   } catch (error) {
-    container.textContent = error.message;
+    showInlineError(container, error);
   }
 }
 
@@ -170,7 +179,7 @@ async function loadNotifications() {
             await loadNotifications();
           } catch (error) {
             button.disabled = false;
-            setStatus($("#profile-status"), error.message, true);
+            showInlineError($("#notifications"), error);
           }
         });
         actions.append(button);
@@ -179,7 +188,7 @@ async function loadNotifications() {
       container.append(row);
     }
   } catch (error) {
-    container.textContent = error.message;
+    showInlineError(container, error);
   }
 }
 
@@ -188,7 +197,7 @@ $("#mark-notifications-read").addEventListener("click", async () => {
     await request("/api/notifications/read-all", { method: "POST", body: "{}" });
     await loadNotifications();
   } catch (error) {
-    setStatus($("#profile-status"), error.message, true);
+    showInlineError($("#notifications"), error);
   }
 });
 
