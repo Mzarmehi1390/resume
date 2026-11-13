@@ -78,9 +78,10 @@ test("CMS async errors are announced in their corresponding panels", async () =>
 });
 
 test("owner password change is available only inside the authenticated CMS settings", async () => {
-  const [html, script] = await Promise.all([
+  const [html, script, styles] = await Promise.all([
     read("../public/admin.html"),
-    read("../public/admin.js")
+    read("../public/admin.js"),
+    read("../public/styles/admin-editorial.css")
   ]);
   assert.match(html, /id="owner-password-form"/);
   assert.match(html, /name="currentPassword"[^>]*autocomplete="current-password"/);
