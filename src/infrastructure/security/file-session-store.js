@@ -100,6 +100,8 @@ export function createFileSessionStore({
         if (isLegacyToken) migrated = true;
       }
 
+      // Existing snapshots may have been created with permissive defaults; tighten before loading tokens.
+      await chmod(filePath, 0o600);
       for (const [key, value] of loaded) sessions.set(key, value);
       return { migrated };
     } catch (error) {
