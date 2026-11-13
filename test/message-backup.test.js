@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createFileMessageRepository } from "../src/infrastructure/persistence/file-message-repository.js";
@@ -19,6 +19,10 @@ test("creates checksummed message backups and restores after a dry-run preview",
     await repository.append(message("two"));
     const manager = createFileMessageBackupManager({ directory: join(directory, "backups"), messageRepository: repository });
     const backup = await manager.create();
+    if (process.platform !== "win32") {
+      assert.equal((await stat(join(directory, "backups"))).mode & 0o777, 0o700);
+      assert.equal((await stat(join(directory, "backups", backup.id))).mode & 0o777, 0o600);
+    }
     assert.equal(backup.count, 2);
     assert.equal((await manager.list())[0].valid, true);
     await repository.append(message("three"));
