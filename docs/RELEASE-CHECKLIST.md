@@ -20,7 +20,8 @@ This checklist separates code validation from production deployment. Completing 
 - [ ] Verify `/healthz` and `/readyz`, public content APIs, contact form validation, admin login/logout, backup creation, and restore preview.
 - [ ] Verify owner-only login (email optional, password required), password change, session listing/revocation, and owner notification delivery; confirm public registration, member login, collaborator management, and legacy editor/member login remain unavailable.
 - [ ] Verify English override editing and `/en/…` pages, language switch, locale-aware search, media library preview/selection/usage, rejection of deletion for referenced files, and conditional requests (ETag/304, gzip).
-- [ ] Check responsive layouts, keyboard navigation, visible focus, reduced-motion behavior, and browser console/network errors on desktop and mobile.
+- [ ] Confirm the CI Chromium smoke job passes at 320px, 768px, and 1440px, including public routes, mobile menu/search, English SSR/search, media flows, and axe serious/critical scan.
+- [ ] Manually review keyboard navigation, visible focus, reduced-motion behavior, screen-reader flow, Lighthouse performance, and browser console/network errors on desktop and mobile.
 
 ## 3. Production configuration
 
