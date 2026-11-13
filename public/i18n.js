@@ -35,10 +35,6 @@ function applyTranslations(root = document) {
   for (const [selector, key] of SELECTOR_KEYS) {
     document.querySelectorAll(selector).forEach((element) => { element.textContent = t(key); });
   }
-  document.querySelectorAll(".lang-switch").forEach((link) => {
-    const visibleLanguage = link.textContent.trim();
-    link.setAttribute("aria-label", `${t("lang.switch")} (${visibleLanguage})`);
-  });
 }
 
 applyTranslations();
