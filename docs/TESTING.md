@@ -9,6 +9,10 @@ npm test          # تست‌های واحد/یکپارچه با node --test
 npm run verify    # check + test
 node scripts/browser-smoke.mjs # responsive Chromium + axe smoke (requires Playwright and axe-core)
 npm run test:watch
+# اختیاری: تست مرورگر Chromium و axe
+npm install --no-save --package-lock=false playwright axe-core
+npx playwright install chromium
+node scripts/browser-smoke.mjs
 ```
 
 تست‌ها به هیچ سرویس خارجی وابسته نیستند و هر تست یک `DATA_DIR` موقت می‌سازد؛ داده‌ی واقعی توسعه‌دهنده دست‌نخورده می‌ماند.
