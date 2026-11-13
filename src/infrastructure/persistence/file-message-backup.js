@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
-import { mkdir, readFile, readdir, rename, rm, writeFile } from "node:fs/promises";
+import { chmod, mkdir, readFile, readdir, rename, rm, writeFile } from "node:fs/promises";
 import { basename, join } from "node:path";
 
 const SCHEMA_VERSION = 1;
@@ -61,7 +61,8 @@ export function createFileMessageBackupManager({ directory, messageRepository })
       if (!validMessages(messages)) { const error = new Error("Current message data is invalid"); error.code = "MESSAGE_DATA_INVALID"; throw error; }
       const payload = { schemaVersion: SCHEMA_VERSION, createdAt: new Date().toISOString(), count: messages.length, messages };
       const backup = { ...payload, checksum: checksum(payload) };
-      await mkdir(directory, { recursive: true });
+      await mkdir(directory, { recursive: true, mode: 0o700 });
+      await chmod(directory, 0o700).catch(() => {});
       const id = `messages-backup-${Date.now()}-${randomUUID()}.json`;
       const target = join(directory, id), temporary = `${target}.tmp`;
       try {
