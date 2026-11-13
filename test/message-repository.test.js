@@ -1,7 +1,7 @@
 import test from "node:test";
 import { createHash } from "node:crypto";
 import assert from "node:assert/strict";
-import { mkdtemp, readFile, readdir, rm, stat, writeFile } from "node:fs/promises";
+import { chmod, mkdtemp, readFile, readdir, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createFileMessageRepository } from "../src/infrastructure/persistence/file-message-repository.js";
@@ -228,8 +228,9 @@ test("tightens permissions on an existing message store before exposing its reco
   try {
     const filePath = join(directory, "messages.ndjson");
     const record = JSON.stringify({ id: "private-message", name: "Private sender" });
-    await writeFile(filePath, record + "\n", { encoding: "utf8", mode: 0o644 });
+    await writeFile(filePath, record + "\n", { encoding: "utf8", mode: 0o600 });
     if (process.platform !== "win32") {
+      await chmod(filePath, 0o644);
       assert.equal((await stat(filePath)).mode & 0o777, 0o644);
     }
 
