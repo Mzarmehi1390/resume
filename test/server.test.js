@@ -328,7 +328,34 @@ test("protects and authenticates the admin CMS", async () => {
   const backup = await fetch(`http://127.0.0.1:${port}/api/admin/export`, { headers: { cookie } });
   assert.equal(backup.status, 200);
   assert.ok((await backup.json()).exportedAt);
-  const currentSite = await (await fetch(`http://127.0.0.1:${port}/api/admin/site`, { headers: { cookie } })).json();
+  let currentSite = await (await fetch(`http://127.0.0.1:${port}/api/admin/site`, { headers: { cookie } })).json();
+  const englishProfileOverride = {
+    ...(currentSite.profile.i18n?.en || {}),
+    name: "English Owner",
+    projects: [{ title: "English Project", type: "Product", description: "A translated project", tag: "UX", accent: "blue" }]
+  };
+  const englishSiteOverride = {
+    ...(currentSite.i18n?.en || {}),
+    settings: { ...(currentSite.i18n?.en?.settings || {}), siteName: "English Portfolio" }
+  };
+  const englishContentSave = await fetch(`http://127.0.0.1:${port}/api/admin/site`, {
+    method: "PUT",
+    headers: { cookie, "content-type": "application/json" },
+    body: JSON.stringify({
+      ...currentSite,
+      profile: { ...currentSite.profile, i18n: { ...(currentSite.profile.i18n || {}), en: englishProfileOverride } },
+      i18n: { ...(currentSite.i18n || {}), en: englishSiteOverride }
+    })
+  });
+  assert.equal(englishContentSave.status, 200);
+  currentSite = (await englishContentSave.json()).site;
+  const englishHome = await fetch(`http://127.0.0.1:${port}/en/`);
+  const englishHomeBody = await englishHome.text();
+  assert.match(englishHomeBody, /English Owner/);
+  assert.match(englishHomeBody, /English Portfolio/);
+  const englishSearch = await fetch(`http://127.0.0.1:${port}/api/search?q=English%20Project&lang=en&type=project`);
+  const englishSearchBody = await englishSearch.json();
+  assert.equal(englishSearchBody.items[0].title, "English Project");
   const backupCreated = await fetch("http://127.0.0.1:" + port + "/api/admin/backups", { method: "POST", headers: { cookie, "content-type": "application/json" }, body: "{}" });
   assert.equal(backupCreated.status, 201);
   const backupMetadata = (await backupCreated.json()).backup;
