@@ -16,8 +16,7 @@ export function t(key, variables = {}) {
 const SELECTOR_KEYS = [
   ["a.skip-link", "skip"],
   ["footer a[href='/terms.html']", "footer.terms"],
-  ["footer a[href='/privacy.html']", "footer.privacy"],
-  ["footer a[href='/account.html']", "footer.account"]
+  ["footer a[href='/privacy.html']", "footer.privacy"]
 ];
 
 function applyTranslations(root = document) {
