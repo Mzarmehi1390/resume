@@ -1,4 +1,4 @@
-import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
+import { chmod, mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { randomUUID } from "node:crypto";
 
@@ -58,7 +58,7 @@ export function createFileUploadStore({
     await mkdir(dirname(metadataFile), { recursive: true });
     const temporaryPath = `${metadataFile}.${process.pid}.${randomUUID()}.tmp`;
     try {
-      await writeFile(temporaryPath, `${JSON.stringify(next, null, 2)}\n`, { encoding: "utf8", mode: 0o600 });
+      await writeFile(temporaryPath, `${JSON.stringify(next, null, 2)}\n`, { encoding: "utf8", mode: 0o600, flag: "wx" });
       await rename(temporaryPath, metadataFile);
     } catch (error) {
       await rm(temporaryPath, { force: true }).catch(() => {});
@@ -70,6 +70,9 @@ export function createFileUploadStore({
     load: () => serialize(async () => {
       let saved;
       try {
+        // Upload metadata contains owner IDs and private library inventory.
+        // Tighten legacy permissions before parsing or exposing its contents.
+        await chmod(metadataFile, 0o600);
         saved = JSON.parse(await readFile(metadataFile, "utf8"));
       } catch (error) {
         if (error.code === "ENOENT") return { schemaVersion: 1, files: [] };
