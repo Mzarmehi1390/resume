@@ -455,3 +455,28 @@ test("rejects non-object login JSON bodies without authenticating", async () => 
     assert.equal(h.sessions.size, 0);
   }
 });
+
+
+test("returns client errors for malformed password-change JSON", async () => {
+  for (const message of ["invalid_json", "invalid_content_length"]) {
+    let changePasswordCalled = false;
+    const h = harness({ readBody: async () => { throw new Error(message); } });
+    const token = await h.dependencies.authService.createSession({ userId: ADMIN.id, role: "admin" });
+    h.dependencies.cookies = () => ({ admin_session: token });
+    h.dependencies.userService.changePassword = async () => {
+      changePasswordCalled = true;
+      return { ok: true, user: ADMIN };
+    };
+
+    await handleAdminAuthRoute(
+      { method: "POST" },
+      h.response,
+      new URL("http://localhost/api/admin/password"),
+      h.dependencies
+    );
+
+    assert.equal(h.calls[0].status, 400);
+    assert.equal(changePasswordCalled, false);
+    assert.equal(h.headers["Set-Cookie"], undefined);
+  }
+});
