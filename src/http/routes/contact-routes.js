@@ -8,7 +8,6 @@ export async function handleContactRoute(req, res, url, {
   contactRateLimiter,
   maxMessagesPerWindow,
   createId,
-  resolveUserId = () => null,
   onMessageCreated = async () => {},
   log
 }) {
@@ -54,11 +53,6 @@ export async function handleContactRoute(req, res, url, {
       createdAt: new Date().toISOString(),
       status: "unread"
     };
-    // Attaching the account (when signed in) lets the member follow the message
-    // from their own panel and receive status notifications.
-    const userId = resolveUserId(req);
-    if (typeof userId === "string" && userId) record.userId = userId;
-
     await messageService.append(record);
     try {
       await onMessageCreated(record);
