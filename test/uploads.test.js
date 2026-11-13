@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
   createFileUploadStore,
+  MAX_FILES,
   isUploadFileUrl,
   sniffImageType
 } from "../src/infrastructure/storage/file-upload-store.js";
@@ -119,7 +120,7 @@ test("exposes authenticated upload routes and public image delivery", async () =
   assert.equal(await handleUploadRoutes({ method: "GET", headers: {} }, {}, new URL("http://localhost/api/admin/uploads"), base), true);
   assert.equal(calls[0].status, 200);
   assert.equal(calls[0].body.maxBytes, 2 * 1024 * 1024);
-  assert.equal(calls[0].body.maxFiles, 500);
+  assert.equal(calls[0].body.maxFiles, MAX_FILES);
 
   const upload = await handleUploadRoutes({ method: "POST", headers: { "content-type": "image/png" } }, {}, new URL("http://localhost/api/admin/uploads"), base);
   assert.equal(upload, true);
