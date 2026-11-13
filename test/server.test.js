@@ -65,7 +65,7 @@ test("serves the portfolio shell and security headers", async () => {
   assert.match(siteUiScript, /theme-toggle/);
   assert.match(siteUiScript, /menu-toggle/);
   assert.match(siteUiScript, /header-search-form/);
-  assert.match(siteUiScript, /api\\/search/);
+  assert.ok(siteUiScript.includes('fetch("/api/search?'));
   const editorialCss = await (await fetch(`http://127.0.0.1:${port}/styles/editorial.css`)).text();
   assert.match(editorialCss, /@media \(max-width: 840px\)/);
   assert.match(editorialCss, /\.menu-toggle \{ display: inline-grid; \}/);
