@@ -14,7 +14,7 @@
 | Site settings/navigation | Persian settings form and navigation repeater | `GET/PUT /api/admin/site` | Site validation; settings write guard | Versioned content snapshot | Persian settings form plus validated English JSON override editor |
 | Contact inbox | Filter, paging, status, delete, export, backup | `/api/admin/messages`, message backups | Message service | Messages NDJSON + backup snapshots | Implemented |
 | Notifications | Owner inbox, mark read | `/api/notifications` | Owner notification service | Notification repository | Implemented |
-| Media library | Avatar upload only | Upload list/create/delete endpoints | Upload route/store | Upload files + metadata | **Gap:** no library browser, selection, usage display, or safe cleanup UI |
+| Media library | Thumbnail library, select avatar, usage, incremental list, safe delete | Upload list/create/delete endpoints + capacity metadata | Owner upload route/store with full-content reference guard | Upload files + metadata | Implemented; referenced-file deletion is rejected by server and integration-tested |
 | Content backup/restore | Create, list, preview, restore | `/api/admin/backups` | Content backup manager | Private checksummed snapshots | Implemented |
 | Owner sessions | List, revoke one/all | `/api/admin/sessions`, logout routes | Auth service | Private session store | Implemented |
 
@@ -71,7 +71,7 @@
 - Deletion is guarded in the UI against both persisted and unsaved content references; the server independently checks the full profile+site snapshot and returns 409 for referenced media.
 - Upload and deletion now fail closed without an active owner identity. New upload records always carry the persisted owner ID; the legacy `staff` fallback is removed.
 - The upload API exposes `maxFiles` additively. Tests cover API capacity metadata, owner identity, referenced-file deletion, UI controls, pagination, and responsive styles.
-- Full CI for the media-library implementation passed on commit `11598df0a619fcbce2904a268c292cd9869dcaab` (Node.js 22/24 checks and Docker build). Subsequent commits in this section are documentation-only; browser QA for real image previews, keyboard interaction, and responsive rendering remains a manual release gate.
+- Full CI including an end-to-end test that saves an avatar reference, verifies deletion is rejected, clears the reference, and then deletes the file passed on commit `3d7fcc26b49e997bcc93c65aeeb2687099f687ce` (Node.js 22/24 and Docker). Browser QA for real image previews, keyboard interaction, and responsive rendering remains a manual release gate.
 
 
 ### English override editor progress
@@ -80,4 +80,5 @@
 - Saving both documents uses one revision-guarded `PUT /api/admin/site`, preserving the Persian editor and preventing partial profile/site translation updates.
 - Integration coverage verifies English overrides are persisted, rendered on `/en/`, and returned by locale-aware project search.
 - Full CI passed on commit `d3edada0b10dc6e036880d73c646e4cf878d32bc`: Node.js 22, Node.js 24, and Docker image build.
-- Task 2 implementation is complete. Task 3 contract/feedback audit and manual browser acceptance remain.
+- Task 2 implementation is complete. Task 3 contract/feedback audit is complete: private CMS endpoints revalidate the persisted owner, panel loading/empty/error states were reviewed, content and backup writes retain revision/checksum guards, notification links are restricted to same-origin destinations, and logout failures now surface feedback. Legacy staff/member/account UI and contact-message account associations are absent.
+- Full CI for the combined media + bilingual CMS implementation passed on commit `3d7fcc26b49e997bcc93c65aeeb2687099f687ce`: 306 tests on Node.js 22/24, `npm run check`, and Docker image build. The remaining Task 4 release gate is manual browser QA with real data; no merge or deployment has occurred.
