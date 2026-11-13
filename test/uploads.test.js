@@ -173,7 +173,7 @@ test("refuses uploads without permission and maps size errors", async () => {
   await handleUploadRoutes({ method: "POST", headers: { "content-type": "image/png" } }, {}, new URL("http://localhost/api/admin/uploads"), base);
   assert.equal(calls[0].status, 403);
 
-  const allowed = { ...base, authorize: () => true };
+  const allowed = { ...base, authorize: () => true, actorOf: () => ({ userId: "owner-1", role: "admin" }) };
   await handleUploadRoutes({ method: "POST", headers: { "content-type": "image/png" } }, {}, new URL("http://localhost/api/admin/uploads"), allowed);
   assert.equal(calls[1].status, 413);
 });
