@@ -14,24 +14,16 @@ function capabilitiesForSession(session) {
     .filter((capability) => can(session.role, capability));
 }
 
-/**
- * Staff authentication and session management.
- *
- * Login accepts an e-mail plus password. A bare password is still accepted for
- * the bootstrap administrator so an existing deployment/CI integration keeps
- * working until the first named account is created.
- */
+/** Owner authentication and session management. */
 export async function handleAdminAuthRoute(req, res, url, {
   sendJson,
   readBody,
   jsonRequestAllowed,
   originAllowed,
   clientAddress,
-  secureStringEqual = () => false,
   cookies,
   authService,
   userService,
-  defaultAdminEmail = "admin@example.com",
   audit = () => {},
   loginRateLimiter,
   maxLoginAttempts,
@@ -64,9 +56,7 @@ export async function handleAdminAuthRoute(req, res, url, {
 
     try {
       const body = await readBody(req);
-      const email = typeof body.email === "string" && body.email.trim()
-        ? body.email.trim()
-        : defaultAdminEmail;
+      const email = typeof body.email === "string" ? body.email.trim() : "";
       const password = typeof body.password === "string" ? body.password : "";
       if (!isValidEmail(email) || !password) {
         audit(req, "auth.login.failed");
