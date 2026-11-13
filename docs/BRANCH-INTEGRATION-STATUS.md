@@ -1,6 +1,6 @@
 # Branch Integration Status
 
-Last reviewed: 2026-11-13
+Last reviewed: 2026-11-13 (refreshed after message recovery hardening)
 
 ## Canonical development line
 
@@ -16,7 +16,7 @@ Last reviewed: 2026-11-13
 | Branch | Head |
 | --- | --- |
 | `main` | `4637e7cb93c15a340a65ef5c38bb145bcf8ee186` |
-| `design/modern-editorial-overhaul` | Current canonical HEAD (see branch ref) |
+| `design/modern-editorial-overhaul` | `5827b317841e060c415f28be03cc5fd52087ca55` |
 | `codex/stabilize-deploy-defaults-20261110` | `d50a7dceafbdea9a276dedf30d29c46d4740fe9f` |
 | `content/sample-portfolio-profile` | `cd48fd450365560ecdd64a57a84edc71ae2c7f80` |
 
@@ -46,8 +46,8 @@ The canonical editorial branch defines the product direction:
 3. Fix defects in the canonical codebase and add regression tests in the same branch.
 4. Run `npm ci`, `npm run check`, `npm test`, `npm run verify`, and browser smoke tests on the exact candidate commit. Inspect CI results.
 5. Validate deployment configuration, persistent storage, backup/restore, and owner-only authorization.
-6. Only after the candidate is verified, promote this branch to `main` through PR #3.
-7. Do not claim production readiness until automated and operational release gates have passed.
+6. Resolve PR #3 conflicts, verify the final diff, and promote this branch to `main` through PR #3 only after all exact-HEAD quality gates pass. The project owner has authorized this promotion objective.
+7. After verifying the successful merge and the resulting `main` HEAD, remove obsolete historical branches only; preserve `main` and `design/modern-editorial-overhaul`. Do not claim production readiness until automated and operational release gates have passed.
 
 ## Verification caveat
 
