@@ -34,10 +34,10 @@ The canonical editorial branch defines the product direction:
 
 ## Current comparison (2026-11-13)
 
-- `main...design/modern-editorial-overhaul`: `ahead`, 557 commits ahead and zero behind; merge-base is the current `main` HEAD `4637e7cb93c15a340a65ef5c38bb145bcf8ee186` (live snapshot, 2026-11-13).
+- `main...design/modern-editorial-overhaul`: `ahead`, 565 commits ahead and zero behind; merge-base is the current `main` HEAD `4637e7cb93c15a340a65ef5c38bb145bcf8ee186` (live snapshot, 2026-11-13).
 - A two-parent merge commit `2b3f919fd432c5c7422c290bea7a36f7bd88196c` reconciles the four documentation-only commits on `main` into the canonical branch history. Its tree intentionally retains the canonical editorial branch's files; the main-only README/handoff docs described the superseded multi-user model and were not allowed to overwrite the approved single-owner documentation.
 - PR #3 now reports `mergeable=true` (`mergeable_state=unstable`) and remains Draft. This is conflict resolution, not promotion into `main`.
-- Exact-head workflow run #43479627796 targeted `68fed57d655581cbdb9842739a3bddc4cb1d50b4`. All four jobs (Node 22, Node 24, Docker, browser/accessibility) failed; job metadata returned no steps and no logs URL. A rerun of failed jobs produced the same observable outcome. Documentation-only follow-up run #43480911699 repeated the same no-step/no-log failure. The current code-and-test HEAD `341b85e94462d342ac06bf0b873bee67143d2f8d` has no associated run in the available lookup; no exact-head test result is verified.
+- Exact-head workflow run #43481125452 targeted `cebf18cb5ed06ac2095a71d08187ff0ab63950f8`. All four jobs (Node 22, Node 24, Docker, browser/accessibility) failed with `steps=null` and `logs_url=null`. Earlier run #43479627796 and documentation run #43480911699 showed the same no-step/no-log failure; retrying failed jobs did not change the result. The current candidate HEAD `a63258c89d14c69dbd82c5050d9a15d2374bc278` has no associated run in the available lookup; no exact-head test result is verified. New backup-permission regression tests have not been executed locally.
 
 ## Pull request tracking
 
@@ -51,7 +51,7 @@ The canonical editorial branch defines the product direction:
 1. Continue all implementation directly on `design/modern-editorial-overhaul`.
 2. Audit the complete site against intended behavior: public pages, responsive navigation, localization, search, contact, owner authentication, CMS, uploads, notifications, persistence, backup/restore, and operational endpoints.
 3. Fix defects in the canonical codebase and add regression tests in the same branch.
-4. Run `npm ci`, `npm run check`, `npm test`, `npm run verify`, browser smoke/accessibility tests, and Docker build on the exact candidate commit. The latest exact-head CI attempt and its rerun expose no executed steps/logs; diagnose this before promotion.
+4. Run `npm ci`, `npm run check`, `npm test`, `npm run verify`, browser smoke/accessibility tests, and Docker build on the exact candidate commit. The latest exact-head CI attempt exposed no executed steps/logs; diagnose this before promotion.
 5. Validate deployment configuration, persistent storage, backup/restore, and owner-only authorization.
 6. **Completed:** reviewed the four documentation-only commits that landed on `main` after the branch point and reconciled their history through merge commit `2b3f919fd432c5c7422c290bea7a36f7bd88196c`. The merge tree preserves the canonical single-owner documentation and implementation; no historical feature branch was imported. The branch is now zero commits behind `main`.
 7. Run all quality gates on the exact final HEAD, then merge PR #3 only when GitHub reports it mergeable and required checks pass.
