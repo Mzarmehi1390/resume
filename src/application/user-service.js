@@ -1,9 +1,12 @@
 import { isValidEmail, normalizeEmail } from "../domain/identity.js";
+import { validatePassword } from "../infrastructure/security/passwords.js";
 
 /** Only the owner-facing credential and identity projection remain in runtime. */
 export const USER_ERRORS = Object.freeze({
   INVALID_CREDENTIALS: "INVALID_CREDENTIALS",
-  ACCOUNT_DISABLED: "ACCOUNT_DISABLED"
+  ACCOUNT_DISABLED: "ACCOUNT_DISABLED",
+  INVALID_PASSWORD: "INVALID_PASSWORD",
+  PASSWORD_UNCHANGED: "PASSWORD_UNCHANGED"
 });
 
 export function createUserService({
@@ -13,13 +16,14 @@ export function createUserService({
   passwordHashNeedsRehash = () => false,
   now = () => new Date().toISOString(),
   passwordOptions = {},
+  beforePasswordChange = async () => {},
   onAudit = () => {}
 }) {
   if (!repository || typeof repository.findByEmail !== "function" ||
       typeof repository.findById !== "function" || typeof repository.update !== "function") {
     throw new TypeError("User service requires an owner identity repository");
   }
-  if (typeof hashPassword !== "function" || typeof verifyPassword !== "function") {
+  if (typeof hashPassword !== "function" || typeof verifyPassword !== "function" || typeof beforePasswordChange !== "function") {
     throw new TypeError("User service requires password hashing and verification");
   }
 
@@ -83,6 +87,29 @@ export function createUserService({
 
     getById(id) {
       return toPublic(repository.findById(id));
+    },
+
+    async changePassword({ userId, currentPassword, newPassword }) {
+      const user = repository.findById(userId);
+      if (!user || user.role !== "admin" || user.status !== "active") {
+        return { ok: false, reason: USER_ERRORS.INVALID_CREDENTIALS };
+      }
+      if (!await verifyPassword(currentPassword, user.passwordHash, passwordOptions)) {
+        return { ok: false, reason: USER_ERRORS.INVALID_CREDENTIALS };
+      }
+      const validation = validatePassword(newPassword);
+      if (!validation.ok) return { ok: false, reason: USER_ERRORS.INVALID_PASSWORD, detail: validation.reason };
+      if (await verifyPassword(newPassword, user.passwordHash, passwordOptions)) {
+        return { ok: false, reason: USER_ERRORS.PASSWORD_UNCHANGED };
+      }
+      const passwordHash = await hashPassword(newPassword, passwordOptions);
+      // Revoke sessions before persisting the new hash. If revocation fails,
+      // the password remains unchanged; if the later write fails, re-login is required.
+      await beforePasswordChange(userId);
+      const updated = await repository.update(userId, { passwordHash });
+      if (!updated) throw new Error("Owner account disappeared during password change.");
+      onAudit({ action: "owner.password_changed", userId });
+      return { ok: true, user: toPublic(updated) };
     }
   });
 }
