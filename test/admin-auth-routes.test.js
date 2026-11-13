@@ -132,7 +132,7 @@ test("records failed login attempts and enforces the attempt limit", async () =>
   assert.deepEqual(h.auditEvents, ["auth.login.failed", "auth.login.failed", "auth.login.rate_limited"]);
 });
 
-test("authenticates the bootstrap administrator when only a password is supplied", async () => {
+test("authenticates the owner with an explicit email and password", async () => {
   const h = harness({ isProduction: true, sessionCookieName: "__Host-admin_session" });
   await handleAdminAuthRoute({ method: "POST", requestId: "request-1" }, h.response, loginUrl, h.dependencies);
   assert.equal(h.calls[0].status, 200);
@@ -144,6 +144,14 @@ test("authenticates the bootstrap administrator when only a password is supplied
   assert.match(h.headers["Set-Cookie"], new RegExp(`Max-Age=${SESSION_COOKIE_MAX_AGE_SECONDS}; Secure`));
   assert.equal(h.persistCount, 1);
   assert.deepEqual(h.auditEvents, ["auth.login.succeeded"]);
+});
+
+test("rejects owner login when the email is omitted", async () => {
+  const h = harness({ readBody: async () => ({ password: "correct-password" }) });
+  await handleAdminAuthRoute({ method: "POST" }, h.response, loginUrl, h.dependencies);
+  assert.equal(h.calls[0].status, 401);
+  assert.equal(h.sessions.size, 0);
+  assert.deepEqual(h.auditEvents, ["auth.login.failed"]);
 });
 
 test("rejects an editor account from the single-owner admin login", async () => {
