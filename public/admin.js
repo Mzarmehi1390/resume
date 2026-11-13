@@ -750,8 +750,11 @@ $("#save-english-content").addEventListener("click", async () => {
   }
 });
 $("#save-profile").addEventListener("click", async () => {
+  const button = $("#save-profile");
   const form = $("#profile-form");
   const settings = $("#settings-form");
+  button.disabled = true;
+  status($("#save-status"), "در حال ذخیره تغییرات…");
   try {
     const payload = Object.fromEntries(new FormData(form));
     payload.skills = payload.skills.split("\n").map((item) => item.trim()).filter(Boolean);
@@ -797,6 +800,8 @@ $("#save-profile").addEventListener("click", async () => {
   } catch (error) {
     status($("#save-status"), error.message, true);
     status($("#settings-status"), error.message, true);
+  } finally {
+    button.disabled = false;
   }
 });
 $("#refresh-messages").addEventListener("click", () => loadMessages(true).catch((error) => status($("#messages-status"), error.message, true)));
