@@ -33,6 +33,8 @@ test("account login and registration are mutually exclusive accessible tab panel
   assert.match(script, /\$\("#login-form"\)\.hidden = name !== "login"/);
   assert.match(script, /\$\("#register-form"\)\.hidden = name !== "register"/);
   assert.doesNotMatch(script, /firstField\?\.focus\(\)/);
+  assert.match(script, /\["ArrowLeft", "ArrowRight", "Home", "End"\]/);
+  assert.match(script, /tab\.tabIndex = active \? 0 : -1/);
 });
 
 test("CMS tab buttons and panels expose matching accessible relationships", async () => {
@@ -51,6 +53,8 @@ test("CMS tab buttons and panels expose matching accessible relationships", asyn
   assert.match(html, /id="settings-tab"[^>]*hidden/);
   assert.match(html, /id="users-tab"[^>]*hidden/);
   assert.match(script, /item\.hidden = item\.id !== tab\.dataset\.tab/);
+  assert.match(script, /\["ArrowLeft", "ArrowRight", "Home", "End"\]/);
+  assert.match(script, /item\.tabIndex = item === tab \? 0 : -1/);
 });
 
 test("public header is full bleed while its contents follow the content grid", async () => {
@@ -62,6 +66,9 @@ test("public header is full bleed while its contents follow the content grid", a
   assert.match(styles, /\.site-header\s*\{[^}]*width:\s*100%/s);
   assert.match(styles, /padding-inline:\s*max\(/);
   assert.doesNotMatch(styles, /\.site-header\s*\{[^}]*width:\s*min\(var\(--content-width\)/s);
+  assert.match(styles, /@media \(max-width: 840px\)/);
+  assert.match(styles, /@media \(max-width: 360px\)/);
+  assert.match(styles, /@media \(min-width: 841px\)/);
 });
 
 test("public and admin root canvases match the active page surfaces", async () => {
