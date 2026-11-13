@@ -130,13 +130,13 @@ test("exposes authenticated upload routes and public image delivery", async () =
 
   const removed = await handleUploadRoutes(
     { method: "DELETE", headers: {} }, {},
-    new URL(`http://localhost/uploads/${UUID}`),
+    new URL(`http://localhost/api/admin/uploads/${UUID}`),
     base
   );
   assert.equal(removed, true);
-  assert.equal(calls[3].status, 200);
-  assert.equal(calls[3].body.message, undefined);
-  assert.equal(calls[4].options.isAdmin, true);
+  assert.equal(calls[4].status, 200);
+  assert.equal(calls[4].body.message, "تصویر حذف شد.");
+  assert.equal(calls[3].options.isAdmin, true);
 
   const image = response();
   await handleUploadRoutes({ method: "GET", headers: {} }, image, new URL(`http://localhost/uploads/${UUID}.png`), base);
