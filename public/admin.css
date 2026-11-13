@@ -85,3 +85,7 @@ button:disabled { opacity: .55; cursor: not-allowed; }
 
 .notification.is-read{opacity:.6}
 .notification .message-actions a{font-size:11px;color:var(--accent)}
+
+
+/* The HTML hidden state must win over author display rules such as form/grid. */
+[hidden] { display: none !important; }
