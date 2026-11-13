@@ -267,18 +267,19 @@ test("returns the authenticated administrator identity and capabilities", async 
   assert.equal(h.calls[0].body.legacy, false);
 });
 
-test("logout-all revokes only the current user's sessions and expires the cookie", async () => {
+test("logout-all revokes every remaining session and expires the owner cookie", async () => {
   const h = harness();
   const first = await h.dependencies.authService.createSession({ userId: "admin-1", role: "admin" });
   const second = await h.dependencies.authService.createSession({ userId: "admin-1", role: "admin" });
-  const other = await h.dependencies.authService.createSession({ userId: "editor-1", role: "editor" });
+  const other = "legacy-editor-session-token-with-enough-characters";
+  h.sessions.set(hashSessionToken(other), { userId: "editor-1", role: "editor", createdAt: Date.now() });
   h.dependencies.cookies = () => ({ admin_session: first });
   await handleAdminAuthRoute({ method: "POST" }, h.response, logoutAllUrl, h.dependencies);
   assert.equal(h.calls[0].status, 200);
-  assert.equal(h.calls[0].body.revokedSessions, 2);
+  assert.equal(h.calls[0].body.revokedSessions, 3);
   assert.equal(h.dependencies.authService.isAuthenticated(first), false);
   assert.equal(h.dependencies.authService.isAuthenticated(second), false);
-  assert.equal(h.dependencies.authService.isAuthenticated(other), true);
+  assert.equal(h.dependencies.authService.isAuthenticated(other), false);
   assert.match(h.headers["Set-Cookie"], /Max-Age=0$/);
   assert.deepEqual(h.auditEvents, ["auth.logout_all.succeeded"]);
 });
