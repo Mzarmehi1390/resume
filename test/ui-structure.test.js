@@ -117,6 +117,6 @@ test("account and CMS async errors are announced in the panel where they occur",
     assert.ok(adminScript.includes(`$("#${id}-status")`), `missing local status target for ${id}`);
   }
   assert.match(adminScript, /await loadIdentity\(\);[\s\S]*loadMessages\(\)\.catch/);
-  assert.doesNotMatch(adminScript, /status\(\$\("#save-status"\), error\.message, true\); button\.disabled = false;/);
+  assert.doesNotMatch(adminScript, /loadMessages\([^)]*\)\.catch\(\(error\) => status\(\$\("#save-status"/);
   assert.ok(accountHtml.includes('id="sessions"') && accountHtml.includes('id="notifications"'));
 });
