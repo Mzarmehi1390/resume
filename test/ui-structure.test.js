@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import { renderPublicHeader } from "../src/views/render.js";
 
 const read = (path) => readFile(new URL(path, import.meta.url), "utf8");
 
@@ -30,6 +31,26 @@ test("CMS tab buttons and panels expose matching accessible relationships", asyn
   assert.match(script, /\["ArrowLeft", "ArrowRight", "Home", "End"\]/);
   assert.match(script, /item\.tabIndex = item === tab \? 0 : -1/);
   assert.match(script, /const rtl = document\.documentElement\.dir === "rtl"/);
+});
+
+test("language switch accessible name includes its visible locale code", () => {
+  const labels = {
+    "lang.switch": "Switch language",
+    "theme.toggle": "Change theme",
+    "search.label": "Search",
+    "menu.open": "Open menu",
+    "header.cta": "Contact"
+  };
+  const render = (locale) => renderPublicHeader({
+    site: { navigation: [], settings: { siteName: "Portfolio" } },
+    profile: { name: "Portfolio" },
+    locale,
+    currentPath: "/",
+    t: (key) => labels[key] || key,
+    theme: "light"
+  });
+  assert.match(render("fa"), /aria-label="Switch language \(EN\)">EN<\\/a>/);
+  assert.match(render("en"), /aria-label="Switch language \(FA\)">FA<\\/a>/);
 });
 
 test("public header is full bleed while its contents follow the content grid", async () => {
