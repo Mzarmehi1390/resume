@@ -15,9 +15,9 @@ export function createFileMessageRepository({ filePath }) {
 
   async function readAllUnsafe() {
     try {
-      const content = await readFile(filePath, "utf8");
-      // Existing stores may predate private creation modes; enforce privacy on every read.
+      // Restrict legacy file permissions before reading or parsing private message data.
       await chmod(filePath, 0o600);
+      const content = await readFile(filePath, "utf8");
       const lines = content.split("\n");
       const hasTrailingNewline = content.endsWith("\n");
       const incompleteTail = hasTrailingNewline ? null : lines.pop();
