@@ -153,6 +153,9 @@ export async function handleAdminAuthRoute(req, res, url, {
       if (error.message === "body_too_large") {
         return respond(sendJson, res, 413, { error: "اطلاعات تغییر رمز بیش از حد مجاز است." });
       }
+      if (error.message === "invalid_json" || error.message === "invalid_content_length") {
+        return respond(sendJson, res, 400, { error: "اطلاعات تغییر رمز معتبر نیست." });
+      }
       log("error", "owner.password_change_failed", { requestId: req.requestId, error: error.message });
       if (!sessionOf(req)) res.setHeader("Set-Cookie", buildExpiredSessionCookie(sessionCookieName, { secure: secureCookie }));
       return respond(sendJson, res, 503, {
