@@ -49,6 +49,20 @@ test("stores images with metadata and serves their public URL", async (t) => {
   assert.equal(entry.record.mimeType, "image/png");
 });
 
+test("does not overwrite an existing file when a generated upload ID collides", async (t) => {
+  const f = await fixture();
+  t.after(f.cleanup);
+  const existing = Buffer.from("pre-existing file must remain unchanged");
+  await writeFile(join(f.directory, `${UUID}.png`), existing);
+
+  await assert.rejects(
+    () => f.store.save({ buffer: PNG, mimeType: "image/png", ownerId: "user-1" }),
+    (error) => error.code === "EEXIST"
+  );
+  assert.deepEqual(await readFile(join(f.directory, `${UUID}.png`)), existing);
+  assert.equal(f.store.list().length, 0);
+});
+
 test("rejects disguised payloads, mismatched types, and invalid images", async (t) => {
   const f = await fixture();
   t.after(f.cleanup);
