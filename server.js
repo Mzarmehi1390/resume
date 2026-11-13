@@ -333,7 +333,9 @@ const handle = createHttpHandler({
     }),
     (req, res, url) => handleUploadRoutes(req, res, url, {
       sendJson, readBinaryBody, readFile: readFileAsync, authorize,
-      uploadStore, actorOf, audit, log
+      uploadStore, actorOf,
+      isReferenced: (url) => JSON.stringify(contentService.getSite()).includes(url),
+      audit, log
     }),
     (req, res, url) => handleAdminContentRoutes(req, res, url, {
       sendJson, readBody, jsonRequestAllowed, originAllowed, authorize,
