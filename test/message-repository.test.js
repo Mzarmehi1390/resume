@@ -243,3 +243,20 @@ test("tightens permissions on an existing message store before exposing its reco
     await rm(directory, { recursive: true, force: true });
   }
 });
+
+
+test("restricts legacy message-store permissions before parsing a corrupt snapshot", async () => {
+  const directory = await mkdtemp(join(tmpdir(), "portfolio-message-private-corrupt-"));
+  try {
+    const filePath = join(directory, "messages.ndjson");
+    await writeFile(filePath, "{ invalid", "utf8");
+    if (process.platform !== "win32") {
+      await chmod(filePath, 0o644);
+      const repository = createFileMessageRepository({ filePath });
+      await assert.rejects(repository.readAll(), SyntaxError);
+      assert.equal((await stat(filePath)).mode & 0o777, 0o600);
+    }
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});
