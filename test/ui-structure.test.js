@@ -97,3 +97,26 @@ test("auth and CMS pages bootstrap the shared theme before styles and avoid over
   assert.match(editorial, /\.page-hero\s*\{\s*margin-top:\s*clamp\(32px, 4vw, 56px\)/);
   assert.match(adminStyles, /\.login-panel\s*\{\s*margin:\s*0 auto;/);
 });
+
+
+test("account and CMS async errors are announced in the panel where they occur", async () => {
+  const [accountHtml, accountScript, adminHtml, adminScript] = await Promise.all([
+    read("../public/account.html"),
+    read("../public/account.js"),
+    read("../public/admin.html"),
+    read("../public/admin.js")
+  ]);
+  assert.match(accountScript, /function showInlineError\(container, error\)/);
+  assert.match(accountScript, /showInlineError\(\$\("#sessions"\), error\)/);
+  assert.match(accountScript, /showInlineError\(\$\("#notifications"\), error\)/);
+  assert.match(adminHtml, /id="sessions-status"/);
+  assert.match(adminHtml, /id="metrics-status"/);
+  assert.match(adminHtml, /id="notifications-status"/);
+  assert.match(adminHtml, /id="messages-status"/);
+  for (const id of ["sessions", "metrics", "notifications", "messages"]) {
+    assert.ok(adminScript.includes(`$("#${id}-status")`), `missing local status target for ${id}`);
+  }
+  assert.match(adminScript, /await loadIdentity\(\);[\s\S]*loadMessages\(\)\.catch/);
+  assert.doesNotMatch(adminScript, /status\(\$\("#save-status"\), error\.message, true\); button\.disabled = false;/);
+  assert.ok(accountHtml.includes('id="sessions"') && accountHtml.includes('id="notifications"'));
+});
