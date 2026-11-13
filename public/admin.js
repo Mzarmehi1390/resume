@@ -54,6 +54,17 @@ let mediaVisibleCount = 24;
 let currentUser = null;
 let capabilities = [];
 const roleLabels = { admin: "مدیر" };
+function safeAdminLink(value) {
+  if (typeof value !== "string" || !value.trim()) return null;
+  try {
+    const url = new URL(value, location.origin);
+    if (url.origin !== location.origin || !["http:", "https:"].includes(url.protocol)) return null;
+    return url.pathname + url.search + url.hash;
+  } catch {
+    return null;
+  }
+}
+
 function can(capability) {
   return capabilities.includes(capability);
 }
@@ -539,9 +550,10 @@ async function loadNotifications() {
       body.textContent = item.body;
       const actions = document.createElement("div");
       actions.className = "message-actions";
-      if (item.link) {
+      const safeLink = safeAdminLink(item.link);
+      if (safeLink) {
         const link = document.createElement("a");
-        link.href = item.link;
+        link.href = safeLink;
         link.textContent = "مشاهده";
         actions.append(link);
       }
