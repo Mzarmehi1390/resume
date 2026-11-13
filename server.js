@@ -231,14 +231,14 @@ await uploadStore.load();
 
 function sessionFromRequest(req) {
   const token = cookies(req)[sessionCookieName];
-  return token ? authService.getSession(token) : null;
+  const session = token ? authService.getSession(token) : null;
+  if (!session || session.role !== "admin" || !session.userId) return null;
+  const owner = userService.getById(session.userId);
+  return owner?.role === "admin" && owner.status === "active" ? session : null;
 }
 
 function authorize(req, capability) {
-  const session = sessionFromRequest(req);
-  if (!session || session.role !== "admin" || !session.userId) return false;
-  const owner = userService.getById(session.userId);
-  return owner?.role === "admin" && owner.status === "active" && can("admin", capability);
+  return Boolean(sessionFromRequest(req)) && can("admin", capability);
 }
 
 function actorOf(req) {
