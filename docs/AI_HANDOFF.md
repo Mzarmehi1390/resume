@@ -9,11 +9,11 @@
 - شاخهٔ فعال توسعهٔ محصول: `design/modern-editorial-overhaul`
 - PR مرتبط: [#3 — Site-wide redesign: single-owner CMS, bilingual content, and search](https://github.com/Mzarmehi1390/resume/pull/3)
 - وضعیت PR در زمان تهیهٔ سند: **Open + Draft + Unmerged**. هیچ استقراری در این مرحله انجام نشده است.
-- آخرین commit شاخهٔ فعال در زمان بررسی: `5827b317841e060c415f28be03cc5fd52087ca55` (2026-11-13، ایجاد انحصاری فایل snapshot بازیابی پیام‌ها). والد مستقیم: `49f7326d6b6db1f16b6164a79eb3bb0c2375627a`.
-- آخرین commit شاخهٔ `main`: `4637e7cb93c15a340a65ef5c38bb145bcf8ee186` (طبق ref جاری مخزن در 2026-11-13).
-- ref شاخهٔ فعال در زمان تازه‌سازی برابر `5827b317841e060c415f28be03cc5fd52087ca55` و ref شاخهٔ main برابر `4637e7cb93c15a340a65ef5c38bb145bcf8ee186` است؛ برای شمارش ahead/behind یا نتیجه‌گیری دربارهٔ تعارض، compare تازه بگیرید.
-- شاخه‌های دیگرِ مشاهده‌شده: `codex/stabilize-deploy-defaults-20261110` (`d50a7dceafbdea9a276dedf30d29c46d4740fe9f`) و `content/sample-portfolio-profile` (`cd48fd450365560ecdd64a57a84edc71ae2c7f80`). این‌ها فقط سوابق تاریخی‌اند و منبع کد برای ادغام نیستند.
-- هیچ کدی از شاخه‌های تاریخی merge/cherry-pick/port نشود. PR #3 تنها مسیر انتقال شاخهٔ مرجع به main است. مالک هدف نهایی انتقال به main و سپس پاک‌سازی شاخه‌های تاریخی را تأیید کرده است؛ اجرای merge و حذف فقط پس از عبور از دروازه‌های تست، رفع تعارض و راستی‌آزمایی کامل انجام شود. Deploy همچنان مجوز جداگانه می‌خواهد.
+- آخرین HEAD مشاهده‌شدهٔ شاخهٔ فعال: `eb6ed81ba6b3bcd72a85e0b904bd509b624c6282` (2026-11-13، اصلاح permission مخزن پیام‌ها).
+- آخرین HEAD مشاهده‌شدهٔ `main`: `4637e7cb93c15a340a65ef5c38bb145bcf8ee186`.
+- مقایسهٔ تازهٔ `main...design/modern-editorial-overhaul`: شاخهٔ مرجع 521 commit جلوتر و 4 commit عقب‌تر است؛ وضعیت `diverged` و PR #3 با `mergeable=false` گزارش شده است. بنابراین پیش از ادغام باید چهار commit جدید main بررسی و تعارض‌ها به‌صورت کنترل‌شده حل شوند؛ force-push یا بازنویسی تاریخچه مجاز نیست.
+- شاخه‌های فعلی مشاهده‌شده: `main`، `design/modern-editorial-overhaul`، `codex/stabilize-deploy-defaults-20261110` و `content/sample-portfolio-profile`. دو شاخهٔ آخر صرفاً تاریخی‌اند و نباید منبع کد برای ادغام باشند.
+- هیچ کدی از شاخه‌های تاریخی merge/cherry-pick/port نشود. PR #3 تنها مسیر انتقال شاخهٔ مرجع به main است. مالک هدف نهایی انتقال به main و سپس پاک‌سازی شاخه‌های تاریخی را تأیید کرده است؛ حذف فقط پس از تأیید merge و صحت HEAD شاخهٔ main انجام شود. Deploy همچنان مجوز جداگانه می‌خواهد.
 
 ## 2. هدف و تصمیم‌های محصول
 
@@ -163,9 +163,9 @@
 ## 10. CI و وضعیت اعتبارسنجی واقعی
 
 وضعیت تازه‌شده در 2026-11-13:
-- HEAD شاخهٔ مرجع: `5827b317841e060c415f28be03cc5fd52087ca55`.
-- lookup workflow runs برای همین SHA خروجی خالی داشته است؛ وضعیت commit check API برابر `pending` با صفر status context است. بنابراین CI روی exact HEAD هنوز تأیید نشده است.
-- PR #3 همچنان Open + Draft + Unmerged و `mergeable=false` است.
+- HEAD شاخهٔ مرجع: `eb6ed81ba6b3bcd72a85e0b904bd509b624c6282`.
+- lookup workflow runs برای همین SHA خروجی خالی داشته و commit status API هیچ status context برنگردانده است؛ بنابراین CI روی exact HEAD تأیید نشده است.
+- PR #3 همچنان Open + Draft + Unmerged و `mergeable=false` است. مقایسه با main نشان می‌دهد شاخه 521 commit جلو و 4 commit عقب است (`diverged`).
 - آخرین CI سبز ثبت‌شده در توضیحات PR مربوط به commit قدیمی‌تر `9b754c70983c1d042028dc46d684579d11e3e461` بوده: 307 تست، check، Node 22/24 و Docker build.
 - این نتیجه برای HEAD فعلی معتبر نیست.
 - گزارش قدیمی run روی HEAD `64704c3eab0657750b3a80d9beea111162cf1961` با runnerهای بدون step/log صرفاً سابقه است و برای HEAD فعلی نتیجه محسوب نمی‌شود.
