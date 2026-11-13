@@ -150,6 +150,8 @@ test("owner CMS exposes validated English profile and site override editors", as
   assert.match(html, /id="save-english-content"/);
   assert.ok(script.includes("fillEnglishOverrides"));
   assert.ok(script.includes("parseOverrideObject"));
+  assert.ok(script.includes("safeAdminLink"));
+  assert.ok(script.includes("url.origin !== location.origin"));
   assert.ok(script.includes('request("/api/admin/site"'));
   assert.match(styles, /\.json-editor/);
 });
