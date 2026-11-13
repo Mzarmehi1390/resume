@@ -10,8 +10,8 @@
 | --- | --- | --- | --- | --- | --- |
 | Owner identity/login | Login form, password change, sessions | `/api/admin/login`, `me`, `sessions`, `password` | Owner-only user service, role policy, session service | `users.json`, `sessions.json` | Implemented; optional-email contract aligned |
 | Overview | Metrics panel | `/api/admin/stats`, `/metrics` | Message service + audit reader | Messages and audit NDJSON | Implemented; intentionally lightweight |
-| Profile/content collections | Structured repeaters | `GET/PUT /api/admin/profile` | Profile validation + content service | Versioned content snapshot | Implemented |
-| Site settings/navigation | Settings form and navigation repeater | `GET/PUT /api/admin/site` | Site validation; settings write guard | Versioned content snapshot | Implemented |
+| Profile/content collections | Structured Persian repeaters | `GET/PUT /api/admin/profile` | Profile validation + content service | Versioned content snapshot | Persian base implemented; English override editor missing |
+| Site settings/navigation | Persian settings form and navigation repeater | `GET/PUT /api/admin/site` | Site validation; settings write guard | Versioned content snapshot | Persian base implemented; English override editor missing |
 | Contact inbox | Filter, paging, status, delete, export, backup | `/api/admin/messages`, message backups | Message service | Messages NDJSON + backup snapshots | Implemented |
 | Notifications | Owner inbox, mark read | `/api/notifications` | Owner notification service | Notification repository | Implemented |
 | Media library | Avatar upload only | Upload list/create/delete endpoints | Upload route/store | Upload files + metadata | **Gap:** no library browser, selection, usage display, or safe cleanup UI |
@@ -29,7 +29,19 @@
 - Upload and delete failures have clear status feedback; the list can be refreshed and has an explicit empty state.
 - Tests cover API metadata, owner permission, safe referenced-file deletion guard, and UI hooks.
 
-## Task 2: Contract and feedback audit across retained CMS panels
+## Task 2: Expose existing English override contracts in the owner CMS
+
+**Gap:** The domain already validates and localizes `profile.i18n.en` and `site.i18n.en`, and the public renderer/search consume them. The current CMS only edits canonical Persian fields, so the owner cannot maintain English profile/project/post content through the panel.
+
+**Acceptance criteria**
+- Add a dedicated English-content tab with clearly separated profile and site override JSON editors.
+- Load existing overrides without losing unknown supported fields; blank/missing overrides remain explicit fallback-to-canonical behavior.
+- Parse JSON client-side for helpful errors and rely on `validProfile`/`validSite` server validation for the authoritative schema/security check.
+- Save both override documents in one revision-guarded `PUT /api/admin/site` operation so profile and site translations cannot partially commit.
+- Keep the current Persian repeaters unchanged and preserve overrides when the Persian editor saves.
+- Integration tests prove an English override survives save/reload and appears in the corresponding `/en` SSR page and search results.
+
+## Task 3: Contract and feedback audit across retained CMS panels
 
 - Verify every panel has a loading, empty, success, and error state appropriate to the operation.
 - Verify all writes are revision/checksum guarded where concurrent edits or restore can overwrite data.
@@ -37,7 +49,7 @@
 - Verify no panel refers to member, editor, staff, or public-account behavior.
 - Keep schema changes additive and versioned; do not introduce draft/publish state or new CMS fields without a separate domain/data-contract plan.
 
-## Task 3: Final CMS regression and manual acceptance
+## Task 4: Final CMS regression and manual acceptance
 
 - Run targeted CMS, upload, notification, backup, auth, and server integration tests.
 - Run the full CI matrix on Node.js 22 and 24 and Docker build.
