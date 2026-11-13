@@ -37,11 +37,11 @@
 - The HTML `hidden` attribute is the single visibility source of truth for inactive auth forms and tab panels.
 - CSS must guarantee `[hidden] { display: none !important; }` after every author-level display rule.
 
-- [ ] Add tests asserting account login/register forms both exist, exactly one is initially selected/visible by markup state, and shared admin/account styles enforce hidden precedence.
-- [ ] Add tests asserting CMS tab buttons map to panels and the non-selected panels are marked hidden at initial state and after script activation.
-- [ ] Run `node --test test/ui-structure.test.js`; expected RED because author CSS declares form display without a shared hidden override and CMS panels lack a tested visibility contract.
-- [ ] Add the authoritative hidden rule at the end of both admin/account shared styles, and add explicit initial hidden state to every inactive CMS tab panel.
-- [ ] Run the targeted test; expected PASS.
+- [x] Add tests asserting account login/register forms both exist, exactly one is initially selected/visible by markup state, and shared admin/account styles enforce hidden precedence.
+- [x] Add tests asserting CMS tab buttons map to panels and the non-selected panels are marked hidden at initial state and after script activation.
+- [x] Run `node --test test/ui-structure.test.js`; expected RED because author CSS declares form display without a shared hidden override and CMS panels lack a tested visibility contract.
+- [x] Add the authoritative hidden rule at the end of both admin/account shared styles, and add explicit initial hidden state to every inactive CMS tab panel.
+- [x] Run the targeted test; expected PASS.
 
 ## Task 2: Make account authentication tabs behave as tabs
 
@@ -52,10 +52,10 @@
 - Keep focus on the activated tab; do not call `focus()` on the first input after pointer activation.
 - Login and Register forms use `role="tabpanel"`, `aria-labelledby`, and matching `aria-controls`.
 
-- [ ] Add failing tests for no automatic first-input focus, correct selected-tab defaults, matching tab/panel relationships, and only the active panel being exposed.
-- [ ] Run the targeted test; expected RED on the current focus-jump and incomplete tab-panel semantics.
-- [ ] Implement the minimal explicit tab state behavior; keep form validation and API submissions unchanged.
-- [ ] Run targeted and auth-related tests; expected PASS.
+- [x] Add failing tests for no automatic first-input focus, correct selected-tab defaults, matching tab/panel relationships, and only the active panel being exposed.
+- [x] Run the targeted test; expected RED on the current focus-jump and incomplete tab-panel semantics.
+- [x] Implement the minimal explicit tab state behavior; keep form validation and API submissions unchanged.
+- [x] Run targeted and auth-related tests; expected PASS.
 
 ## Task 3: Make public header full-bleed and align inner content
 
@@ -66,10 +66,10 @@
 - At <=840px the same header remains full width, with 16px minimum side padding and the existing responsive nav behavior.
 - Do not change public header renderer signatures or route composition.
 
-- [ ] Add failing CSS contract tests for viewport-wide header geometry at desktop and mobile breakpoints.
-- [ ] Run targeted tests; expected RED because current CSS constrains header width to the content column and narrows it again on mobile.
-- [ ] Implement full-bleed width and responsive content-aligned padding; remove contradictory width rules in layout/editorial layers.
-- [ ] Run public page and responsive CSS tests; expected PASS.
+- [x] Add failing CSS contract tests for viewport-wide header geometry at desktop and mobile breakpoints.
+- [x] Run targeted tests; expected RED because current CSS constrains header width to the content column and narrows it again on mobile.
+- [x] Implement full-bleed width and responsive content-aligned padding; remove contradictory width rules in layout/editorial layers.
+- [x] Run public page and responsive CSS tests; expected PASS.
 
 ## Task 4: Remove root-background strips and collapsed top gaps
 
@@ -80,10 +80,10 @@
 - Admin/account root canvas follows `--admin-paper` for both themes.
 - Account/admin shell vertical spacing uses parent padding or a non-collapsing layout context, not a first-child top margin that exposes a different root canvas.
 
-- [ ] Add failing tests for root/body theme surface alignment, body min-height/margin reset, and non-collapsing shell spacing.
-- [ ] Run targeted tests; expected RED on existing root background and shell margin rules.
-- [ ] Implement root background variables, body layout reset, and shell padding-based spacing without adding decorative overlays.
-- [ ] Run targeted and server tests; expected PASS.
+- [x] Add failing tests for root/body theme surface alignment, body min-height/margin reset, and non-collapsing shell spacing.
+- [x] Run targeted tests; expected RED on existing root background and shell margin rules.
+- [x] Implement root background variables, body layout reset, and shell padding-based spacing without adding decorative overlays.
+- [x] Run targeted and server tests; expected PASS.
 
 ## Task 5: Audit CMS tab state, responsive forms, and accessibility
 
@@ -94,17 +94,27 @@
 - Inactive panels carry `hidden`; active panel is visible; hidden role-gated tabs remain hidden and cannot be activated.
 - Preserve all CMS IDs, permission checks, and editor behavior.
 
-- [ ] Add tests for tab/panel mapping, inactive hidden panels, role-gated Users tab, and arrow/Home/End keyboard behavior.
-- [ ] Run targeted tests; expected RED on missing initial panel hidden states or mismatched relationships.
-- [ ] Fix only the state/semantics defects revealed; retain existing CMS data and API logic.
-- [ ] Run all admin/auth tests; expected PASS.
+- [x] Add tests for tab/panel mapping, inactive hidden panels, role-gated Users tab, and arrow/Home/End keyboard behavior.
+- [x] Run targeted tests; expected RED on missing initial panel hidden states or mismatched relationships.
+- [x] Fix only the state/semantics defects revealed; retain existing CMS data and API logic.
+- [x] Run all admin/auth tests; expected PASS.
 
 ## Task 6: Cross-surface regression audit and final verification
 
 **Files:** public page shells and styles; account/admin UI; `test/ui-structure.test.js`; `test/public-pages.test.js`; `test/server.test.js`; docs.
 
-- [ ] Audit every route and shell: public pages, 404, account, admin, login, dashboard, and all CMS tabs.
-- [ ] Check RTL/LTR, theme bootstrap, responsive CSS contracts at 320/375/768/1024/1440, focus visibility, reduced motion, empty/loading/error states, and PWA asset cache.
-- [ ] Run `npm run check` and `npm test` on Node.js 22 and 24 through CI; run Docker build.
-- [ ] Review security-sensitive diffs and verify auth/session, permissions, CSP, Origin, upload, and private cache behavior are unchanged.
-- [ ] Record browser visual QA, screen-reader review, axe, and Lighthouse as outstanding if no browser/audit runner is available; do not infer their results from CI.
+- [x] Audit every route and shell: public pages, 404, account, admin, login, dashboard, and all CMS tabs.
+- [x] Review RTL/LTR, theme bootstrap, responsive breakpoints, focus visibility, reduced motion, empty/loading/error states, and PWA asset cache at source/test level.
+- [x] Run `npm run check` and `npm test` on Node.js 22 and 24 through CI; run Docker build.
+- [x] Review security-sensitive diffs and verify auth/session, permissions, CSP, Origin, upload, and private cache behavior are unchanged.
+- [x] Record browser visual QA, screen-reader review, axe, and Lighthouse as outstanding if no browser/audit runner is available; do not infer their results from CI.
+
+
+## Remaining verification outside the current environment
+
+The code-level audit and automated CI are complete. These checks still require a real browser/device or assistive-technology runner and are intentionally not reported as passed:
+
+- [ ] Visual browser QA at 320, 375, 768, 1024, and 1440 CSS px in light and dark themes, including public pages, account, and every CMS tab.
+- [ ] Screen-reader review with NVDA or VoiceOver for auth tabs, CMS tabs, form errors, and status announcements.
+- [ ] Automated axe accessibility scan.
+- [ ] Lighthouse performance, accessibility, best-practices, and SEO runs against a deployed preview.
