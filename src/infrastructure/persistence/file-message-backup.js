@@ -45,8 +45,12 @@ export function createFileMessageBackupManager({ directory, messageRepository })
       const error = new Error("Backup not found"); error.code = "BACKUP_NOT_FOUND"; throw error;
     }
     let backup;
-    try { backup = JSON.parse(await readFile(join(directory, id), "utf8")); }
-    catch (error) {
+    try {
+      // Secure legacy backups before reading private contact data.
+      await chmod(directory, 0o700);
+      await chmod(join(directory, id), 0o600);
+      backup = JSON.parse(await readFile(join(directory, id), "utf8"));
+    } catch (error) {
       if (error.code === "ENOENT") { const missing = new Error("Backup not found"); missing.code = "BACKUP_NOT_FOUND"; throw missing; }
       if (error instanceof SyntaxError) { const invalid = new Error("Backup is invalid JSON"); invalid.code = "BACKUP_INVALID"; throw invalid; }
       throw error;
