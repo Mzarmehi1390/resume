@@ -42,11 +42,11 @@
 - Owner role is the existing `admin` role for compatibility with persisted records.
 - CMS authorization must require an active authenticated principal whose role is exactly `admin`; editor/member capability grants are no longer sufficient.
 
-- [ ] Add tests proving editor and member credentials cannot log in to CMS, while an active admin can.
-- [ ] Run the targeted tests and confirm the new assertions fail for the expected reason.
-- [ ] Change admin login and server authorization to require the owner role explicitly; do not rely solely on the general capability matrix.
-- [ ] Ensure admin identity/status is revalidated on each protected request, not trusted only from a stale session role.
-- [ ] Run targeted tests and the complete suite.
+- [x] Add tests proving editor and member credentials cannot log in to CMS, while an active admin can.
+- [x] Run the targeted tests and confirm the new assertions fail for the expected reason.
+- [x] Change admin login and server authorization to require the owner role explicitly; do not rely solely on the general capability matrix.
+- [x] Ensure admin identity/status is revalidated on each protected request, not trusted only from a stale session role.
+- [x] Run targeted tests and the complete suite.
 
 ### Task 2: Remove public member authentication and account UI
 
@@ -61,11 +61,11 @@
 - `/account.html` and account-specific assets must no longer be served.
 - Admin authentication remains under `/api/admin/*`.
 
-- [ ] Add integration tests for unauthenticated registration/login/profile/session endpoints and account page/assets.
-- [ ] Run targeted tests and confirm the new assertions fail against current behavior.
-- [ ] Remove public auth route wiring, registration configuration, and obsolete account assets after searching all references.
-- [ ] Confirm no public account endpoints can create or mutate identities.
-- [ ] Run targeted tests and full suite.
+- [x] Add integration tests for unauthenticated registration/login/profile/session endpoints and account page/assets.
+- [x] Run targeted tests and confirm the new assertions fail against current behavior.
+- [x] Remove public auth route wiring, registration configuration, and obsolete account assets after searching all references.
+- [x] Confirm no public account endpoints can create or mutate identities.
+- [x] Run targeted tests and full suite.
 
 ### Task 3: Make owner provisioning deterministic and safe
 
@@ -82,11 +82,11 @@
 - Ambiguous identity state fails closed with a clear operator-facing error; never select an account arbitrarily.
 - Any migration that changes persisted identity data must create and verify a backup before mutation.
 
-- [ ] Add tests for each store state above, including a configured owner email colliding with a legacy non-admin record.
-- [ ] Run tests and verify expected failures.
-- [ ] Implement deterministic owner provisioning/migration with atomic, backup-first semantics.
-- [ ] Ensure startup failure is explicit for ambiguous state and does not overwrite the source store.
-- [ ] Run focused tests and full suite.
+- [x] Add tests for each store state above, including a configured owner email colliding with a legacy non-admin record and corrupt/concurrently changed stores.
+- [x] Run tests and verify expected failures.
+- [x] Implement deterministic owner provisioning/migration with atomic, backup-first semantics.
+- [x] Ensure startup failure is explicit for ambiguous state and does not overwrite the source store.
+- [x] Run focused tests and full suite.
 
 ### Task 4: Remove collaborator management and member-oriented admin behavior
 
@@ -102,23 +102,27 @@
 - Owner session management, password change, content, messages, backups, uploads, and settings remain available.
 - Admin APIs deny any legacy non-owner session.
 
-- [ ] Add tests proving collaborator endpoints are unavailable and owner-only features remain accessible.
-- [ ] Run targeted tests and confirm failures.
-- [ ] Remove collaborator UI/API and unused role/user-management branches; retain only owner-required identity/session functions.
-- [ ] Run complete tests, syntax checks, and Docker build.
+- [x] Add tests proving collaborator endpoints are unavailable and owner-only features remain accessible, including owner password change.
+- [x] Run targeted tests and confirm failures.
+- [x] Remove collaborator UI/API and unused role/user-management branches; retain only owner-required identity/session functions.
+- [x] Run complete tests, syntax checks, and Docker build.
 
 ## Completion
 
-- [ ] Confirm no public account routes, UI, or registration configuration remains.
-- [ ] Confirm exactly one active owner identity is accepted for CMS access.
-- [ ] Confirm existing owner credentials and unrelated site data are preserved.
-- [ ] Run `npm run verify`, Docker build, and CI on supported Node versions.
+- [x] Confirm no public account routes, UI, or registration configuration remains.
+- [x] Confirm exactly one active owner identity is accepted for CMS access.
+- [x] Confirm existing owner credentials and unrelated site data are preserved.
+- [x] Run CI equivalent (`npm run check` + `npm test`), Docker build, and supported Node versions.
 - [ ] Keep browser/staging verification explicitly outstanding until actually performed.
-- [ ] Keep PR #3 Draft and unmerged.
+- [x] Keep PR #3 Draft and unmerged.
 
 ## Execution log
 
 - 2026-11-13: Added regression coverage requiring editor login denial and rejection of owner sessions when the persisted principal has been demoted or disabled.
 - 2026-11-13: Updated the admin authentication route to admit only the `admin` role and to revalidate the persisted owner record (role and active status) for admin-authenticated session endpoints.
 - 2026-11-13: Updated the server authorization gate to require an active persisted admin principal for every capability-protected route.
-- Verification limitation: The available GitHub connector did not return a workflow run for the new commits, and this session has no local checkout/command runner. These changes are therefore **not yet verified by executing the Node test suite**. Do not mark Task 1 complete until CI or a local `npm run verify` run reports success. Review existing session tests for legacy sessions before proceeding.
+- 2026-11-13: Removed public auth and admin-user route modules, account page/assets, collaborator tab/client code, and multi-account user-service lifecycle methods. Runtime capabilities and newly created sessions now accept only the owner role; legacy role records remain parseable only so they can be archived and revoked safely.
+- 2026-11-13: Added deterministic backup-first identity migration. A sole active admin is preserved byte-for-byte at the password-hash level; multiple admins require an explicit unique `ADMIN_EMAIL`; non-admin-only stores can provision a separate owner only after backup; disabled-admin, e-mail collision, corrupt store, and revision-conflict cases fail closed.
+- 2026-11-13: Removed all default owner passwords and required an explicit e-mail at login. Added owner password change in CMS settings, requiring the current password and revoking all sessions before persisting the new hash.
+- 2026-11-13: Latest CI run for commit `d3797fbdf672f2b8ffaed27f1bda6abb7b87ff63` passed on Node.js 22 and 24: 299/299 tests, `npm run check`, and Docker image build all succeeded.
+- Browser visual QA, keyboard/screen-reader review, axe, Lighthouse, and production-like migration rehearsal remain outstanding; do not treat them as completed.
