@@ -17,6 +17,7 @@ export async function handleUploadRoutes(req, res, url, {
   authorize,
   uploadStore,
   actorOf,
+  isReferenced = () => false,
   audit = () => {},
   log = () => {}
 }) {
@@ -34,9 +35,12 @@ export async function handleUploadRoutes(req, res, url, {
       return respond(sendJson, res, 415, { error: "تنها تصویر PNG، JPEG، WebP یا GIF پذیرفته می‌شود." });
     }
     const session = actor();
+    if (!session || session.role !== "admin" || !session.userId) {
+      return respond(sendJson, res, 401, { error: "نشست مالک معتبر نیست." });
+    }
     try {
       const buffer = await readBinaryBody(req, MAX_UPLOAD_BYTES);
-      const stored = await uploadStore.save({ buffer, mimeType: contentType, ownerId: session?.userId || "staff" });
+      const stored = await uploadStore.save({ buffer, mimeType: contentType, ownerId: session.userId });
       audit(req, "upload.created", { uploadId: stored.id, size: stored.size, mimeType: stored.mimeType });
       return respond(sendJson, res, 201, { message: "تصویر بارگذاری شد.", file: stored });
     } catch (error) {
@@ -54,9 +58,15 @@ export async function handleUploadRoutes(req, res, url, {
   if (deleteMatch && req.method === "DELETE") {
     if (!authorize(req, "content:write")) return respond(sendJson, res, 403, { error: "دسترسی به حذف رسانه مجاز نیست." });
     const session = actor();
+    if (!session || session.role !== "admin" || !session.userId) {
+      return respond(sendJson, res, 401, { error: "نشست مالک معتبر نیست." });
+    }
     try {
+      const file = uploadStore.list().find((item) => item.id === deleteMatch[1]);
+      if (!file) return respond(sendJson, res, 404, { error: "تصویر پیدا نشد." });
+      if (isReferenced(file.url)) return respond(sendJson, res, 409, { error: "این تصویر در محتوای سایت استفاده می‌شود و قابل حذف نیست." });
       const removed = await uploadStore.remove(deleteMatch[1], {
-        ownerId: session?.userId,
+        ownerId: session.userId,
         isAdmin: true
       });
       if (!removed) return respond(sendJson, res, 404, { error: "تصویر پیدا نشد." });
