@@ -63,19 +63,19 @@ npm run dev
 
 | مسیر | دسترسی | توضیح |
 | --- | --- | --- |
-| `GET /api/profile`, `GET /api/site` | عمومی | محتوای pubblic؛ `?lang=en` نسخه انگلیسی |
+| `GET /api/profile`, `GET /api/site` | عمومی | محتوای عمومی؛ `?lang=en` نسخه انگلیسی |
 | `GET /api/v1/profile`, `GET /api/v1/site` | عمومی | alias نسخه‌دار |
 | `GET /api/search?q=&type=&page=&limit=` | عمومی | جستجو و صفحه‌بندی |
 | `POST /api/contact` | عمومی | فرم تماس (نرخ‌محدود + honeypot) |
 | `GET /api/notifications`, `PATCH /:id`, `POST /read-all` | مالک | صندوق اعلان مدیریتی |
 | `GET /uploads/:uuid.ext` | عمومی | تصویر بارگذاری‌شده |
 | `POST /api/admin/login`, `/me`, `/sessions` | مالک | ورود و مدیریت نشست‌های مالک |
-| `GET/PUT /api/admin/profile`, `/site` | content | ویرایش محتوا با `If-Match`/revision |
-| `GET/PATCH /api/admin/messages`, `/stats`, `/export` | messages | پیام‌ها، آمار و خروجی |
-| `GET/POST/DELETE /api/admin/uploads` | content | کتابخانه رسانه |
-| `GET/POST /api/admin/backups`, `…/restore` | `admin` | پشتیبان/بازیابی محتوا |
+| `GET/PUT /api/admin/profile`, `/site` | مالک | ویرایش محتوا با `If-Match`/revision |
+| `GET/PATCH /api/admin/messages`, `/stats`, `/export` | مالک | پیام‌ها، آمار و خروجی |
+| `GET/POST/DELETE /api/admin/uploads` | مالک | کتابخانه رسانه |
+| `GET/POST /api/admin/backups`, `…/restore` | مالک | پشتیبان/بازیابی محتوا |
 | `GET /healthz`, `/readyz` | عمومی | سلامت و آمادگی |
-| `GET /metrics` | `stats:read` | متریک‌های عملیاتی |
+| `GET /metrics` | مالک | متریک‌های عملیاتی |
 
 ### عملیات و مانیتورینگ
 
