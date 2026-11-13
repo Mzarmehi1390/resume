@@ -74,6 +74,28 @@ test("validates content-backup restore preview input", async () => {
   assert.equal(h.calls[0].status, 400);
 });
 
+test("rejects null, array, and primitive restore payloads without invoking restore", async () => {
+  for (const body of [null, [], "restore", 7]) {
+    let restored = false;
+    const h = harness({
+      readBody: async () => body,
+      contentBackupManager: {
+        list: async () => [],
+        create: async () => ({}),
+        restore: async () => { restored = true; return {}; }
+      }
+    });
+    await handleAdminContentRoutes(
+      { method: "POST", headers: {} },
+      h.response,
+      new URL("http://localhost/api/admin/backups/content-backup-1/restore"),
+      h.dependencies
+    );
+    assert.equal(h.calls[0].status, 400);
+    assert.equal(restored, false);
+  }
+});
+
 test("refreshes the application content snapshot after a successful backup restore", async () => {
   let refreshed = 0;
   const h = harness({
