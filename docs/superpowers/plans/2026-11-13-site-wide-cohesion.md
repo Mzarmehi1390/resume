@@ -125,6 +125,7 @@
 - Replaced the header's dedicated-search-page link with an accessible disclosure button and an inline search panel shared by every SSR public route.
 - Added keyboard behavior: opening moves focus to the query field, ArrowDown moves to the first result, Escape closes and restores focus, and outside clicks dismiss the panel.
 - Search results are requested from the existing public search API, escaped before rendering, announced through a live region, and include a locale-prefixed link to the full results page.
+- Search API now resolves the requested locale and searches localized profile/site overrides; multi-term matching accepts a meaningful partial match and ranks entries matching more terms above weaker matches.
 - Added responsive panel styles and bumped the PWA shell cache version so offline clients refresh the updated shared UI.
 - Added structural tests for disclosure semantics, shared rendering, script behavior, and responsive styling. The current head must pass CI before this follow-up is considered verified; browser/assistive-technology checks remain outstanding.
 
