@@ -6,14 +6,14 @@
 
 - Repository: `Mzarmehi1390/resume` (خصوصی)
 - Default branch: `main`
-- شاخهٔ فعال توسعهٔ محصول: `design/modern-editorial-overhaul`
-- PR مرتبط: [#3 — Site-wide redesign: single-owner CMS, bilingual content, and search](https://github.com/Mzarmehi1390/resume/pull/3)
-- وضعیت PR در زمان تهیهٔ سند: **Open + Draft + Unmerged**. هیچ استقراری در این مرحله انجام نشده است.
-- آخرین baseline کد ممیزی‌شده: `2b3f919fd432c5c7422c290bea7a36f7bd88196c` (2026-11-13، merge commit با والد اول شاخهٔ مرجع و والد دوم `main`). درخت فایل‌ها از نسخهٔ canonical حفظ شده و چهار commit مستنداتی `main` در تاریخچه باقی مانده‌اند.n مخزن پیام‌ها).
-- آخرین HEAD مشاهده‌شدهٔ `main`: `4637e7cb93c15a340a65ef5c38bb145bcf8ee186`.
-- پس از reconcile، مقایسهٔ `main...design/modern-editorial-overhaul` برابر `ahead` با 546 commit جلو و صفر عقب است؛ merge-base اکنون HEAD شاخهٔ `main` یعنی `4637e7cb93c15a340a65ef5c38bb145bcf8ee186` است. PR #3 از نظر GitHub قابل merge گزارش می‌شود، اما تا عبور quality gates ادغام نشود.n بررسی و تعارض‌ها به‌صورت کنترل‌شده حل شوند؛ force-push یا بازنویسی تاریخچه مجاز نیست.
-- شاخه‌های فعلی مشاهده‌شده: `main`، `design/modern-editorial-overhaul`، `codex/stabilize-deploy-defaults-20261110` و `content/sample-portfolio-profile`. دو شاخهٔ آخر صرفاً تاریخی‌اند و نباید منبع کد برای ادغام باشند.
-- هیچ کدی از شاخه‌های تاریخی merge/cherry-pick/port نشود. PR #3 تنها مسیر انتقال شاخهٔ مرجع به main است. مالک هدف نهایی انتقال به main و سپس پاک‌سازی شاخه‌های تاریخی را تأیید کرده است؛ حذف فقط پس از تأیید merge و صحت HEAD شاخهٔ main انجام شود. Deploy همچنان مجوز جداگانه می‌خواهد.
+- تنها شاخهٔ توسعه و نسخهٔ مرجع: `design/modern-editorial-overhaul`
+- PR انتقال: [#3 — Promote canonical editorial overhaul to main](https://github.com/Mzarmehi1390/resume/pull/3)
+- baseline کد ممیزی‌شده: `2b3f919fd432c5c7422c290bea7a36f7bd88196c`؛ یک merge commit با والد اول شاخهٔ canonical و والد دوم `main` در SHA `4637e7cb93c15a340a65ef5c38bb145bcf8ee186`.
+- پس از reconcile، شاخهٔ canonical نسبت به `main` برابر 546 commit جلو و صفر commit عقب است؛ merge-base با HEAD فعلی main یکسان است. درخت فایل merge commit مطابق نسخهٔ canonical نگه داشته شد؛ چهار commit مستنداتی main در تاریخچه حفظ شده‌اند.
+- چهار commit جدید main صرفاً اسناد handoff/status و لینک‌های README را تغییر می‌دادند. محتوای آن‌ها بررسی شد؛ بخش‌های چندکاربره و حساب عضو با تصمیم single-owner ناسازگار بودند و به‌جای جایگزینی اسناد canonical، از `docs/AI_HANDOFF.md` و `docs/BRANCH-INTEGRATION-STATUS.md` استفاده می‌شود.
+- شاخه‌های تاریخی فعلی: `codex/stabilize-deploy-defaults-20261110` و `content/sample-portfolio-profile`. هیچ کدی از آن‌ها نباید merge/cherry-pick/port شود.
+- PR #3 اکنون از نظر GitHub قابل merge است، اما به‌دلیل CI ناپایدار/تأییدنشده هنوز Draft باقی می‌ماند. merge نهایی فقط پس از عبور همهٔ quality gates انجام شود.
+- مالک هدف نهایی انتقال canonical به `main` و سپس حذف شاخه‌های تاریخی را تأیید کرده است. شاخهٔ canonical و main هرگز حذف نشوند. Deploy مجوز جداگانه می‌خواهد.
 
 ## 2. هدف و تصمیم‌های محصول
 
@@ -163,15 +163,14 @@
 ## 10. CI و وضعیت اعتبارسنجی واقعی
 
 وضعیت تازه‌شده در 2026-11-13:
-- HEAD شاخهٔ مرجع: `eb6ed81ba6b3bcd72a85e0b904bd509b624c6282`.
-- lookup workflow runs برای همین SHA خروجی خالی داشته و commit status API هیچ status context برنگردانده است؛ بنابراین CI روی exact HEAD تأیید نشده است.
-- PR #3 همچنان Open + Draft + Unmerged و `mergeable=false` است. مقایسه با main نشان می‌دهد شاخه 521 commit جلو و 4 commit عقب است (`diverged`).
-- آخرین CI سبز ثبت‌شده در توضیحات PR مربوط به commit قدیمی‌تر `9b754c70983c1d042028dc46d684579d11e3e461` بوده: 307 تست، check، Node 22/24 و Docker build.
-- این نتیجه برای HEAD فعلی معتبر نیست.
-- گزارش قدیمی run روی HEAD `64704c3eab0657750b3a80d9beea111162cf1961` با runnerهای بدون step/log صرفاً سابقه است و برای HEAD فعلی نتیجه محسوب نمی‌شود.
-- بنابراین وضعیت فعلی CI را **نامشخص/تأییدنشده** تلقی کنید. ادعای سبز بودن HEAD ممنوع است.
-- پس از هر تغییر اجرا کنید: `npm run check`, `npm test`, و در صورت تغییر UI/routeها smoke tests مرورگر و workflow. اگر محیط اجرای محلی ندارید، صریحاً بگویید تست اجرا نشده است. در حال حاضر exact-head CI به‌دلیل runner failure بدون logs هنوز gate نشده است.
-- آخرین توضیح PR می‌گوید Playwright/Chromium suite برای 30 render در اندازه‌های 320/768/1440، menu/search، login، CMS، keyboard tab، English override، media و axe وجود دارد؛ فایل workflow و script را برای فرمان و وضعیت دقیق بررسی کنید.
+
+- baseline کد ممیزی‌شده: `2b3f919fd432c5c7422c290bea7a36f7bd88196c`.
+- PR #3 در حال حاضر Open + Draft + Unmerged است. GitHub پس از reconcile مقدار `mergeable=true` و `mergeable_state=unstable` گزارش کرده است.
+- workflow run شمارهٔ `43479104205` روی exact baseline اجرا شد، اما هر چهار job (Node 22، Node 24، Docker و browser/accessibility) در چند ثانیه failure شدند؛ هیچ step اجرایی ثبت نشده و `logs_url` تهی است. rerun دوم نیز همین نتیجه را داشت. این وضعیت نشان‌دهندهٔ مشکل runner/زیرساخت CI است و نه نتیجهٔ معتبر تست‌های کد.
+- آخرین اجرای واقعی قابل مشاهده روی commit قدیمی‌تر `8b98a0913f9a191b3758015916e6125182436829`، Node 22/24 و Docker را موفق کرد، اما browser smoke در assertion مربوط به متن سوییچ زبان شکست خورد. commit بعدی `1a4bfbcd345e8846819df32574bfd822c531fb2d` assertion را با متن واقعی انگلیسی هم‌راستا کرد؛ script فعلی `Change language` را بررسی می‌کند، اما اصلاح هنوز روی exact baseline به‌طور واقعی اجرا و تأیید نشده است.
+- تست‌های regression جدید مربوط به permission فایل‌های قدیمی، recovery snapshot پیام‌ها و restore payloadها نوشته شده‌اند؛ در این محیط اجرا نشده‌اند.
+- بنابراین exact-head CI و تست‌ها **تأییدنشده** هستند. ادعای سبز بودن baseline یا production readiness ممنوع است.
+- پس از رفع مشکل runner، روی exact latest HEAD اجرا کنید: `npm ci`, `npm run check`, `npm test`, `npm run verify`, browser smoke/accessibility و Docker build. اگر محیط اجرای محلی ندارید، صریحاً بگویید تست اجرا نشده است.
 
 ## 11. اولویت‌های ادامهٔ کار
 
