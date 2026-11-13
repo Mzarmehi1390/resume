@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, readFile, stat } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { validProfile, validSite } from "./src/domain/validation.js";
-import { can, isStaff } from "./src/domain/roles.js";
+import { can } from "./src/domain/roles.js";
 import { createFileMessageRepository } from "./src/infrastructure/persistence/file-message-repository.js";
 import { createFileContentRepository } from "./src/infrastructure/persistence/file-content-repository.js";
 import { createFileUserRepository } from "./src/infrastructure/persistence/file-user-repository.js";
