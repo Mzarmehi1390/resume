@@ -19,14 +19,13 @@
       <section class="panel login-panel" id="login-view">
         <span class="eyebrow">ADMIN / CMS</span>
         <h1>مدیریت پورتفولیو</h1>
-        <p>برای ویرایش محتوای سایت وارد شوید. حساب‌های ویرایشگر نیز از همین صفحه وارد می‌شوند.</p>
+        <p>برای ویرایش محتوای سایت وارد شوید. فقط مدیر اصلی می‌تواند به این بخش دسترسی داشته باشد.</p>
         <form id="login-form">
           <label>ایمیل <small>برای مدیر اولیه اختیاری است</small><input type="email" name="email" autocomplete="username" placeholder="admin@example.com" /></label>
           <label>رمز عبور<input type="password" name="password" autocomplete="current-password" required /></label>
           <button type="submit">ورود به پنل</button>
           <output id="login-status" role="status" aria-live="polite"></output>
         </form>
-        <p class="muted"><a href="/account.html">ورود با حساب کاربری عادی</a></p>
       </section>
 
       <section class="dashboard" id="dashboard" tabindex="-1" hidden>
@@ -34,7 +33,6 @@
           <div><span class="eyebrow">CONTROL CENTER</span><h1 id="dashboard-greeting">سلام</h1><p class="muted" id="dashboard-role"></p></div>
           <div class="dashboard-actions">
             <a href="/" target="_blank" rel="noopener noreferrer">مشاهده سایت</a>
-            <a href="/account.html">حساب من</a>
             <button class="ghost" id="export-data" type="button">خروجی JSON</button>
             <button class="ghost" id="create-backup" type="button">ساخت پشتیبان</button>
             <label class="backup-picker">نسخهٔ پشتیبان<select id="backup-select"><option value="">انتخاب نسخه</option></select></label>
@@ -65,7 +63,6 @@
           <button class="tab active" id="editor-tab" role="tab" aria-selected="true" aria-controls="editor" data-tab="editor" tabindex="0">ویرایشگر محتوا</button>
           <button class="tab" id="messages-tab-tab" role="tab" aria-selected="false" aria-controls="messages-tab" data-tab="messages-tab" tabindex="-1">پیام‌ها</button>
           <button class="tab" id="settings-tab-tab" role="tab" aria-selected="false" aria-controls="settings-tab" data-tab="settings-tab" tabindex="-1">تنظیمات سایت</button>
-          <button class="tab" id="users-tab-btn" role="tab" aria-selected="false" aria-controls="users-tab" data-tab="users-tab" tabindex="-1" hidden>کاربران</button>
         </nav>
 
         <div class="grid">
@@ -159,26 +156,6 @@
             <output id="settings-status" role="status" aria-live="polite"></output>
           </section>
 
-          <section class="panel tab-content" id="users-tab" role="tabpanel" tabindex="0" aria-labelledby="users-tab-btn" hidden>
-            <div class="panel-title"><h2>کاربران و نقش‌ها</h2><button class="ghost" id="refresh-users" type="button">به‌روزرسانی</button></div>
-            <form id="user-create-form" class="user-create">
-              <label>نام<input name="name" maxlength="120" required /></label>
-              <label>ایمیل<input name="email" type="email" required /></label>
-              <label>رمز موقت <small>حداقل ۱۰ نویسه</small><input name="password" type="password" minlength="10" autocomplete="new-password" required /></label>
-              <label>نقش<select name="role"><option value="member">عضو</option><option value="editor">ویرایشگر</option><option value="admin">مدیر</option></select></label>
-              <button type="submit">افزودن کاربر</button>
-            </form>
-            <div class="message-tools user-tools">
-              <label for="user-search">جستجو</label><input id="user-search" type="search" placeholder="نام یا ایمیل" />
-              <label for="user-role-filter">نقش</label>
-              <select id="user-role-filter"><option value="all">همه</option><option value="admin">مدیر</option><option value="editor">ویرایشگر</option><option value="member">عضو</option></select>
-              <label for="user-status-filter">وضعیت</label>
-              <select id="user-status-filter"><option value="all">همه</option><option value="active">فعال</option><option value="disabled">غیرفعال</option></select>
-            </div>
-            <p id="user-count" class="muted" aria-live="polite"></p>
-            <div id="users-list"></div>
-            <output id="user-status" role="status" aria-live="polite"></output>
-          </section>
         </div>
       </section>
     </main>
