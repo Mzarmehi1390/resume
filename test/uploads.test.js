@@ -124,6 +124,7 @@ test("exposes authenticated upload routes and public image delivery", async () =
     readBinaryBody: async () => PNG,
     readFile: async () => PNG,
     authorize: (_req, capability) => capability !== "users:manage",
+    originAllowed: () => true,
     uploadStore: store,
     actorOf: () => ({ userId: "user-1", role: "admin" }),
     isReferenced: () => false,
@@ -179,6 +180,7 @@ test("refuses uploads without permission and maps size errors", async () => {
     readBinaryBody: async () => { throw new Error("body_too_large"); },
     readFile: async () => PNG,
     authorize: () => false,
+    originAllowed: () => true,
     uploadStore: { list: () => [], save: async () => ({}), read: () => null, remove: async () => false },
     actorOf: () => null,
     audit: () => {},
@@ -193,6 +195,42 @@ test("refuses uploads without permission and maps size errors", async () => {
 });
 
 
+test("rejects cross-origin upload and delete requests before touching media storage", async () => {
+  const calls = [];
+  let saved = false;
+  let removed = false;
+  const base = {
+    sendJson(_res, status, body) { calls.push({ status, body }); },
+    readBinaryBody: async () => PNG,
+    readFile: async () => PNG,
+    authorize: () => true,
+    originAllowed: () => false,
+    uploadStore: {
+      list: () => [{ id: UUID, url: `/uploads/${UUID}.png` }],
+      save: async () => { saved = true; return {}; },
+      read: () => null,
+      remove: async () => { removed = true; return true; }
+    },
+    actorOf: () => ({ userId: "owner-1", role: "admin" }),
+    audit: () => {},
+    log: () => {}
+  };
+
+  await handleUploadRoutes(
+    { method: "POST", headers: { "content-type": "image/png", origin: "https://evil.example" } },
+    {}, new URL("http://localhost/api/admin/uploads"), base
+  );
+  assert.equal(calls.at(-1).status, 403);
+  assert.equal(saved, false);
+
+  await handleUploadRoutes(
+    { method: "DELETE", headers: { origin: "https://evil.example" } },
+    {}, new URL(`http://localhost/api/admin/uploads/${UUID}`), base
+  );
+  assert.equal(calls.at(-1).status, 403);
+  assert.equal(removed, false);
+});
+
 test("fails closed when an authorized upload request has no active owner identity", async () => {
   const calls = [];
   let saved = false;
@@ -200,6 +238,7 @@ test("fails closed when an authorized upload request has no active owner identit
     sendJson(_res, status, body) { calls.push({ status, body }); },
     readBinaryBody: async () => PNG,
     authorize: () => true,
+    originAllowed: () => true,
     uploadStore: { save: async () => { saved = true; return {}; } },
     actorOf: () => null,
     audit: () => {},
