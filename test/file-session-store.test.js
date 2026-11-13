@@ -30,7 +30,7 @@ test("loads hashed sessions and migrates legacy plaintext tokens to hashes", asy
   assert.equal(sessions.get(hash), 100);
   assert.equal(sessions.get("a".repeat(64)), 200);
   assert.equal(sessions.has(legacy), false);
-  assert.equal(calls.length, 0);
+  assert.deepEqual(calls, [["chmod", "/data/sessions.json", 0o600]]);
 });
 
 test("does not migrate a file containing only hashed session keys", async () => {
