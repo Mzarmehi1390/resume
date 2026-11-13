@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
  * Notification delivery for accounts.
  *
  * Recipients are resolved at delivery time (for example every active admin and
- * editor when a contact message arrives), so staff membership changes do not
+ * owner when a contact message arrives), so staff membership changes do not
  * require rebuilding an index.
  */
 export function createNotificationService({
