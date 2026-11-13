@@ -308,6 +308,11 @@ test("shared public header keeps all navigation controls in one accessible actio
   assert.equal((menuButton.match(/<svg/g) || []).length, 2);
   assert.match(header, /id="theme-toggle"[^>]*><svg[^>]*aria-hidden="true"/);
   assert.match(header, /id="search-toggle"[^>]*><svg[^>]*aria-hidden="true"/);
+  assert.match(header, /<button class="icon-button" id="search-toggle" type="button"[^>]*aria-expanded="false" aria-controls="header-search"/);
+  assert.match(header, /<section class="header-search" id="header-search"[^>]*hidden/);
+  assert.match(header, /id="header-search-form"/);
+  assert.match(header, /id="header-search-results"[^>]*aria-live="polite"/);
+  assert.doesNotMatch(header, /href="\\/search\\.html"/);
   assert.match(header, /aria-controls="mobile-nav"/);
   assert.match(header, /aria-expanded="false"/);
   assert.match(header, /aria-current="page">پروژه‌ها/);
@@ -322,6 +327,8 @@ test("all public pages use the same shared header and mobile navigation structur
     assert.equal((res.body.match(/id="menu-toggle"/g) || []).length, 1, path);
     assert.equal((res.body.match(/id="mobile-nav"/g) || []).length, 1, path);
     assert.match(res.body, /class="header-actions"/, path);
+    assert.match(res.body, /id="header-search"[^>]*hidden/, path);
+    assert.match(res.body, /id="search-toggle"[^>]*aria-controls="header-search"/, path);
   }
 });
 
