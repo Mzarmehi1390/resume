@@ -125,12 +125,12 @@ test("notifies only the configured site owner", async () => {
 
 test("serves notification routes scoped to the authenticated account", async () => {
   const calls = [];
-  const items = [notification({ id: "note-1" })];
+  const items = [notification({ id: "note-1", userId: "owner-1" })];
   const service = {
     list(userId, limit) { return { items: userId === "owner-1" ? items : [], unread: 1 }; },
     markRead(userId, id) { return userId === "owner-1" && id === "note-1" ? { ...items[0], read: true } : null; },
     markAllRead(userId) { return userId === "owner-1" ? 1 : 0; },
-    remove(userId, id) { return userId === "user-1" && id === "note-1"; }
+    remove(userId, id) { return userId === "owner-1" && id === "note-1"; }
   };
   const base = {
     sendJson(_res, status, body) { calls.push({ status, body }); },
