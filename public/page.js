@@ -59,7 +59,11 @@ if (searchForm) {
       const response = await fetchWithTimeout(`/api/search?q=${encodeURIComponent(query)}&page=${requestedPage}&limit=8&lang=${currentLocale}`);
       if (!response.ok) throw new Error("search_failed");
       const data = await response.json();
-      const items = data.items.map((item) => `<article class="search-result"><span>${escapeHtml(typeLabels[item.type] || item.type)}</span><h2><a href="${escapeHtml(item.href)}">${escapeHtml(item.title)}</a></h2>${item.excerpt ? `<p>${escapeHtml(item.excerpt)}</p>` : ""}${item.meta ? `<small>${escapeHtml(item.meta)}</small>` : ""}</article>`).join("");
+      const localePrefix = currentLocale === "en" ? "/en" : "";
+      const items = data.items.map((item) => {
+        const href = localePrefix + item.href;
+        return \`<article class="search-result"><span>${escapeHtml(typeLabels[item.type] || item.type)}</span><h2><a href="${escapeHtml(href)}">${escapeHtml(item.title)}</a></h2>${item.excerpt ? `<p>${escapeHtml(item.excerpt)}</p>` : ""}${item.meta ? `<small>${escapeHtml(item.meta)}</small>` : ""}</article>\`;
+      }).join("");
       const pagination = data.pages > 1
         ? `<nav class="pagination" aria-label="${escapeHtml(t("search.pagination"))}">${Array.from({ length: data.pages }, (_, index) => `<a href="${searchPath}?q=${encodeURIComponent(query)}&page=${index + 1}"${index + 1 === data.page ? ' aria-current="page"' : ""}>${index + 1}</a>`).join("")}</nav>`
         : "";
