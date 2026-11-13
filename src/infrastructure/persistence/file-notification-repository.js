@@ -1,4 +1,4 @@
-import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
+import { chmod, mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
 import { randomUUID } from "node:crypto";
 
@@ -57,6 +57,7 @@ export function createFileNotificationRepository({ filePath, now = () => new Dat
       let saved;
       try {
         saved = JSON.parse(await readFile(filePath, "utf8"));
+        await chmod(filePath, 0o600);
       } catch (error) {
         if (error.code === "ENOENT") return { schemaVersion: NOTIFICATIONS_SCHEMA_VERSION, notifications: [] };
         throw error;
