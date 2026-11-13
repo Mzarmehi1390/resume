@@ -70,7 +70,7 @@ function collectEntries(profile, site) {
       href: `/about.html#service-${index + 1}`
     });
   }
-  for (const [index, item] of (profile.experience || []).entries()) {
+  for (const [index, item] of (profile.experience || []).filter((entry) => entry.role || entry.company).entries()) {
     entries.push({
       type: "experience",
       title: `${item.role} — ${item.company}`,
