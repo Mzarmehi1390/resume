@@ -170,7 +170,7 @@
 - PR #3 همچنان Open + Draft + Unmerged است؛ GitHub مقدار `mergeable=true` و `mergeable_state=unstable` گزارش می‌کند.
 - workflow run شمارهٔ `43479627796` روی exact HEAD `68fed57d655581cbdb9842739a3bddc4cb1d50b4` اجرا شد. هر چهار job (Node 22، Node 24، Docker و browser/accessibility) failure شدند؛ metadata هر job فاقد `steps` و `logs_url` بود. rerun jobهای ناموفق نیز دوباره با failure و بدون step/log قابل مشاهده تمام شد. این وضعیت با خطای runner/زیرساخت سازگار است، اما علت قطعی از داده‌های در دسترس قابل اثبات نیست؛ بنابراین نه پاس تست است و نه failure assertion قابل تشخیص.
 - اجرای واقعی قدیمی‌تر روی commit `8b98a0913f9a191b3758015916e6125182436829`، Node 22/24 و Docker را موفق کرد، اما browser smoke در assertion متن سوییچ زبان شکست خورد. commit بعدی `1a4bfbcd345e8846819df32574bfd822c531fb2d` assertion را با متن واقعی انگلیسی هم‌راستا کرد؛ script فعلی `Change language` را بررسی می‌کند، اما اصلاح هنوز روی exact HEAD به‌طور واقعی اجرا و تأیید نشده است.
-- تست‌های regression جدید مربوط به permission فایل‌های قدیمی، recovery snapshot پیام‌ها و restore payloadها نوشته شده‌اند؛ در این محیط اجرا نشده‌اند.
+- تست‌های regression جدید مربوط به permission فایل‌های قدیمی، recovery snapshot پیام‌ها، restore payloadها و بازیابی مجوز نسخه‌های پشتیبان قدیمی نوشته شده‌اند؛ در این محیط اجرا نشده‌اند.
 - بنابراین exact-head CI و تست‌ها **تأییدنشده** هستند. ادعای سبز بودن baseline یا production readiness ممنوع است.
 - پس از رفع مشکل runner، روی exact latest HEAD اجرا کنید: `npm ci`, `npm run check`, `npm test`, `npm run verify`, browser smoke/accessibility و Docker build. اگر محیط اجرای محلی ندارید، صریحاً بگویید تست اجرا نشده است.
 
