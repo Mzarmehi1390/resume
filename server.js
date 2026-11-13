@@ -154,7 +154,7 @@ function atomicWrite(file, content) {
   const next = previous.catch(() => {}).then(async () => {
     const temporaryFile = `${file}.${process.pid}.${crypto.randomUUID()}.tmp`;
     try {
-      await writeFileAsync(temporaryFile, content, "utf8");
+      await writeFileAsync(temporaryFile, content, { encoding: "utf8", mode: 0o600, flag: "wx" });
       await renameAsync(temporaryFile, file);
     } catch (error) {
       await unlinkAsync(temporaryFile).catch(() => {});
