@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { chmod, mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
@@ -87,7 +87,18 @@ test("removes files only for their owner or an administrator", async (t) => {
   await assert.rejects(() => readFile(join(f.directory, `${UUID}.png`)));
 });
 
-test("fails closed for corrupt upload metadata", async (t) => {
+test("restricts existing upload metadata permissions before parsing, including corrupt files", async (t) => {
+  const f = await fixture();
+  t.after(f.cleanup);
+  const metadataPath = join(f.directory, "uploads.json");
+  await writeFile(metadataPath, "{ not json", { encoding: "utf8", mode: 0o644 });
+  await chmod(metadataPath, 0o644);
+
+  await assert.rejects(() => f.store.load(), SyntaxError);
+  assert.equal((await stat(metadataPath)).mode & 0o777, 0o600);
+});
+
+test("fails closed for corrupt or structurally invalid upload metadata", async (t) => {
   const f = await fixture();
   t.after(f.cleanup);
   await writeFile(join(f.directory, "uploads.json"), "{ not json", "utf8");
