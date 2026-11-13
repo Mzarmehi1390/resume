@@ -1,0 +1,52 @@
+# Single-owner CMS vertical-slice audit and completion plan
+
+**Goal:** Ensure every retained CMS capability has a coherent owner-only path from UI to HTTP route, application service, domain validation, and persistence. Keep the current Node.js/SSR architecture and zero runtime dependencies.
+
+**Scope:** Overview, profile and biography, projects, experience, services, statistics, social links, testimonials, journal posts, site settings/navigation, media, contact inbox, notifications, backups/restores, owner password and sessions. Public account and collaborator functionality remains out of scope.
+
+## Current capability map
+
+| Capability | UI | HTTP/API | Application/domain | Persistence | Audit result |
+| --- | --- | --- | --- | --- | --- |
+| Owner identity/login | Login form, password change, sessions | `/api/admin/login`, `me`, `sessions`, `password` | Owner-only user service, role policy, session service | `users.json`, `sessions.json` | Implemented; optional-email contract aligned |
+| Overview | Metrics panel | `/api/admin/stats`, `/metrics` | Message service + audit reader | Messages and audit NDJSON | Implemented; intentionally lightweight |
+| Profile/content collections | Structured repeaters | `GET/PUT /api/admin/profile` | Profile validation + content service | Versioned content snapshot | Implemented |
+| Site settings/navigation | Settings form and navigation repeater | `GET/PUT /api/admin/site` | Site validation; settings write guard | Versioned content snapshot | Implemented |
+| Contact inbox | Filter, paging, status, delete, export, backup | `/api/admin/messages`, message backups | Message service | Messages NDJSON + backup snapshots | Implemented |
+| Notifications | Owner inbox, mark read | `/api/notifications` | Owner notification service | Notification repository | Implemented |
+| Media library | Avatar upload only | Upload list/create/delete endpoints | Upload route/store | Upload files + metadata | **Gap:** no library browser, selection, usage display, or safe cleanup UI |
+| Content backup/restore | Create, list, preview, restore | `/api/admin/backups` | Content backup manager | Private checksummed snapshots | Implemented |
+| Owner sessions | List, revoke one/all | `/api/admin/sessions`, logout routes | Auth service | Private session store | Implemented |
+
+## Task 1: Complete the owner media library
+
+**Acceptance criteria**
+- Owner can view every stored image with a thumbnail, file type, byte size, and creation date.
+- Owner can select an existing image as the profile avatar without uploading a duplicate.
+- UI reports file count and total stored image bytes against the configured file-count and per-file limits.
+- Owner can delete an unused image. Deletion is blocked if the URL is referenced by the persisted content or current unsaved profile form.
+- All actions use existing owner-authorized upload endpoints; no public upload or new dependency is introduced.
+- Upload and delete failures have clear status feedback; the list can be refreshed and has an explicit empty state.
+- Tests cover API metadata, owner permission, safe referenced-file deletion guard, and UI hooks.
+
+## Task 2: Contract and feedback audit across retained CMS panels
+
+- Verify every panel has a loading, empty, success, and error state appropriate to the operation.
+- Verify all writes are revision/checksum guarded where concurrent edits or restore can overwrite data.
+- Verify owner authorization at each private route, not only through hidden UI controls.
+- Verify no panel refers to member, editor, staff, or public-account behavior.
+- Keep schema changes additive and versioned; do not introduce draft/publish state or new CMS fields without a separate domain/data-contract plan.
+
+## Task 3: Final CMS regression and manual acceptance
+
+- Run targeted CMS, upload, notification, backup, auth, and server integration tests.
+- Run the full CI matrix on Node.js 22 and 24 and Docker build.
+- Browser QA remains a release gate for thumbnail rendering, file selection/deletion feedback, keyboard use, responsive layout, and real persisted data.
+
+## Safety constraints
+
+- Never delete a media file that is referenced by saved or unsaved content.
+- Do not expose filesystem paths or upload metadata that is not needed by the owner UI.
+- Preserve existing upload IDs and URLs.
+- Do not change existing content/message schemas in this workstream.
+- Keep the draft PR unmerged and do not deploy.
