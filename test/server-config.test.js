@@ -15,7 +15,7 @@ test("uses safe development defaults", () => {
   assert.equal(config.trustProxy, false);
   assert.equal(config.trustedProxyHops, 1);
   assert.deepEqual(config.trustedProxyAddresses, []);
-  assert.equal(config.adminPassword, "change-me-now");
+  assert.equal(config.adminPassword, "");
   assert.equal(Object.isFrozen(config), true);
 });
 
