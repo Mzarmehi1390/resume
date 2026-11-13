@@ -134,6 +134,24 @@ test("records failed login attempts and enforces the attempt limit", async () =>
   assert.deepEqual(h.auditEvents, ["auth.login.failed", "auth.login.failed", "auth.login.rate_limited"]);
 });
 
+test("enforces the per-account login limit across different client addresses", async () => {
+  let address = 0;
+  const h = harness({
+    readBody: async () => ({ email: "admin@example.com", password: "wrong" }),
+    clientAddress: () => `192.0.2.${++address}`
+  });
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    await handleAdminAuthRoute({ method: "POST" }, h.response, loginUrl, h.dependencies);
+  }
+  assert.deepEqual(h.calls.map((call) => call.status), [401, 401, 429]);
+  assert.equal(h.loginRateLimiter.count("email:admin@example.com"), 2);
+  assert.deepEqual(h.auditEvents, [
+    "auth.login.failed",
+    "auth.login.failed",
+    "auth.login.rate_limited"
+  ]);
+});
+
 test("authenticates the owner with an explicit email and password", async () => {
   const h = harness({ isProduction: true, sessionCookieName: "__Host-admin_session" });
   await handleAdminAuthRoute({ method: "POST", requestId: "request-1" }, h.response, loginUrl, h.dependencies);
