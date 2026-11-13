@@ -76,3 +76,17 @@ test("CMS async errors are announced in their corresponding panels", async () =>
   assert.match(adminScript, /await loadIdentity\(\);[\s\S]*loadMessages\(\)\.catch/);
   assert.doesNotMatch(adminScript, /loadMessages\([^)]*\)\.catch\(\(error\) => status\(\$\("#save-status"/);
 });
+
+test("owner password change is available only inside the authenticated CMS settings", async () => {
+  const [html, script] = await Promise.all([
+    read("../public/admin.html"),
+    read("../public/admin.js")
+  ]);
+  assert.match(html, /id="owner-password-form"/);
+  assert.match(html, /name="currentPassword"[^>]*autocomplete="current-password"/);
+  assert.match(html, /name="newPassword"[^>]*autocomplete="new-password"/);
+  assert.match(html, /name="confirmPassword"[^>]*autocomplete="new-password"/);
+  assert.match(html, /id="owner-password-status"[^>]*role="status"/);
+  assert.match(script, /request\("\/api\/admin\/password"/);
+  assert.match(script, /setTimeout\(\(\) => location\.reload\(\), 900\)/);
+});
