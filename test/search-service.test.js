@@ -46,6 +46,33 @@ test("requires every query term to match", () => {
   assert.deepEqual(result.items, []);
 });
 
+test("searches localized English content instead of returning the Persian source text", () => {
+  const englishProfile = {
+    ...profile,
+    i18n: {
+      en: {
+        projects: [{ title: "Interface design", type: "Product", description: "Clear user journeys", tag: "UX" }]
+      }
+    }
+  };
+  const englishSite = {
+    ...site,
+    i18n: {
+      en: {
+        posts: [{ slug: "clarity", title: "Design clarity", excerpt: "Reducing interface complexity", content: "A clear interface guides users.", date: "2026-01-01", readTime: "4 min" }],
+        services: ["Responsive web design"]
+      }
+    }
+  };
+  const localized = createSearchService({
+    getProfile: () => englishProfile,
+    getSite: () => englishSite
+  });
+  const result = localized.search({ query: "interface design", locale: "en" });
+  assert.ok(result.items.some((item) => item.title === "Interface design"));
+  assert.ok(result.items.every((item) => !/[\\u0600-\\u06ff]/.test(item.title)));
+});
+
 test("filters by content type", () => {
   const posts = service().search({ query: "طراحی", type: "post" });
   assert.ok(posts.items.every((item) => item.type === "post"));
@@ -92,6 +119,20 @@ test("serves search results over HTTP and validates filters", async () => {
   assert.equal(handled, true);
   assert.equal(calls[0].status, 200);
   assert.equal(calls[0].body.type, "post");
+
+  let receivedLocale = null;
+  const localizedDeps = {
+    sendJson(_res, status, body) { calls.push({ status, body }); },
+    searchService: { search(options) { receivedLocale = options.locale; return { ...service().search(options), locale: options.locale }; } }
+  };
+  await handlePublicSearchRoute(
+    { method: "GET" }, {},
+    new URL("http://localhost/api/search?q=design&lang=en"),
+    localizedDeps
+  );
+  assert.equal(receivedLocale, "en");
+  assert.equal(calls[1].body.locale, "en");
+
 
   await handlePublicSearchRoute({ method: "GET" }, {}, new URL("http://localhost/api/search?limit=500"), deps);
   assert.equal(calls[1].status, 400);
