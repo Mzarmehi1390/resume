@@ -68,7 +68,7 @@ function initHeaderSearch(t) {
     results.textContent = t("search.loading");
 
     try {
-      const response = await fetch("/api/search?q=" + encodeURIComponent(query) + "&limit=5", {
+      const response = await fetch("/api/search?q=" + encodeURIComponent(query) + "&limit=5&lang=" + locale, {
         signal: controller.signal,
         cache: "no-store"
       });
