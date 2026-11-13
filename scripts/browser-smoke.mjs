@@ -78,7 +78,7 @@ try {
   await waitForServer(origin + "/");
 
   browser = await chromium.launch({ headless: true });
-  const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, reducedMotion: "reduce" });
+  const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, reducedMotion: "reduce", serviceWorkers: "block" });
   const page = await context.newPage();
   const pageErrors = [];
   page.on("pageerror", (error) => pageErrors.push(error.message));
@@ -143,6 +143,7 @@ try {
   assert.ok(englishText.includes("Browser QA Owner"));
   assert.ok(englishText.includes("Browser QA tagline"));
   assert.ok((await page.title()).includes("Browser QA Role"));
+  assert.ok((await page.locator(".lang-switch").getAttribute("aria-label")).includes("FA"));
   const searchResult = await page.evaluate(async () => {
     const response = await fetch("/api/search?q=Browser%20QA&lang=en");
     return { status: response.status, body: await response.json() };
@@ -170,6 +171,7 @@ try {
   axeScriptPath = resolve(root, "public", "__axe-smoke-" + process.pid + ".js");
   await writeFile(axeScriptPath, axeSource, { flag: "wx" });
   await page.goto(origin + "/", { waitUntil: "domcontentloaded" });
+  assert.ok((await page.locator(".lang-switch").getAttribute("aria-label")).includes("EN"));
   await page.addScriptTag({ url: origin + "/__axe-smoke-" + process.pid + ".js" });
   const axe = await page.evaluate(async () => window.axe.run(document, {
     runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"] }
