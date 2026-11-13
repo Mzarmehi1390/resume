@@ -221,3 +221,24 @@ test("preserves the original private snapshot before recovering an interrupted f
     await rm(directory, { recursive: true, force: true });
   }
 });
+
+
+test("tightens permissions on an existing message store before exposing its records", async () => {
+  const directory = await mkdtemp(join(tmpdir(), "portfolio-message-private-mode-"));
+  try {
+    const filePath = join(directory, "messages.ndjson");
+    const record = JSON.stringify({ id: "private-message", name: "Private sender" });
+    await writeFile(filePath, record + "\n", { encoding: "utf8", mode: 0o644 });
+    if (process.platform !== "win32") {
+      assert.equal((await stat(filePath)).mode & 0o777, 0o644);
+    }
+
+    const repository = createFileMessageRepository({ filePath });
+    assert.deepEqual(await repository.readAll(), [{ id: "private-message", name: "Private sender" }]);
+    if (process.platform !== "win32") {
+      assert.equal((await stat(filePath)).mode & 0o777, 0o600);
+    }
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});
