@@ -6,7 +6,7 @@ import { hashPassword, verifyPassword } from "../src/infrastructure/security/pas
 const FAST = { N: 1024, r: 8, p: 1 };
 const TIME = "2026-11-13T00:00:00.000Z";
 
-async function fixture({ role = "admin", status = "active", needsRehash = false, onAudit = () => {} } = {}) {
+async function fixture({ role = "admin", status = "active", needsRehash = false, onAudit = () => {}, beforePasswordChange = async () => {} } = {}) {
   const user = {
     id: "owner-1",
     name: "Site Owner",
@@ -35,6 +35,7 @@ async function fixture({ role = "admin", status = "active", needsRehash = false,
     passwordHashNeedsRehash: () => needsRehash,
     now: () => TIME,
     passwordOptions: FAST,
+    beforePasswordChange,
     onAudit
   });
   return { service, repository, get stored() { return { ...current }; } };
@@ -98,4 +99,66 @@ test("validates the owner identity and credential dependencies", () => {
   assert.throws(() => createUserService({
     repository: { findByEmail() {}, findById() {}, update() {} }
   }), /requires password hashing and verification/);
+});
+
+test("changes the owner password only after verifying the current password and revoking sessions", async () => {
+  const events = [];
+  const h = await fixture({ beforePasswordChange: async (userId) => events.push(`revoke:${userId}`) });
+  const result = await h.service.changePassword({
+    userId: "owner-1",
+    currentPassword: "owner-password-value",
+    newPassword: "a-new-owner-password"
+  });
+  assert.equal(result.ok, true);
+  assert.deepEqual(events, ["revoke:owner-1"]);
+  assert.equal(await verifyPassword("a-new-owner-password", h.stored.passwordHash, FAST), true);
+  assert.equal(await verifyPassword("owner-password-value", h.stored.passwordHash, FAST), false);
+});
+
+test("rejects an incorrect current password without revoking sessions or changing the hash", async () => {
+  const events = [];
+  const h = await fixture({ beforePasswordChange: async () => events.push("revoked") });
+  const oldHash = h.stored.passwordHash;
+  const result = await h.service.changePassword({
+    userId: "owner-1",
+    currentPassword: "incorrect-current-password",
+    newPassword: "a-new-owner-password"
+  });
+  assert.deepEqual(result, { ok: false, reason: USER_ERRORS.INVALID_CREDENTIALS });
+  assert.deepEqual(events, []);
+  assert.equal(h.stored.passwordHash, oldHash);
+});
+
+test("enforces password length, rejects reusing the current password, and never changes legacy accounts", async () => {
+  const weak = await fixture();
+  assert.equal((await weak.service.changePassword({
+    userId: "owner-1",
+    currentPassword: "owner-password-value",
+    newPassword: "short"
+  })).reason, USER_ERRORS.INVALID_PASSWORD);
+
+  const same = await fixture();
+  assert.equal((await same.service.changePassword({
+    userId: "owner-1",
+    currentPassword: "owner-password-value",
+    newPassword: "owner-password-value"
+  })).reason, USER_ERRORS.PASSWORD_UNCHANGED);
+
+  const legacy = await fixture({ role: "editor" });
+  assert.equal((await legacy.service.changePassword({
+    userId: "owner-1",
+    currentPassword: "owner-password-value",
+    newPassword: "a-new-owner-password"
+  })).reason, USER_ERRORS.INVALID_CREDENTIALS);
+});
+
+test("does not change the password if session revocation fails", async () => {
+  const h = await fixture({ beforePasswordChange: async () => { throw new Error("session store unavailable"); } });
+  const oldHash = h.stored.passwordHash;
+  await assert.rejects(() => h.service.changePassword({
+    userId: "owner-1",
+    currentPassword: "owner-password-value",
+    newPassword: "a-new-owner-password"
+  }), /session store unavailable/);
+  assert.equal(h.stored.passwordHash, oldHash);
 });
