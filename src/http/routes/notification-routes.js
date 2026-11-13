@@ -18,7 +18,7 @@ export async function handleNotificationRoutes(req, res, url, {
 }) {
   if (!url.pathname.startsWith("/api/notifications")) return false;
   const session = typeof sessionOf === "function" ? sessionOf(req) : null;
-  const userId = session?.userId;
+  const userId = session?.role === "admin" ? session.userId : null;
   if (!userId) return respond(sendJson, res, 401, { error: "برای دیدن اعلان‌ها وارد پنل مالک شوید." });
 
   if (url.pathname === "/api/notifications" && req.method === "GET") {
