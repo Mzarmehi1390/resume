@@ -462,3 +462,29 @@ test("exposes only the owner login and retires public account and user-managemen
     body: JSON.stringify({ name: "Editor", email: "editor@example.com", password: "a-strong-password", role: "editor" })
   })).status, 404);
 });
+
+test("owner password change invalidates every session and requires the new password", async () => {
+  const base = `http://127.0.0.1:${port}`;
+  const login = async (password) => fetch(base + "/api/admin/login", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ email: "admin@example.com", password })
+  });
+  const current = await login("test-owner-password");
+  assert.equal(current.status, 200);
+  const cookie = current.headers.get("set-cookie").split(";")[0];
+
+  const changed = await fetch(base + "/api/admin/password", {
+    method: "POST",
+    headers: { cookie, "content-type": "application/json" },
+    body: JSON.stringify({
+      currentPassword: "test-owner-password",
+      newPassword: "test-owner-password-updated"
+    })
+  });
+  assert.equal(changed.status, 200);
+  assert.match(changed.headers.get("set-cookie"), /Max-Age=0$/);
+  assert.equal((await fetch(base + "/api/admin/me", { headers: { cookie } })).status, 401);
+  assert.equal((await login("test-owner-password")).status, 401);
+  assert.equal((await login("test-owner-password-updated")).status, 200);
+});
