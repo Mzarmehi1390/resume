@@ -312,7 +312,7 @@ test("shared public header keeps all navigation controls in one accessible actio
   assert.match(header, /<section class="header-search" id="header-search"[^>]*hidden/);
   assert.match(header, /id="header-search-form"/);
   assert.match(header, /id="header-search-results"[^>]*aria-live="polite"/);
-  assert.doesNotMatch(header, /href="\\/search\\.html"/);
+  assert.ok(!header.includes('href="/search.html"'));
   assert.match(header, /aria-controls="mobile-nav"/);
   assert.match(header, /aria-expanded="false"/);
   assert.match(header, /aria-current="page">پروژه‌ها/);
