@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { chmod, mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createFileNotificationRepository } from "../src/infrastructure/persistence/file-notification-repository.js";
@@ -186,4 +186,26 @@ test("rejects invalid notification updates and foreign notifications", async () 
 
   await handleNotificationRoutes({ method: "DELETE" }, {}, new URL("http://localhost/api/notifications/unknown"), base);
   assert.equal(calls[2].status, 404);
+});
+
+
+test("tightens permissions on an existing private notification inbox during load", async (t) => {
+  const f = await fixture();
+  t.after(f.cleanup);
+  const saved = {
+    schemaVersion: 1,
+    notifications: [notification({ id: "private-note", userId: "owner-1" })]
+  };
+  await writeFile(f.filePath, JSON.stringify(saved), "utf8");
+  if (process.platform !== "win32") {
+    await chmod(f.filePath, 0o644);
+    assert.equal((await stat(f.filePath)).mode & 0o777, 0o644);
+  }
+
+  const reloaded = createFileNotificationRepository({ filePath: f.filePath });
+  await reloaded.load();
+  assert.equal(reloaded.listForUser("owner-1").length, 1);
+  if (process.platform !== "win32") {
+    assert.equal((await stat(f.filePath)).mode & 0o777, 0o600);
+  }
 });
