@@ -246,9 +246,12 @@ function fillSite(site) {
   renderCollection("navigation", site.navigation || []);
 }
 function formatMediaBytes(bytes) {
-  const value = Math.max(0, Number(bytes) || 0);
-  if (value < 1024) return Math.round(value) + " بایت";
-  return (value / (1024 * 1024)).toFixed(2) + " مگابایت";
+  const parsed = Number(bytes);
+  const value = Number.isFinite(parsed) ? Math.max(0, parsed) : 0;
+  const number = (amount, digits) => amount.toLocaleString("fa-IR", { maximumFractionDigits: digits });
+  if (value < 1024) return number(value, 0) + " بایت";
+  if (value < 1024 * 1024) return number(value / 1024, 1) + " کیلوبایت";
+  return number(value / (1024 * 1024), 2) + " مگابایت";
 }
 
 function mediaUrlIsReferenced(url) {
