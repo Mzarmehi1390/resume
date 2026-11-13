@@ -17,7 +17,7 @@ test.before(async () => {
   port = probe.address().port;
   await new Promise((resolve, reject) => probe.close((error) => error ? reject(error) : resolve()));
   server = spawn(process.execPath, ["server.js"], {
-    env: { ...process.env, PORT: String(port), HOST: "127.0.0.1", DATA_DIR: dataDir },
+    env: { ...process.env, PORT: String(port), HOST: "127.0.0.1", DATA_DIR: dataDir, ADMIN_PASSWORD: "test-owner-password" },
     stdio: "ignore"
   });
   for (let attempt = 0; attempt < 20; attempt += 1) {
@@ -268,13 +268,13 @@ test("protects and authenticates the admin CMS", async () => {
   const login = await fetch(`http://127.0.0.1:${port}/api/admin/login`, {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ password: "change-me-now" })
+    body: JSON.stringify({ password: "test-owner-password" })
   });
   assert.equal(login.status, 200);
   const secondLogin = await fetch(`http://127.0.0.1:${port}/api/admin/login`, {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ password: "change-me-now" })
+    body: JSON.stringify({ password: "test-owner-password" })
   });
   assert.equal(secondLogin.status, 200);
   const loginCookie = login.headers.get("set-cookie");
@@ -448,7 +448,7 @@ test("exposes only the owner login and retires public account and user-managemen
   const login = await fetch(base + "/api/admin/login", {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ email: "admin@example.com", password: "change-me-now" })
+    body: JSON.stringify({ email: "admin@example.com", password: "test-owner-password" })
   });
   assert.equal(login.status, 200);
   const cookie = login.headers.get("set-cookie").split(";")[0];
