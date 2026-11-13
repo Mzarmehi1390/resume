@@ -61,6 +61,7 @@
 
         <nav class="tabs" aria-label="بخش‌های مدیریت" role="tablist">
           <button class="tab active" id="editor-tab" role="tab" aria-selected="true" aria-controls="editor" data-tab="editor" tabindex="0">ویرایشگر محتوا</button>
+          <button class="tab" id="english-tab-tab" role="tab" aria-selected="false" aria-controls="english-tab" data-tab="english-tab" tabindex="-1">ترجمه انگلیسی</button>
           <button class="tab" id="messages-tab-tab" role="tab" aria-selected="false" aria-controls="messages-tab" data-tab="messages-tab" tabindex="-1">پیام‌ها</button>
           <button class="tab" id="settings-tab-tab" role="tab" aria-selected="false" aria-controls="settings-tab" data-tab="settings-tab" tabindex="-1">تنظیمات سایت</button>
         </nav>
@@ -122,6 +123,29 @@
               </fieldset>
             </form>
             <output id="save-status" role="status" aria-live="polite"></output>
+          </section>
+
+          <section class="panel tab-content english-content-panel" id="english-tab" role="tabpanel" tabindex="0" aria-labelledby="english-tab-tab" hidden>
+            <div class="panel-title"><h2>ترجمه محتوای انگلیسی</h2><button id="save-english-content" type="button">ذخیره ترجمه‌ها</button></div>
+            <p class="muted">ترجمه‌ها در کنار محتوای فارسی ذخیره می‌شوند. هر فیلد حذف‌شده از JSON از مقدار اصلی فارسی پیروی می‌کند؛ ساختار قبل از ذخیره در سرور اعتبارسنجی می‌شود.</p>
+            <form id="english-content-form">
+              <fieldset class="collection-fieldset">
+                <legend>پروفایل و رزومه — profile.i18n.en</legend>
+                <label for="english-profile-overrides">JSON ترجمهٔ پروفایل</label>
+                <textarea class="json-editor" id="english-profile-overrides" name="profileOverride" rows="18" dir="ltr" spellcheck="false" autocomplete="off">{}</textarea>
+              </fieldset>
+              <fieldset class="collection-fieldset">
+                <legend>تنظیمات و صفحات — site.i18n.en</legend>
+                <label for="english-site-overrides">JSON ترجمهٔ سایت</label>
+                <textarea class="json-editor" id="english-site-overrides" name="siteOverride" rows="18" dir="ltr" spellcheck="false" autocomplete="off">{}</textarea>
+              </fieldset>
+            </form>
+            <details class="json-help">
+              <summary>نمونهٔ ساختار فیلدها</summary>
+              <pre dir="ltr">Profile: {"name":"Your name","role":"Your role","bio":"About you","skills":["Research"],"projects":[{"title":"Project","type":"Product","description":"Description","tag":"UX","accent":"blue"}]}
+Site: {"settings":{"siteName":"Portfolio","tagline":"Tagline","description":"SEO description"},"navigation":[{"label":"Home","href":"/"}],"services":["Service"],"posts":[{"slug":"note","title":"Title","excerpt":"Summary","content":"Body","date":"2026-11-13","readTime":"4 min"}]}</pre>
+            </details>
+            <output id="english-content-status" role="status" aria-live="polite"></output>
           </section>
 
           <section class="panel tab-content" id="messages-tab" role="tabpanel" tabindex="0" aria-labelledby="messages-tab-tab" hidden>
