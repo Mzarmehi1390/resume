@@ -1,6 +1,9 @@
 # Engineering roadmap
 
-This document defines the quality gates for evolving the portfolio from a single-process starter into a maintainable production application. It is intentionally incremental: each phase must preserve existing user-visible behavior and ship with tests.
+Last reviewed: 2026-11-13  
+Canonical implementation branch: `design/modern-editorial-overhaul`
+
+This roadmap describes the actual state of the canonical single-owner application. It is not a promise that unverified browser or production checks have passed.
 
 ## Product quality principles
 
@@ -8,69 +11,76 @@ This document defines the quality gates for evolving the portfolio from a single
 - Public content and private operational data must have separate access and retention rules.
 - Every API input is validated at the boundary; output is encoded for its rendering context.
 - Changes to persistent data must be atomic, recoverable, and covered by regression tests.
-- Accessibility, responsive behavior, and performance are release criteria, not polish tasks.
+- Accessibility, responsive behavior, and performance are release criteria, not optional polish.
 - Production readiness must be demonstrated by automated checks and deployment evidence.
 
-## Phases and acceptance criteria
+## Current baseline
 
-### Phase 0 — Baseline and correctness (current)
+The canonical branch already includes:
 
-- Extract domain validation from the HTTP server into a separately tested module.
-- Fix known data-integrity defects before adding features.
-- Establish repeatable syntax and unit/integration checks in CI.
-- Document current runtime boundaries and operational assumptions.
+- A dependency-free Node.js SSR application with separate HTTP, application, domain, persistence, security, and rendering modules.
+- Single-owner administration; no public registration, member accounts, collaborator roles, or user-management surface.
+- Owner identity provisioning, scrypt password hashes, session-token hashing, session revocation, password changes, login throttling, and legacy multi-user migration with a verified backup before pruning.
+- Versioned atomic profile/site content snapshots with optimistic revisions.
+- Stable contact-message IDs, paginated/filterable inbox, retention controls, checksummed backup/restore, audit logs, and owner notifications.
+- Owner media library with content-reference deletion protection.
+- Bilingual Persian/English SSR, locale-aware search, shared responsive navigation, theme persistence, and structured repeatable CMS editors.
+- Automated syntax/unit/integration tests and a Chromium/Playwright CI smoke suite.
 
-**Exit criteria:** validation tests and existing server tests pass on supported Node.js LTS versions; no known data-loss regression remains in the message workflow.
+These are source-level implementation facts. They do not imply that the latest branch head has passed CI or that live production behavior has been verified.
 
-### Phase 1 — Modular application boundaries
+## Remaining work — prioritized
 
-- Separate HTTP routing, domain rules, persistence adapters, and infrastructure concerns.
-- Persist profile and site edits as one validated, atomic content snapshot rather than two independently written files.
-- Use stable message IDs rather than positional indexes; provide filtered pagination and preserve legacy records during migration.
-- Introduce dependency injection for storage and configuration so tests use isolated temporary data directories.
-- Replace positional message identifiers with stable opaque IDs.
-- Add repository-level concurrency control for message writes and content updates.
+### P0 — Re-establish trustworthy verification on the exact branch head
 
-**Exit criteria:** domain and persistence modules can be tested without starting the HTTP server; integration tests do not share mutable repository data; admin message actions target stable IDs and pagination/filtering behavior is covered; combined profile/site updates survive restart as one consistent snapshot.
+- Obtain a complete GitHub Actions run for the current canonical HEAD.
+- Confirm Node.js 22 and 24 jobs complete `npm ci`, `npm run check`, and `npm test`.
+- Confirm Docker image build and Chromium/Playwright + axe smoke job complete.
+- Distinguish runner/infrastructure failures (for example, jobs created with no runner assignment or steps) from actual test failures.
+- Do not reuse an older green result as evidence for a newer commit.
 
-### Phase 2 — Persistence and content management
+**Exit criteria:** all required jobs are green for the exact commit SHA proposed for release.
 
-- Define versioned schemas and migrations for profile, site content, and messages.
-- Add explicit content and message backup/restore flows with checksums, complete snapshot validation, dry-run previews, and concurrency guards.
-- Add pagination, filtering, archive, and deletion policies for contact messages.
-- Add optimistic concurrency/version checks to prevent silent overwrites in simultaneous admin sessions. (Initial revision preconditions are implemented for the admin CMS.)
+### P1 — Finish UX and accessibility acceptance
 
-**Exit criteria:** content and message backup/restore round-trips are tested; corrupt or unsupported snapshots are rejected; concurrent content or message updates cannot be silently overwritten during restore.
+- Perform visual review at 320, 375, 768, 1024, and 1440 CSS px in light and dark themes.
+- Inspect public routes and every owner CMS tab with real, partial, and empty content.
+- Run automated axe scans and resolve serious/critical findings.
+- Complete keyboard and screen-reader review for navigation, search, tabs, forms, error messages, and status announcements.
+- Run Lighthouse against a deployed preview and review performance, accessibility, best practices, and SEO.
+- Confirm Persian RTL and English LTR layout, language switching, date/content rendering, and focus behavior.
 
-### Phase 3 — Authentication and security
+**Exit criteria:** recorded browser/a11y evidence and no unresolved critical accessibility or responsive defects.
 
-- Store session token hashes instead of bearer tokens in the session file, with a startup migration for legacy plaintext entries.
-- Move from a single shared password to configurable admin identity and password hashing.
-- Hash session tokens at rest, rotate sessions after authentication, and add revocation.
-- Add a persistent rate-limit strategy suitable for the selected deployment topology.
-- Review CSRF, cookie, origin, proxy, security-header, and secret-management behavior.
-- Add dependency, container, and static security checks.
+### P2 — Close product and content gaps
 
-**Exit criteria:** documented threat model and passing security regression tests; production refuses insecure defaults.
+- Replace JSON textarea editing for English overrides with a schema-aware structured editor while preserving server-side validation and atomic revision-guarded saves.
+- Add a machine-readable OpenAPI description for the supported public/admin API contracts.
+- Consider a lightweight trend visualization for the owner overview only if it answers a useful operational question.
+- Review all empty, partial, success, failure, loading, and disabled states across public forms and CMS workflows.
+- Review Persian and English copy, SEO metadata, social previews, privacy/terms accuracy, and all external links using owner-approved real content.
 
-### Phase 4 — User experience and accessibility
+**Exit criteria:** every retained capability has a complete UI → route → application/domain → persistence → authorization → test path.
 
-- Establish reusable design tokens and shared page components.
-- Add semantic navigation, keyboard interaction, focus management, reduced-motion support, and contrast checks.
-- Validate all breakpoints and form states with browser-level tests.
-- Add meaningful empty, loading, offline, and error experiences.
+### P3 — Operational hardening and production evidence
 
-**Exit criteria:** critical journeys pass automated browser tests at mobile and desktop sizes and meet WCAG 2.2 AA targets where applicable.
+- Verify production secrets, HTTPS, trusted-proxy configuration, persistent volume, health/readiness behavior, graceful shutdown, and log redaction.
+- Verify off-host backups and restore in a staging environment.
+- Keep the documented single-process/file-store deployment assumption; do not scale to multiple independent replicas without shared persistence and rate limiting.
+- Add persistent/shared rate limiting only if the deployment topology changes or abuse evidence justifies it.
+- Evaluate SQLite/Postgres migration only when operational needs justify the added complexity; retain a tested migration and rollback path.
 
-### Phase 5 — Performance, SEO, and operations
+**Exit criteria:** reproducible staging deployment, verified backup/restore, and documented rollback.
 
-- Add real-user performance budgets and automated Lighthouse checks.
-- Add canonical metadata, structured data validation, sitemap and robots verification.
-- Add structured logs with redaction, request correlation, and operational dashboards.
-- Verify health/readiness behavior, graceful shutdown, backup procedures, and deployment rollback.
+## Architecture boundaries
 
-**Exit criteria:** documented performance budgets, reproducible deployment, and verified restore/rollback procedures.
+- Keep HTTP routing thin and delegate use-cases to application services.
+- Keep domain validation independent of HTTP and filesystem details.
+- Keep persistence adapters responsible for schema validation, atomic writes, revisions, and backup integrity.
+- Keep all private authorization enforced server-side; hiding a CMS control is never an authorization boundary.
+- Keep legacy role parsing/migration code only while required to safely preserve and migrate old data. It must not re-enable runtime member/editor access.
+- Preserve zero runtime dependencies unless a separately reviewed requirement justifies a dependency.
 
 ## Release gates
 
-A phase is not considered complete until its acceptance criteria are met, CI is green, the change has been reviewed, and its operational or user-facing behavior is documented. A successful build alone is not proof of production readiness.
+A phase is not complete until its acceptance criteria are met, the exact candidate commit has green CI, relevant browser/operational checks are recorded, and the behavior is documented. A successful build alone is not proof of production readiness. Do not merge the canonical branch into `main`, tag a release, or deploy until the release checklist is satisfied.
