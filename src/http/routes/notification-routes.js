@@ -19,7 +19,7 @@ export async function handleNotificationRoutes(req, res, url, {
   if (!url.pathname.startsWith("/api/notifications")) return false;
   const session = typeof sessionOf === "function" ? sessionOf(req) : null;
   const userId = session?.userId;
-  if (!userId) return respond(sendJson, res, 401, { error: "برای دیدن اعلان‌ها وارد حساب شوید." });
+  if (!userId) return respond(sendJson, res, 401, { error: "برای دیدن اعلان‌ها وارد پنل مالک شوید." });
 
   if (url.pathname === "/api/notifications" && req.method === "GET") {
     const limit = Number(url.searchParams.get("limit") || "20");
