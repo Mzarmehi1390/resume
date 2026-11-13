@@ -95,7 +95,6 @@ export function createServerConfig(env = process.env, rootDirectory = process.cw
     adminPassword: env.ADMIN_PASSWORD || (isProduction ? "" : "change-me-now"),
     adminEmail: parseAdminEmail(env.ADMIN_EMAIL),
     adminName: (env.ADMIN_NAME || "Site administrator").slice(0, 120),
-    allowRegistration: env.ALLOW_REGISTRATION !== "false",
     messageRetentionDays: parseMessageRetentionDays(env.MESSAGE_RETENTION_DAYS),
     logLevel: parseLogLevel(env.LOG_LEVEL)
   });
