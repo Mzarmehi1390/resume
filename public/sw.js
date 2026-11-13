@@ -1,4 +1,4 @@
-const CACHE_NAME = "portfolio-shell-v10";
+const CACHE_NAME = "portfolio-shell-v11";
 const APP_SHELL = ["/", "/work.html", "/about.html", "/journal.html", "/contact.html", "/post.html", "/search.html", "/privacy.html", "/terms.html", "/404.html", "/styles.css", "/styles/legacy.css", "/styles/tokens.css", "/styles/base.css", "/styles/layout.css", "/styles/components.css", "/styles/editorial.css", "/page.css", "/app.js", "/page.js", "/site-ui.js", "/i18n.js", "/theme-init.js", "/sw-register.js", "/favicon.svg", "/manifest.webmanifest"];
 
 self.addEventListener("install", (event) => {
