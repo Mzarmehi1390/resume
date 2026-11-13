@@ -53,7 +53,7 @@ The canonical editorial branch defines the product direction:
 3. Fix defects in the canonical codebase and add regression tests in the same branch.
 4. Run `npm ci`, `npm run check`, `npm test`, `npm run verify`, browser smoke/accessibility tests, and Docker build on the exact candidate commit. The current exact-head CI attempt has no executed steps/logs and must be made operational before promotion.
 5. Validate deployment configuration, persistent storage, backup/restore, and owner-only authorization.
-6. Review the four commits that landed on `main` after the branch point, integrate them without importing any historical feature branch, resolve conflicts in the canonical branch, and inspect the complete resulting PR diff.
+6. **Completed:** reviewed the four documentation-only commits that landed on `main` after the branch point and reconciled their history through merge commit `2b3f919fd432c5c7422c290bea7a36f7bd88196c`. The merge tree preserves the canonical single-owner documentation and implementation; no historical feature branch was imported. The branch is now zero commits behind `main`.
 7. Run all quality gates on the exact final HEAD, then merge PR #3 only when GitHub reports it mergeable and required checks pass.
 8. Verify `main` points to the intended merge result and the site/repository documentation is present. Only then delete obsolete historical branches; preserve `main` and the canonical branch until cleanup is verified. Do not claim production readiness until automated and operational release gates have passed.
 
