@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
+import { chmod, mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createFileMessageRepository } from "../src/infrastructure/persistence/file-message-repository.js";
@@ -24,7 +24,15 @@ test("creates checksummed message backups and restores after a dry-run preview",
       assert.equal((await stat(join(directory, "backups", backup.id))).mode & 0o777, 0o600);
     }
     assert.equal(backup.count, 2);
-    assert.equal((await manager.list())[0].valid, true);
+    if (process.platform !== "win32") {
+      await chmod(join(directory, "backups"), 0o755);
+      await chmod(join(directory, "backups", backup.id), 0o644);
+      assert.equal((await manager.list())[0].valid, true);
+      assert.equal((await stat(join(directory, "backups"))).mode & 0o777, 0o700);
+      assert.equal((await stat(join(directory, "backups", backup.id))).mode & 0o777, 0o600);
+    } else {
+      assert.equal((await manager.list())[0].valid, true);
+    }
     await repository.append(message("three"));
     const preview = await manager.restore(backup.id, { dryRun: true });
     assert.equal(preview.changes, true);
