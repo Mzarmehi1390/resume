@@ -8,6 +8,7 @@ function expireAdminSession() {
   clearInterval(notificationTimer);
   currentSite = null;
   mediaItems = [];
+  mediaVisibleCount = 24;
   restorePreview = null;
   messageBackupPreview = null;
   messageItems = [];
@@ -49,6 +50,7 @@ async function request(url, options = {}, timeoutMs = 8_000) {
 }
 let currentSite;
 let mediaItems = [];
+let mediaVisibleCount = 24;
 let currentUser = null;
 let capabilities = [];
 const roleLabels = { admin: "مدیر" };
@@ -248,6 +250,51 @@ function mediaUrlIsReferenced(url) {
   return JSON.stringify(pending).includes(url);
 }
 
+function renderMediaLibrary() {
+  const container = $("#media-library-items");
+  const loadMore = $("#load-more-media");
+  if (!container) return;
+  container.replaceChildren();
+  if (!mediaItems.length) {
+    container.textContent = "کتابخانه رسانه خالی است. با بارگذاری تصویر پروفایل، فایل‌ها اینجا نمایش داده می‌شوند.";
+    if (loadMore) loadMore.hidden = true;
+    return;
+  }
+  for (const file of mediaItems.slice(0, mediaVisibleCount)) {
+    if (!file || typeof file.url !== "string") continue;
+    const card = document.createElement("article");
+    card.className = "media-card";
+    const image = document.createElement("img");
+    image.src = file.url;
+    image.alt = "پیش‌نمایش " + String(file.id || "تصویر") + "." + String(file.extension || "");
+    image.loading = "lazy";
+    image.decoding = "async";
+    const details = document.createElement("div");
+    details.className = "media-card-details";
+    const name = document.createElement("strong");
+    name.textContent = String(file.id || "") + "." + String(file.extension || "");
+    const meta = document.createElement("small");
+    meta.textContent = String(file.mimeType || "image") + " · " + formatMediaBytes(file.size) + " · " + new Date(file.createdAt).toLocaleDateString("fa-IR");
+    details.append(name, meta);
+    const actions = document.createElement("div");
+    actions.className = "media-card-actions";
+    const select = document.createElement("button");
+    select.type = "button";
+    select.className = "ghost";
+    select.setAttribute("data-media-select", file.id);
+    select.textContent = "انتخاب برای تصویر پروفایل";
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.className = "ghost danger";
+    remove.setAttribute("data-media-delete", file.id);
+    remove.textContent = "حذف فایل";
+    actions.append(select, remove);
+    card.append(image, details, actions);
+    container.append(card);
+  }
+  if (loadMore) loadMore.hidden = mediaVisibleCount >= mediaItems.length;
+}
+
 async function loadMediaLibrary() {
   const container = $("#media-library-items");
   const usage = $("#media-usage");
@@ -259,47 +306,12 @@ async function loadMediaLibrary() {
   try {
     const result = await request("/api/admin/uploads");
     mediaItems = Array.isArray(result.items) ? result.items : [];
+    mediaVisibleCount = 24;
     const totalBytes = mediaItems.reduce((sum, file) => sum + (Number(file.size) || 0), 0);
     const maxFiles = Number.isSafeInteger(result.maxFiles) ? result.maxFiles : 0;
     const maxBytes = Number.isSafeInteger(result.maxBytes) ? result.maxBytes : 0;
     usage.textContent = mediaItems.length + " / " + maxFiles + " فایل · مجموع " + formatMediaBytes(totalBytes) + " · سقف هر فایل " + formatMediaBytes(maxBytes);
-    container.replaceChildren();
-    if (!mediaItems.length) {
-      container.textContent = "کتابخانه رسانه خالی است. با بارگذاری تصویر پروفایل، فایل‌ها اینجا نمایش داده می‌شوند.";
-      return;
-    }
-    for (const file of mediaItems) {
-      if (!file || typeof file.url !== "string") continue;
-      const card = document.createElement("article");
-      card.className = "media-card";
-      const image = document.createElement("img");
-      image.src = file.url;
-      image.alt = "تصویر رسانه";
-      image.loading = "lazy";
-      image.decoding = "async";
-      const details = document.createElement("div");
-      details.className = "media-card-details";
-      const name = document.createElement("strong");
-      name.textContent = String(file.id || "") + "." + String(file.extension || "");
-      const meta = document.createElement("small");
-      meta.textContent = String(file.mimeType || "image") + " · " + formatMediaBytes(file.size) + " · " + new Date(file.createdAt).toLocaleDateString("fa-IR");
-      details.append(name, meta);
-      const actions = document.createElement("div");
-      actions.className = "media-card-actions";
-      const select = document.createElement("button");
-      select.type = "button";
-      select.className = "ghost";
-      select.setAttribute("data-media-select", file.id);
-      select.textContent = "انتخاب برای تصویر پروفایل";
-      const remove = document.createElement("button");
-      remove.type = "button";
-      remove.className = "ghost danger";
-      remove.setAttribute("data-media-delete", file.id);
-      remove.textContent = "حذف فایل";
-      actions.append(select, remove);
-      card.append(image, details, actions);
-      container.append(card);
-    }
+    renderMediaLibrary();
   } catch (error) {
     container.textContent = "بارگذاری کتابخانه رسانه ممکن نشد.";
     status(message, error.message, true);
@@ -623,6 +635,10 @@ $("#backup-select").addEventListener("change", () => {
   $("#confirm-restore").disabled = true;
 });
 $("#refresh-media").addEventListener("click", () => loadMediaLibrary().catch((error) => status($("#media-library-status"), error.message, true)));
+$("#load-more-media").addEventListener("click", () => {
+  mediaVisibleCount = Math.min(mediaItems.length, mediaVisibleCount + 24);
+  renderMediaLibrary();
+});
 $("#media-library-items").addEventListener("click", async (event) => {
   const selectButton = event.target.closest("[data-media-select]");
   if (selectButton) {
