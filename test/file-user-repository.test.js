@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
+import { chmod, mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createFileUserRepository } from "../src/infrastructure/persistence/file-user-repository.js";
@@ -129,4 +129,22 @@ test("fails closed instead of overwriting a corrupt user store", async (t) => {
 test("normalizes e-mail addresses consistently", () => {
   assert.equal(normalizeEmail("  User@Example.COM "), "user@example.com");
   assert.equal(normalizeEmail(null), "");
+});
+
+
+test("tightens permissions on an existing owner identity store during load", async (t) => {
+  const f = await fixture();
+  t.after(f.cleanup);
+  const record = await user({ role: "admin" });
+  await writeFile(f.filePath, JSON.stringify({ schemaVersion: 1, revision: 1, users: [record] }), "utf8");
+  if (process.platform !== "win32") {
+    await chmod(f.filePath, 0o644);
+    assert.equal((await stat(f.filePath)).mode & 0o777, 0o644);
+  }
+
+  const loaded = await f.repository.load();
+  assert.equal(loaded.users.length, 1);
+  if (process.platform !== "win32") {
+    assert.equal((await stat(f.filePath)).mode & 0o777, 0o600);
+  }
 });
