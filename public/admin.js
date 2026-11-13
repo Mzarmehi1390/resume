@@ -225,6 +225,7 @@ function fillProfile(profile) {
 function fillSite(site) {
   currentSite = site;
   fillProfile(site.profile);
+  fillEnglishOverrides(site);
   const form = $("#profile-form");
   form.elements.services.value = (site.services || []).join("\n");
   renderCollection("posts", site.posts || []);
@@ -319,6 +320,21 @@ async function loadMediaLibrary() {
   } finally {
     refresh.disabled = false;
   }
+}
+function fillEnglishOverrides(site) {
+  const form = $("#english-content-form");
+  if (!form) return;
+  form.elements.profileOverride.value = JSON.stringify(site.profile?.i18n?.en || {}, null, 2);
+  form.elements.siteOverride.value = JSON.stringify(site.i18n?.en || {}, null, 2);
+}
+
+function parseOverrideObject(value, label) {
+  let parsed;
+  try { parsed = JSON.parse(value || "{}"); } catch { throw new Error("JSON ترجمهٔ " + label + " معتبر نیست."); }
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+    throw new Error("ترجمهٔ " + label + " باید یک شیء JSON باشد.");
+  }
+  return parsed;
 }
 async function refreshBackups() {
   const result = await request("/api/admin/backups");
@@ -690,6 +706,31 @@ $("#avatar-upload").addEventListener("change", async (event) => {
   }
 });
 
+$("#save-english-content").addEventListener("click", async () => {
+  const button = $("#save-english-content");
+  try {
+    button.disabled = true;
+    const form = $("#english-content-form");
+    const profileOverride = parseOverrideObject(form.elements.profileOverride.value, "پروفایل");
+    const siteOverride = parseOverrideObject(form.elements.siteOverride.value, "سایت");
+    const nextSite = {
+      ...currentSite,
+      profile: {
+        ...currentSite.profile,
+        i18n: { ...(currentSite.profile.i18n || {}), en: profileOverride }
+      },
+      i18n: { ...(currentSite.i18n || {}), en: siteOverride }
+    };
+    const saved = await request("/api/admin/site", { method: "PUT", body: JSON.stringify(nextSite) });
+    currentSite = { ...saved.site, revision: saved.revision };
+    fillEnglishOverrides(currentSite);
+    status($("#english-content-status"), "ترجمه‌های انگلیسی ذخیره شد.");
+  } catch (error) {
+    status($("#english-content-status"), error.message, true);
+  } finally {
+    button.disabled = false;
+  }
+});
 $("#save-profile").addEventListener("click", async () => {
   const form = $("#profile-form");
   const settings = $("#settings-form");
