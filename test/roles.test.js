@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { ROLES, LEGACY_ROLES, capabilitiesFor, can, canAny, isStaff, isRuntimeRole, isValidRole } from "../src/domain/roles.js";
+import { ROLES, LEGACY_ROLES, capabilitiesFor, can, canAny, isRuntimeRole, isValidRole } from "../src/domain/roles.js";
 
 test("recognizes only admin as a runtime role while parsing legacy identities for migration", () => {
   assert.deepEqual([...ROLES], ["admin"]);
@@ -35,11 +35,11 @@ test("exposes only owner capabilities and no legacy account capabilities", () =>
   assert.deepEqual(capabilitiesFor("unknown"), []);
 });
 
-test("supports any-of checks and recognizes only the owner as staff", () => {
+test("supports any-of checks and uses owner-only runtime role semantics", () => {
   assert.equal(canAny("editor", ["content:write"]), false);
   assert.equal(canAny("member", ["uploads:write"]), false);
   assert.equal(canAny("admin", []), false);
-  assert.equal(isStaff("admin"), true);
-  assert.equal(isStaff("editor"), false);
-  assert.equal(isStaff("member"), false);
+  assert.equal(isRuntimeRole("admin"), true);
+  assert.equal(isRuntimeRole("editor"), false);
+  assert.equal(isRuntimeRole("member"), false);
 });
