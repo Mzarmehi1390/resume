@@ -105,7 +105,7 @@ test("inline header search has an accessible panel and client interactions", asy
   assert.match(html, /id="header-search-results"[^>]*aria-live="polite"/);
   assert.match(script, /header-search-form/);
   assert.ok(script.includes('fetch("/api/search?'));
-  assert.match(pageScript, /localePrefix \\+ item\\.href/);
+  assert.ok(pageScript.includes("localePrefix + item.href"));
   assert.match(script, /event\.key === "Escape"/);
   assert.match(script, /aria-expanded/);
   assert.match(styles, /\.header-search/);
