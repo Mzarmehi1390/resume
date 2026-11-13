@@ -45,7 +45,7 @@ function harness(overrides = {}) {
   };
   const dependencies = {
     sendJson(_res, status, body) { calls.push({ status, body }); },
-    readBody: async () => ({ password: "correct-password" }),
+    readBody: async () => ({ email: "admin@example.com", password: "correct-password" }),
     jsonRequestAllowed: () => true,
     originAllowed: () => true,
     clientAddress: () => "127.0.0.1",
@@ -53,7 +53,6 @@ function harness(overrides = {}) {
     audit: (_req, action) => auditEvents.push(action),
     loginRateLimiter,
     maxLoginAttempts: 2,
-    defaultAdminEmail: "admin@example.com",
     isProduction: false,
     sessionCookieName: "admin_session",
     log() {},
@@ -229,7 +228,7 @@ test("reports logout persistence failures without claiming success", async () =>
 test("reserves attempts before awaiting body parsing under concurrent login requests", async () => {
   let releaseBody;
   const bodyGate = new Promise((resolve) => { releaseBody = resolve; });
-  const h = harness({ readBody: async () => { await bodyGate; return { password: "wrong" }; } });
+  const h = harness({ readBody: async () => { await bodyGate; return { email: "admin@example.com", password: "wrong" }; } });
   const first = handleAdminAuthRoute({ method: "POST" }, h.response, loginUrl, h.dependencies);
   const second = handleAdminAuthRoute({ method: "POST" }, h.response, loginUrl, h.dependencies);
   const third = await handleAdminAuthRoute({ method: "POST" }, h.response, loginUrl, h.dependencies);
