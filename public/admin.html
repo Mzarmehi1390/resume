@@ -49,13 +49,16 @@
         <section class="panel" aria-labelledby="sessions-heading">
           <div class="panel-title"><h2 id="sessions-heading">نشست‌های فعال</h2><button class="ghost" id="refresh-sessions" type="button">به‌روزرسانی نشست‌ها</button></div>
           <div id="active-sessions" aria-live="polite"><p class="muted">در حال بارگذاری...</p></div>
+          <output id="sessions-status" role="status" aria-live="polite"></output>
         </section>
 
         <section class="metrics" id="metrics"></section>
+        <output id="metrics-status" role="status" aria-live="polite"></output>
 
         <section class="panel" aria-labelledby="notifications-heading">
           <div class="panel-title"><h2 id="notifications-heading">اعلان‌ها</h2><button class="ghost" id="mark-notifications-read" type="button">خواندن همه</button></div>
           <div id="notifications" aria-live="polite"><p class="muted">در حال بارگذاری...</p></div>
+          <output id="notifications-status" role="status" aria-live="polite"></output>
         </section>
 
         <nav class="tabs" aria-label="بخش‌های مدیریت" role="tablist">
@@ -132,6 +135,7 @@
               </div>
             </div>
             <p id="message-count" class="muted" aria-live="polite"></p>
+            <output id="messages-status" role="status" aria-live="polite"></output>
             <div id="messages"><p class="muted">در حال بارگذاری...</p></div>
             <button class="ghost" id="load-more-messages" type="button" hidden>بارگذاری پیام‌های بیشتر</button>
           </section>
