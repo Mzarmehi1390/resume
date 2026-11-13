@@ -176,7 +176,10 @@ try {
   }));
   const seriousViolations = axe.violations.filter((violation) => ["critical", "serious"].includes(violation.impact));
   assert.deepEqual(
-    seriousViolations.map(({ id, impact, help, nodes }) => ({ id, impact, help, count: nodes.length })),
+    seriousViolations.map(({ id, impact, help, nodes }) => ({
+      id, impact, help,
+      nodes: nodes.map(({ target, html, failureSummary }) => ({ target, html, failureSummary }))
+    })),
     [],
     "axe reported serious or critical accessibility violations"
   );
