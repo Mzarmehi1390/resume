@@ -102,7 +102,7 @@ docker run --rm -p 3000:3000 -v portfolio-data:/app/data liquid-glass-portfolio
 - `src/domain/validation.js`: قوانین اعتبارسنجی داده‌های دامنه
 - `src/infrastructure/persistence/file-message-repository.js`: ذخیره‌سازی سریال‌شده پیام‌ها در NDJSON
 - `public/index.html`: ساختار ماژول‌های صفحه
-- `public/styles.css`: سیستم طراحی Liquid Glass و responsive layout
+- `public/styles/`: توکن‌های طراحی، لایه‌های layout/components و استایل‌های Modern Editorial و CMS
 - `public/app.js`: دریافت داده‌ها، تم، و ارسال فرم تماس
 - `public/sw.js`: cache نسخه‌گذاری‌شده و fallback آفلاین برای محتوای عمومی
 
