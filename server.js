@@ -352,7 +352,6 @@ const handle = createHttpHandler({
       clientAddress: (request) => clientAddress(request, trustProxy, trustedProxyHops, trustedProxyAddresses),
       messageService, contactRateLimiter, maxMessagesPerWindow,
       createId: () => crypto.randomUUID(),
-      resolveUserId: () => null,
       onMessageCreated: async (message) => {
         await notificationService.notifyOwner({
           type: "message.received",
