@@ -2,9 +2,9 @@
 
 > For agentic workers: use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox syntax for tracking.
 
-**Goal:** Deliver a consistent, responsive, accessible Modern Editorial website across public pages, account, and CMS, fixing navigation, SVG controls, content duplication, and theme flash at their shared causes.
+**Goal:** Deliver a consistent, responsive, accessible Modern Editorial website across public pages and the single-owner CMS, fixing navigation, SVG controls, content duplication, and theme flash at their shared causes.
 
-**Architecture:** Keep server-rendered Node.js pages and zero runtime dependencies. Consolidate the public shell and reusable UI fragments in src/views/render.js, render the selected theme before first paint using a same-origin bootstrap plus server fallback, keep home content as concise CMS-driven previews, and apply the same semantic tokens to account/CMS.
+**Architecture:** Keep server-rendered Node.js pages and zero runtime dependencies. Consolidate the public shell and reusable UI fragments in src/views/render.js, render the selected theme before first paint using a same-origin bootstrap plus server fallback, keep home content as concise CMS-driven previews, and apply the same semantic tokens to the owner CMS.
 
 **Tech Stack:** Node.js 20+, native ES modules, HTML, CSS, browser JavaScript, Node built-in test runner.
 
@@ -23,7 +23,7 @@
 - Navigation at breakpoints: 320/375/520/768/800/1024/1440px must not show both nav variants or hide the only usable nav.
 - RTL/LTR: locale switch, active links, icons, page layout, and search form must remain directionally correct.
 - Empty and partial CMS content: zero projects/posts/stats/experience and partially configured profiles must render meaningful empty states without fake content or broken markup.
-- Authenticated surfaces: account and CMS preserve every existing form hook, permission-gated control, noindex metadata, and private response policy.
+- Authenticated surfaces: only the owner CMS is private; preserve its form hooks, owner-only controls, noindex metadata, and private response policy. No public account or collaborator area remains.
 
 ---
 
@@ -80,21 +80,21 @@
 - [x] Step 6: Verify full, partial, and empty CMS data; run relevant content validation tests.
 - [x] Step 7: Commit with message refactor(content): separate home previews from full pages.
 
-## Task 4: Complete the account and CMS component system
+## Task 4: Complete the single-owner CMS component system
 
-**Files:** public/admin.css; public/account.css; public/styles/admin-editorial.css; public/admin.html; public/account.html; public/admin.js; src/http/routes/admin-content-routes.js; test/admin-content-routes.test.js; test/server.test.js.
+**Files:** public/styles/admin-editorial.css; public/admin.html; public/admin.js; src/http/routes/admin-content-routes.js; test/admin-content-routes.test.js; test/server.test.js.
 
 **Interfaces:**
 - Preserve every current form ID, input name, API endpoint, role/permission gate, tab ID, output/status node, and hidden state.
 - Reuse semantic tokens for paper/surface/ink/muted/line/accent/success/danger/focus.
 
-- [x] Step 1: Add failing assertions that account/admin documents retain noindex metadata, skip links, accessible names, form hooks, and responsive layout markers.
-- [x] Step 2: Run relevant account/admin tests; expected failure on missing common shell/token hooks.
-- [x] Step 3: Consolidate admin/account tokens; map controls, cards, tabs, metrics, alerts, and session rows to semantic tokens in light/dark.
+- [x] Step 1: Add failing assertions that the owner admin document retains noindex metadata, skip links, accessible names, form hooks, and responsive layout markers.
+- [x] Step 2: Run relevant owner-admin tests; expected failure on missing common shell/token hooks.
+- [x] Step 3: Consolidate owner-CMS tokens; map controls, cards, tabs, metrics, alerts, and session rows to semantic tokens in light/dark.
 - [x] Step 4: Refine CMS information architecture; add structured repeaters for projects, experience, posts, stats, socials, navigation, and testimonials; validate them before save and protect administrator-only navigation server-side.
-- [x] Step 5: Refine account login/register/dashboard views; keep auth flows and session management unchanged while improving layout and status feedback.
-- [x] Step 6: Verify account/admin integration tests including security and cache assertions.
-- [x] Step 7: Commit with message feat(ui): unify account and cms experience.
+- [x] Step 5: Refine the owner login/dashboard; keep owner authentication and session management while explicitly omitting registration and public account flows.
+- [x] Step 6: Verify owner-admin integration tests including security and cache assertions.
+- [x] Step 7: Commit with message feat(ui): unify owner cms experience.
 
 ## Task 5: Accessibility, responsive hardening, and final verification
 
@@ -130,7 +130,7 @@
 - Added structural tests for disclosure semantics, shared rendering, script behavior, and responsive styling. The current head must pass CI before this follow-up is considered verified; browser/assistive-technology checks remain outstanding.
 
 ## Final QA and handoff
-- Inspect every public route in FA and EN where available, plus account and CMS.
+- Inspect every public route in FA and EN where available, plus owner login and CMS.
 - Inspect 320, 375, 768, 1024, and 1440 CSS px in light and dark themes.
 - Verify saved theme on direct load and internal navigation; verify no flash and no top-edge artifact.
 - Verify desktop nav at wide widths and mobile menu at narrow widths, with identical action placement across routes.
