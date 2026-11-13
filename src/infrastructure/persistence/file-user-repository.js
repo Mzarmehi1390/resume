@@ -101,6 +101,25 @@ export function createFileUserRepository({ filePath, now = () => new Date().toIS
 
     getRevision: () => state.revision,
     count: () => state.users.length,
+    all: () => cloneUsers(),
+
+    replaceAll: (users) => serialize(async () => {
+      if (!Array.isArray(users) || users.length > MAX_USERS) throw new TypeError("Invalid replacement user list");
+      const ids = new Set();
+      const emails = new Set();
+      const normalized = users.map((user) => ({ ...user, email: normalizeEmail(user.email) }));
+      for (const user of normalized) {
+        if (!validUserRecord(user)) throw new TypeError("Invalid replacement user record");
+        if (ids.has(user.id)) throw new TypeError("Replacement user IDs are duplicated");
+        if (emails.has(user.email)) throw new TypeError("Replacement user emails are duplicated");
+        ids.add(user.id);
+        emails.add(user.email);
+      }
+      const nextState = { schemaVersion: USERS_SCHEMA_VERSION, revision: state.revision + 1, users: normalized };
+      await persist(nextState);
+      state = nextState;
+      return cloneUsers();
+    }),
     countActiveAdmins: () => state.users.filter((user) => user.role === "admin" && user.status === "active").length,
 
     list: ({ limit = 50, offset = 0, q = "", role = "all", status = "all" } = {}) => {
