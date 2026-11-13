@@ -89,3 +89,19 @@ test("rejects stale revisions during restore", async () => {
     await rm(directory, { recursive: true, force: true });
   }
 });
+
+
+test("fails closed when private content-backup directory creation is unavailable", async () => {
+  const directory = await mkdtemp(join(tmpdir(), "portfolio-backup-permissions-"));
+  try {
+    const repository = createRepository(directory);
+    await repository.load();
+    const backupDirectory = join(directory, "backups");
+    await writeFile(backupDirectory, "not a directory", "utf8");
+    const manager = createFileContentBackupManager({ directory: backupDirectory, contentRepository: repository });
+    await assert.rejects(manager.create(), (error) => ["EEXIST", "ENOTDIR"].includes(error.code));
+    assert.equal((await repository.get()).revision, 1);
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});
