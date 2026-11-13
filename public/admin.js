@@ -53,7 +53,7 @@ let mediaItems = [];
 let mediaVisibleCount = 24;
 let currentUser = null;
 let capabilities = [];
-const roleLabels = { admin: "مدیر" };
+const roleLabels = { admin: "مالک سایت" };
 function safeAdminLink(value) {
   if (typeof value !== "string" || !value.trim()) return null;
   try {
@@ -73,7 +73,7 @@ async function loadIdentity() {
   const me = await request("/api/admin/me");
   currentUser = me.user;
   capabilities = me.capabilities || [];
-  $("#dashboard-greeting").textContent = `سلام، ${me.user?.name || "مدیر"}`;
+  $("#dashboard-greeting").textContent = `سلام، ${me.user?.name || "مالک سایت"}`;
   $("#dashboard-role").textContent = roleLabels[me.role] || me.role;
   $("#settings-tab-tab").hidden = !can("settings:write");
   const backupsAllowed = can("backups:manage");
