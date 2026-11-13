@@ -104,7 +104,7 @@ The target structure is a direction, not a claim that every module already exist
 - `src/infrastructure/persistence/file-user-repository.js`: atomic, revisioned identity store with unique e-mails and fail-closed loading.\n- `src/infrastructure/persistence/single-owner-migration.js`: deterministic owner selection, verified private backup, atomic pruning of legacy identities, and fail-closed ambiguity handling.
 - `src/application/user-service.js`: owner credential verification, safe identity projection, and current-password-verified password change with session revocation before hash persistence.
 - `src/application/auth-service.js` (v2): owner-aware sessions, role snapshots, per-user revocation, and legacy numeric-session compatibility.
-- `src/application/notification-service.js` + `file-notification-repository.js`: owner inbox with staff fan-out and bounded retention.
+- `src/application/notification-service.js` + `file-notification-repository.js`: owner-only inbox and contact-message delivery to the configured owner with bounded retention.
 - `src/application/search-service.js`: normalized in-memory search with type filters and pagination.
 - `src/infrastructure/storage/file-upload-store.js`: image allowlist, magic-byte validation, UUID storage, and metadata.
 - `src/i18n/messages.js`: FA/EN UI catalogue, locale metadata, `/en` path helpers, and translators; `src/application/content-localization.js` merges `site.i18n`/`profile.i18n` over canonical content.
