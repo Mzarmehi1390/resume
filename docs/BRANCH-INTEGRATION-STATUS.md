@@ -16,7 +16,7 @@ Last reviewed: 2026-11-13 (live refs and exact-HEAD workflow rechecked)
 | Branch | Head |
 | --- | --- |
 | `main` | `4637e7cb93c15a340a65ef5c38bb145bcf8ee186` |
-| `design/modern-editorial-overhaul` | `68fed57d655581cbdb9842739a3bddc4cb1d50b4` (live HEAD at review time) |
+| `design/modern-editorial-overhaul` | `341b85e94462d342ac06bf0b873bee67143d2f8d` (live HEAD at review time) |
 | `codex/stabilize-deploy-defaults-20261110` | historical; not selected for integration |
 | `content/sample-portfolio-profile` | historical; not selected for integration |
 
@@ -34,10 +34,10 @@ The canonical editorial branch defines the product direction:
 
 ## Current comparison (2026-11-13)
 
-- `main...design/modern-editorial-overhaul`: `ahead`, 551 commits ahead and zero behind; merge-base is the current `main` HEAD `4637e7cb93c15a340a65ef5c38bb145bcf8ee186` (live snapshot, 2026-11-13).
+- `main...design/modern-editorial-overhaul`: `ahead`, 557 commits ahead and zero behind; merge-base is the current `main` HEAD `4637e7cb93c15a340a65ef5c38bb145bcf8ee186` (live snapshot, 2026-11-13).
 - A two-parent merge commit `2b3f919fd432c5c7422c290bea7a36f7bd88196c` reconciles the four documentation-only commits on `main` into the canonical branch history. Its tree intentionally retains the canonical editorial branch's files; the main-only README/handoff docs described the superseded multi-user model and were not allowed to overwrite the approved single-owner documentation.
 - PR #3 now reports `mergeable=true` (`mergeable_state=unstable`) and remains Draft. This is conflict resolution, not promotion into `main`.
-- Exact-head workflow run #43479627796 targeted `68fed57d655581cbdb9842739a3bddc4cb1d50b4`. All four jobs (Node 22, Node 24, Docker, browser/accessibility) failed; job metadata returned no steps and no logs URL. A rerun of failed jobs produced the same observable outcome. The available evidence does not establish whether the cause is runner infrastructure or workflow setup; no exact-head test result is verified.
+- Exact-head workflow run #43479627796 targeted `68fed57d655581cbdb9842739a3bddc4cb1d50b4`. All four jobs (Node 22, Node 24, Docker, browser/accessibility) failed; job metadata returned no steps and no logs URL. A rerun of failed jobs produced the same observable outcome. Documentation-only follow-up run #43480911699 repeated the same no-step/no-log failure. The current code-and-test HEAD `341b85e94462d342ac06bf0b873bee67143d2f8d` has no associated run in the available lookup; no exact-head test result is verified.
 
 ## Pull request tracking
 
