@@ -99,13 +99,16 @@ test("exposes authenticated upload routes and public image delivery", async () =
     list: () => [{ id: UUID, url: `/uploads/${UUID}.png` }],
     save: async ({ ownerId }) => ({ id: UUID, url: `/uploads/${UUID}.png`, mimeType: "image/png", size: 16, ownerId }),
     read: (name) => name === `${UUID}.png` ? { record: { mimeType: "image/png" }, filePath: "/data/uploads/" + name } : null,
-    remove: async (id, { ownerId }) => id === UUID && ownerId === "user-1"
+    remove: async (id, options) => {
+      calls.push({ removedId: id, options });
+      return id === UUID && options.isAdmin === true;
+    }
   };
   const base = {
     sendJson(_res, status, body) { calls.push({ status, body }); },
     readBinaryBody: async () => PNG,
     readFile: async () => PNG,
-    authorize: () => true,
+    authorize: (_req, capability) => capability !== "users:manage",
     uploadStore: store,
     actorOf: () => ({ userId: "user-1", role: "admin" }),
     audit: () => {},
@@ -124,6 +127,16 @@ test("exposes authenticated upload routes and public image delivery", async () =
   const wrongType = await handleUploadRoutes({ method: "POST", headers: { "content-type": "text/html" } }, {}, new URL("http://localhost/api/admin/uploads"), base);
   assert.equal(wrongType, true);
   assert.equal(calls[2].status, 415);
+
+  const removed = await handleUploadRoutes(
+    { method: "DELETE", headers: {} }, {},
+    new URL(`http://localhost/uploads/${UUID}`),
+    base
+  );
+  assert.equal(removed, true);
+  assert.equal(calls[3].status, 200);
+  assert.equal(calls[3].body.message, undefined);
+  assert.equal(calls[4].options.isAdmin, true);
 
   const image = response();
   await handleUploadRoutes({ method: "GET", headers: {} }, image, new URL(`http://localhost/uploads/${UUID}.png`), base);
