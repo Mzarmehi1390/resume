@@ -32,7 +32,8 @@ async function backupUserStore(filePath, backupDirectory, now) {
   }
 
   await mkdir(backupDirectory, { recursive: true, mode: 0o700 });
-  await chmod(backupDirectory, 0o700).catch(() => {});
+  // User backups contain credential hashes; never continue if private permissions cannot be enforced.
+  await chmod(backupDirectory, 0o700);
   const stamp = now().replace(/[^0-9A-Za-z-]/g, "-");
   const backupPath = join(backupDirectory, `users-${stamp}-${randomUUID()}.json`);
   const temporaryPath = `${backupPath}.tmp`;
