@@ -140,7 +140,8 @@ try {
   assert.equal(englishResponse?.status(), 200);
   const englishText = await page.locator("body").innerText();
   assert.ok(englishText.includes("Browser QA Owner"));
-  assert.ok(englishText.includes("Browser QA Role"));
+  assert.ok(englishText.includes("Browser QA tagline"));
+  assert.ok((await page.title()).includes("Browser QA Role"));
   const searchResult = await page.evaluate(async () => {
     const response = await fetch("/api/search?q=Browser%20QA&lang=en");
     return { status: response.status, body: await response.json() };
