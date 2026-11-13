@@ -9,6 +9,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <script src="/theme-init.js"></script>
     <link rel="stylesheet" href="/admin.css" />
     <link rel="stylesheet" href="/account.css" />
     <link rel="stylesheet" href="/styles/admin-editorial.css" />
@@ -25,15 +26,15 @@
         <h1>حساب کاربری</h1>
         <p>برای دیدن پیام‌هایتان، مدیریت نشست‌ها و ویرایش مشخصات وارد شوید.</p>
         <div class="tabs" role="tablist" aria-label="ورود یا ثبت‌نام">
-          <button class="tab active" id="login-tab" role="tab" aria-selected="true" aria-controls="login-form" data-auth-tab="login">ورود</button>
-          <button class="tab" id="register-tab" role="tab" aria-selected="false" aria-controls="register-form" data-auth-tab="register">ثبت‌نام</button>
+          <button class="tab active" id="login-tab" role="tab" aria-selected="true" aria-controls="login-form" data-auth-tab="login" tabindex="0">ورود</button>
+          <button class="tab" id="register-tab" role="tab" aria-selected="false" aria-controls="register-form" data-auth-tab="register" tabindex="-1">ثبت‌نام</button>
         </div>
-        <form id="login-form" aria-labelledby="login-tab">
+        <form id="login-form" role="tabpanel" tabindex="0" aria-labelledby="login-tab">
           <label>ایمیل<input name="email" type="email" autocomplete="username" required /></label>
           <label>رمز عبور<input name="password" type="password" autocomplete="current-password" required /></label>
           <button type="submit">ورود به حساب</button>
         </form>
-        <form id="register-form" aria-labelledby="register-tab" hidden>
+        <form id="register-form" role="tabpanel" tabindex="0" aria-labelledby="register-tab" hidden>
           <label>نام<input name="name" autocomplete="name" maxlength="120" required /></label>
           <label>ایمیل<input name="email" type="email" autocomplete="email" required /></label>
           <label>رمز عبور <small>حداقل ۱۰ نویسه</small><input name="password" type="password" minlength="10" autocomplete="new-password" required /></label>
