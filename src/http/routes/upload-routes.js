@@ -1,4 +1,4 @@
-import { MAX_UPLOAD_BYTES, UPLOAD_TYPES } from "../../infrastructure/storage/file-upload-store.js";
+import { MAX_FILES, MAX_UPLOAD_BYTES, UPLOAD_TYPES } from "../../infrastructure/storage/file-upload-store.js";
 
 function respond(sendJson, res, status, body) {
   sendJson(res, status, body);
@@ -24,7 +24,7 @@ export async function handleUploadRoutes(req, res, url, {
 
   if (url.pathname === "/api/admin/uploads" && req.method === "GET") {
     if (!authorize(req, "content:read")) return respond(sendJson, res, 403, { error: "دسترسی به رسانه‌ها مجاز نیست." });
-    return respond(sendJson, res, 200, { items: uploadStore.list(), maxBytes: MAX_UPLOAD_BYTES, types: Object.keys(UPLOAD_TYPES) });
+    return respond(sendJson, res, 200, { items: uploadStore.list(), maxBytes: MAX_UPLOAD_BYTES, maxFiles: MAX_FILES, types: Object.keys(UPLOAD_TYPES) });
   }
 
   if (url.pathname === "/api/admin/uploads" && req.method === "POST") {
