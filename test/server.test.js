@@ -268,7 +268,7 @@ test("protects and authenticates the admin CMS", async () => {
   const login = await fetch(`http://127.0.0.1:${port}/api/admin/login`, {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ password: "test-owner-password" })
+    body: JSON.stringify({ email: "admin@example.com", password: "test-owner-password" })
   });
   assert.equal(login.status, 200);
   const secondLogin = await fetch(`http://127.0.0.1:${port}/api/admin/login`, {
