@@ -95,10 +95,16 @@ export async function handleAdminContentRoutes(req, res, url, dependencies) {
     if (!authorize(req, "backups:manage")) return forbidden();
     try {
       const body = await readBody(req);
-      if (typeof body.dryRun !== "boolean" || !Number.isSafeInteger(body.expectedRevision) || body.expectedRevision < 1) {
+      if (!body || typeof body !== "object" || Array.isArray(body)
+        || typeof body.dryRun !== "boolean" || !Number.isSafeInteger(body.expectedRevision) || body.expectedRevision < 1) {
         return respond(sendJson, res, 400, { error: "پیش‌نمایش یا شمارهٔ نسخه برای بازیابی معتبر نیست." });
       }
-      const backupId = decodeURIComponent(url.pathname.slice("/api/admin/backups/".length, -"/restore".length));
+      let backupId;
+      try {
+        backupId = decodeURIComponent(url.pathname.slice("/api/admin/backups/".length, -"/restore".length));
+      } catch {
+        return respond(sendJson, res, 404, { error: "نسخهٔ پشتیبان پیدا نشد." });
+      }
       const result = await contentBackupManager.restore(backupId, { dryRun: body.dryRun, expectedRevision: body.expectedRevision });
       if (!body.dryRun) {
         refreshContent();
