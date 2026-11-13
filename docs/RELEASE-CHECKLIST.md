@@ -4,7 +4,7 @@ This checklist separates code validation from production deployment. Completing 
 
 ## 1. Product and content review
 
-- [ ] Replace the sample identity, biography, location, statistics, experience, projects, testimonials, and article content in `data/profile.json` and `data/site.json`.
+- [ ] Populate the real profile, biography, location, statistics, experience, projects, testimonials, articles, and translations through the owner CMS; `data/profile.json` and `data/site.json` are legacy first-boot migration inputs only.
 - [ ] Replace placeholder social links and verify every external destination.
 - [ ] Verify all public pages: home, work, about, journal, post, contact, privacy, and terms.
 - [ ] Review Persian copy, dates, contact details, page titles, descriptions, canonical URLs, and social preview metadata.
@@ -18,8 +18,8 @@ This checklist separates code validation from production deployment. Completing 
 - [ ] Require the Node.js 22 and 24 jobs to complete `npm ci`, `npm run check`, and `npm test` successfully.
 - [ ] Run a production build/start smoke test in a staging environment using production-like settings.
 - [ ] Verify `/healthz` and `/readyz`, public content APIs, contact form validation, admin login/logout, backup creation, and restore preview.
-- [ ] Verify member registration/login, role restrictions (editor vs admin), user disable/delete, and notification delivery.
-- [ ] Verify `/en/…` pages, language switch, search, profile image upload, and conditional requests (ETag/304, gzip).
+- [ ] Verify owner-only login (email optional, password required), password change, session listing/revocation, and owner notification delivery; confirm public registration, member login, collaborator management, and legacy editor/member login remain unavailable.
+- [ ] Verify English override editing and `/en/…` pages, language switch, locale-aware search, media library preview/selection/usage, rejection of deletion for referenced files, and conditional requests (ETag/304, gzip).
 - [ ] Check responsive layouts, keyboard navigation, visible focus, reduced-motion behavior, and browser console/network errors on desktop and mobile.
 
 ## 3. Production configuration
