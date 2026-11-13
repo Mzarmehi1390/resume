@@ -67,10 +67,11 @@ export async function ensureSingleOwner({
   createId = () => randomUUID(),
   now = () => new Date().toISOString()
 }) {
-  if (!repository || typeof repository.all !== "function" || typeof repository.replaceAll !== "function") {
+  if (!repository || typeof repository.all !== "function" || typeof repository.replaceAll !== "function" || typeof repository.getRevision !== "function") {
     throw new TypeError("Single-owner migration requires a replaceable user repository.");
   }
 
+  const expectedRevision = repository.getRevision();
   const users = repository.all();
   const activeAdmins = users.filter((user) => user.role === "admin" && user.status === "active");
   let owner = null;
@@ -126,7 +127,7 @@ export async function ensureSingleOwner({
   if (users.length > 0 && !backupPath) {
     throw new Error("Existing user records were found but the user-store backup could not be created; migration was not applied.");
   }
-  await repository.replaceAll([owner]);
+  await repository.replaceAll([owner], expectedRevision);
   return {
     status: "ready",
     owner: { ...owner },
