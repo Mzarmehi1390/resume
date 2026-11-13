@@ -97,3 +97,45 @@ test("reads audit events through an injected reader for admin statistics", async
   assert.deepEqual(h.calls[0].body.audit, events);
   assert.deepEqual(h.calls[0].body.messages, { total: 2, unread: 1 });
 });
+
+test("rejects malformed message-backup restore bodies before invoking restore", async () => {
+  for (const body of [null, [], "invalid", 42]) {
+    let restored = false;
+    const h = harness({
+      readBody: async () => body,
+      messageService: {
+        listBackups: async () => [], createBackup: async () => ({}),
+        restoreBackup: async () => { restored = true; return {}; }
+      }
+    });
+    const result = await handleAdminMessageRoutes(
+      { method: "POST" },
+      h.response,
+      new URL("http://localhost/api/admin/message-backups/backup-1/restore"),
+      h.dependencies
+    );
+    assert.equal(result, true);
+    assert.equal(h.calls.at(-1).status, 400);
+    assert.equal(restored, false);
+  }
+});
+
+test("returns not found for malformed message-backup identifiers", async () => {
+  let restored = false;
+  const h = harness({
+    readBody: async () => ({ dryRun: true }),
+    messageService: {
+      listBackups: async () => [], createBackup: async () => ({}),
+      restoreBackup: async () => { restored = true; return {}; }
+    }
+  });
+  const result = await handleAdminMessageRoutes(
+    { method: "POST" },
+    h.response,
+    new URL("http://localhost/api/admin/message-backups/%E0%A4%A/restore"),
+    h.dependencies
+  );
+  assert.equal(result, true);
+  assert.equal(h.calls.at(-1).status, 404);
+  assert.equal(restored, false);
+});
