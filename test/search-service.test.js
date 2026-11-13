@@ -83,6 +83,17 @@ test("filters by content type", () => {
   assert.ok(projects.items.every((item) => item.type === "project"));
 });
 
+test("search result links point to real section anchors", () => {
+  const project = service().search({ query: "داشبورد", type: "project" }).items[0];
+  assert.equal(project.href, "/work.html#project-2");
+
+  const serviceResult = service().search({ query: "واکنش‌گرا", type: "service" }).items[0];
+  assert.equal(serviceResult.href, "/about.html#service-1");
+
+  const experience = service().search({ query: "استودیو", type: "experience" }).items[0];
+  assert.equal(experience.href, "/about.html#experience-1");
+});
+
 test("paginates results with bounded page metadata", () => {
   const first = service().search({ query: "طراحی", page: 1, limit: 1 });
   assert.equal(first.limit, 1);
