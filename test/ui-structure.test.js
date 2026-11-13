@@ -90,3 +90,22 @@ test("owner password change is available only inside the authenticated CMS setti
   assert.match(script, /request\("\/api\/admin\/password"/);
   assert.match(script, /setTimeout\(\(\) => location\.reload\(\), 900\)/);
 });
+
+
+test("inline header search has an accessible panel and client interactions", async () => {
+  const [html, script, styles] = await Promise.all([
+    read("../src/views/render.js"),
+    read("../public/site-ui.js"),
+    read("../public/styles/editorial.css")
+  ]);
+  assert.match(html, /id="header-search"[^>]*hidden/);
+  assert.match(html, /aria-controls="header-search"/);
+  assert.match(html, /id="header-search-form"/);
+  assert.match(html, /id="header-search-results"[^>]*aria-live="polite"/);
+  assert.match(script, /header-search-form/);
+  assert.match(script, /api\\/search/);
+  assert.match(script, /event\\.key === "Escape"/);
+  assert.match(script, /aria-expanded/);
+  assert.match(styles, /\\.header-search/);
+  assert.match(styles, /\\.header-search\\[hidden\\]/);
+});
