@@ -165,12 +165,12 @@
 
 وضعیت تازه‌شده در 2026-11-13:
 
-- merge baseline کد: `2b3f919fd432c5c7422c290bea7a36f7bd88196c`; چهار commit مستنداتی بعدی handoff/branch status را به‌روز کرده‌اند. آخرین ref بررسی‌شده پیش از این به‌روزرسانی مستندات `6e5fe8573a44e8d8a8432fc1de24937ba11043eb` بود.
-- آخرین مقایسهٔ زندهٔ `main...design/modern-editorial-overhaul` در 2026-11-13: وضعیت `ahead`، 551 commit جلو و صفر عقب؛ merge-base برابر HEAD فعلی `main` است.
+- merge baseline کد: `2b3f919fd432c5c7422c290bea7a36f7bd88196c`; چهار commit مستنداتی بعدی handoff/branch status را به‌روز کرده‌اند. آخرین snapshot کد پیش از تغییرات جدید UI در `3ae1ed8a94964db82ab269339f58ff37b529c3aa` بود؛ تغییرات بعدی شامل جلوگیری از ذخیرهٔ تکراری CMS، regression browser smoke و به‌روزرسانی audit/handoff هستند.
+- آخرین مقایسهٔ زندهٔ `main...design/modern-editorial-overhaul` در 2026-11-13: وضعیت `ahead`، 567 commit جلو و صفر عقب؛ merge-base برابر HEAD فعلی `main` است.
 - PR #3 همچنان Open + Draft + Unmerged است؛ GitHub مقدار `mergeable=true` و `mergeable_state=unstable` گزارش می‌کند.
-- Exact candidate snapshot `9ac255f1b49a6c407a92cbe384efff849fb42325` triggered workflow run #43481727956; all four jobs (Node 22, Node 24, Docker, browser/accessibility) failed with `steps=null` and `logs_url=null`. The preceding code/test commit also triggered run #43481765129 with the same four no-step/no-log failures. Earlier runs #43481125452, #43480911699 and #43479627796 show the same pattern. The available API evidence does not identify the root cause; no test assertion result is available.
+- آخرین candidate ثبت‌شده پیش از اصلاحات جدید UI، commit `3ae1ed8a94964db82ab269339f58ff37b529c3aa` بود و workflow run #43481828486 را ایجاد کرد؛ چهار job مربوط به Node 22، Node 24، Docker و browser/accessibility همگی failure شدند، اما `steps=null` و `logs_url=null` بود. دریافت log هر چهار job نیز با `BlobNotFound` پاسخ 404 داد. این شواهد علت ریشه‌ای را مشخص نمی‌کند و هیچ نتیجهٔ assertion یا اجرای تستی قابل مشاهده نیست. runهای قبلی #43481727956، #43481765129، #43481125452، #43480911699 و #43479627796 نیز الگوی failure بدون step/log داشتند.
 - اجرای واقعی قدیمی‌تر روی commit `8b98a0913f9a191b3758015916e6125182436829`، Node 22/24 و Docker را موفق کرد، اما browser smoke در assertion متن سوییچ زبان شکست خورد. commit بعدی `1a4bfbcd345e8846819df32574bfd822c531fb2d` assertion را با متن واقعی انگلیسی هم‌راستا کرد؛ script فعلی `Change language` را بررسی می‌کند، اما اصلاح هنوز روی exact HEAD به‌طور واقعی اجرا و تأیید نشده است.
-- تست‌های regression جدید مربوط به permission فایل‌های قدیمی، recovery snapshot پیام‌ها، restore payloadها و بازیابی مجوز نسخه‌های پشتیبان قدیمی نوشته شده‌اند؛ در این محیط اجرا نشده‌اند.
+- تست‌های regression جدید مربوط به permission فایل‌های قدیمی، recovery snapshot پیام‌ها، restore payloadها، مجوز backupهای قدیمی و جلوگیری از دو درخواست هم‌زمان ذخیرهٔ CMS نوشته شده‌اند؛ هیچ‌کدام از این تغییرات جدید در این محیط اجرا نشده‌اند. browser smoke برای دوبار کلیک سریع روی ذخیره گسترش یافته است.
 - بنابراین exact-head CI و تست‌ها **تأییدنشده** هستند. ادعای سبز بودن baseline یا production readiness ممنوع است.
 - پس از رفع مشکل runner، روی exact latest HEAD اجرا کنید: `npm ci`, `npm run check`, `npm test`, `npm run verify`, browser smoke/accessibility و Docker build. اگر محیط اجرای محلی ندارید، صریحاً بگویید تست اجرا نشده است.
 
@@ -179,7 +179,7 @@
 1. **اول وضعیت را تازه‌سازی کن:** branch، HEAD SHA، PR state، diff و CI را دوباره بررسی کن. این handoff ممکن است پس از آخرین push تغییر کرده باشد.
 2. **تأیید CI واقعی:** runner issue را برطرف/تشخیص بده؛ workflow باید واقعاً اجرا شود و همهٔ jobهای Node 22/24، browser/accessibility و Docker نتیجهٔ قابل مشاهده داشته باشند.
 3. **QA بصری و دسترس‌پذیری:** تمام مسیرهای FA/EN، عرض‌های 320/375/768/1024/1440، light/dark، keyboard-only، focus، Escape، reduced motion، screen reader و کنتراست را بررسی کن.
-4. **CMS vertical-slice audit:** برای هر بخش مسیر UI → route → application → domain validation → persistence → permission → errors/loading/empty/success → tests را end-to-end تطبیق بده.
+4. **CMS vertical-slice audit:** برای هر بخش مسیر UI → route → application → domain validation → persistence → permission → errors/loading/empty/success → tests را end-to-end تطبیق بده. قفل ارسال تکراری در `#save-profile` اضافه شده؛ بررسی raceهای ذخیرهٔ ترجمه، بارگذاری رسانه و بازیابی را ادامه بده.
 5. **داده و migration:** مسیرهای bootstrap، owner migration، content snapshot، backup/restore و upload reference protection را با دادهٔ آزمایشی و failure cases تست کن؛ هیچ دادهٔ production را دست‌کاری نکن.
 6. **SSR و search contract:** محتوای منتشرنشده نباید از SSR/search/API لو برود؛ locale، URL و escaping را بررسی کن.
 7. **Deployment readiness:** تنظیمات `.env.example`، Docker، Render، volume پایدار، readiness و proxy trust را با یک محیط staging بررسی کن؛ انتشار واقعی نیازمند مجوز صریح است.
