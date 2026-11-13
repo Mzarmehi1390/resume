@@ -80,3 +80,20 @@ test("public and admin root canvases match the active page surfaces", async () =
   assert.doesNotMatch(editorial, /\.admin-shell\s*\{[^}]*margin:\s*clamp\(/s);
   assert.match(admin, /body\s*\{[^}]*margin:\s*0/s);
 });
+
+
+test("auth and CMS pages bootstrap the shared theme before styles and avoid oversized top gaps", async () => {
+  const [account, admin, layout, editorial, adminStyles] = await Promise.all([
+    read("../public/account.html"),
+    read("../public/admin.html"),
+    read("../public/styles/layout.css"),
+    read("../public/styles/editorial.css"),
+    read("../public/styles/admin-editorial.css")
+  ]);
+  for (const html of [account, admin]) {
+    assert.ok(html.indexOf('<script src="/theme-init.js"></script>') < html.indexOf('<link rel="stylesheet"'));
+  }
+  assert.match(layout, /\.hero\s*\{[^}]*padding-block:\s*clamp\(48px, 7vw, 96px\)/s);
+  assert.match(editorial, /\.page-hero\s*\{\s*margin-top:\s*clamp\(32px, 4vw, 56px\)/);
+  assert.match(adminStyles, /\.login-panel\s*\{\s*margin:\s*0 auto;/);
+});
