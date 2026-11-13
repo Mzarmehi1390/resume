@@ -35,7 +35,6 @@ test("CMS tab buttons and panels expose matching accessible relationships", asyn
 
 test("language switch accessible name includes its visible locale code", () => {
   const labels = {
-    "lang.switch": "Switch language",
     "theme.toggle": "Change theme",
     "search.label": "Search",
     "menu.open": "Open menu",
@@ -46,11 +45,11 @@ test("language switch accessible name includes its visible locale code", () => {
     profile: { name: "Portfolio" },
     locale,
     currentPath: "/",
-    t: (key) => labels[key] || key,
+    t: (key) => key === "lang.switch" ? (locale === "en" ? "Switch language" : "تغییر زبان") : labels[key] || key,
     theme: "light"
   });
-  assert.match(render("fa"), /aria-label="Switch language \(EN\)">EN<\\/a>/);
-  assert.match(render("en"), /aria-label="Switch language \(FA\)">FA<\\/a>/);
+  assert.ok(render("fa").includes('aria-label="تغییر زبان (EN)">EN</a>'));
+  assert.ok(render("en").includes('aria-label="Switch language (FA)">FA</a>'));
 });
 
 test("public header is full bleed while its contents follow the content grid", async () => {
