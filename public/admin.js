@@ -7,6 +7,7 @@ function expireAdminSession() {
   sessionExpired = true;
   clearInterval(notificationTimer);
   currentSite = null;
+  mediaItems = [];
   restorePreview = null;
   messageBackupPreview = null;
   messageItems = [];
@@ -47,6 +48,7 @@ async function request(url, options = {}, timeoutMs = 8_000) {
   }
 }
 let currentSite;
+let mediaItems = [];
 let currentUser = null;
 let capabilities = [];
 const roleLabels = { admin: "مدیر" };
@@ -229,6 +231,83 @@ function fillSite(site) {
   settings.elements.showAvailability.checked = site.settings?.showAvailability !== false;
   renderCollection("navigation", site.navigation || []);
 }
+function formatMediaBytes(bytes) {
+  const value = Math.max(0, Number(bytes) || 0);
+  if (value < 1024) return Math.round(value) + " بایت";
+  return (value / (1024 * 1024)).toFixed(2) + " مگابایت";
+}
+
+function mediaUrlIsReferenced(url) {
+  const profileForm = $("#profile-form");
+  const settingsForm = $("#settings-form");
+  const pending = {
+    saved: currentSite,
+    profile: profileForm ? Object.fromEntries(new FormData(profileForm)) : null,
+    settings: settingsForm ? Object.fromEntries(new FormData(settingsForm)) : null
+  };
+  return JSON.stringify(pending).includes(url);
+}
+
+async function loadMediaLibrary() {
+  const container = $("#media-library-items");
+  const usage = $("#media-usage");
+  const refresh = $("#refresh-media");
+  const message = $("#media-library-status");
+  if (!container || !usage || !refresh || !message) return;
+  refresh.disabled = true;
+  status(message, "");
+  try {
+    const result = await request("/api/admin/uploads");
+    mediaItems = Array.isArray(result.items) ? result.items : [];
+    const totalBytes = mediaItems.reduce((sum, file) => sum + (Number(file.size) || 0), 0);
+    const maxFiles = Number.isSafeInteger(result.maxFiles) ? result.maxFiles : 0;
+    const maxBytes = Number.isSafeInteger(result.maxBytes) ? result.maxBytes : 0;
+    usage.textContent = mediaItems.length + " / " + maxFiles + " فایل · مجموع " + formatMediaBytes(totalBytes) + " · سقف هر فایل " + formatMediaBytes(maxBytes);
+    container.replaceChildren();
+    if (!mediaItems.length) {
+      container.textContent = "کتابخانه رسانه خالی است. با بارگذاری تصویر پروفایل، فایل‌ها اینجا نمایش داده می‌شوند.";
+      return;
+    }
+    for (const file of mediaItems) {
+      if (!file || typeof file.url !== "string") continue;
+      const card = document.createElement("article");
+      card.className = "media-card";
+      const image = document.createElement("img");
+      image.src = file.url;
+      image.alt = "تصویر رسانه";
+      image.loading = "lazy";
+      image.decoding = "async";
+      const details = document.createElement("div");
+      details.className = "media-card-details";
+      const name = document.createElement("strong");
+      name.textContent = String(file.id || "") + "." + String(file.extension || "");
+      const meta = document.createElement("small");
+      meta.textContent = String(file.mimeType || "image") + " · " + formatMediaBytes(file.size) + " · " + new Date(file.createdAt).toLocaleDateString("fa-IR");
+      details.append(name, meta);
+      const actions = document.createElement("div");
+      actions.className = "media-card-actions";
+      const select = document.createElement("button");
+      select.type = "button";
+      select.className = "ghost";
+      select.setAttribute("data-media-select", file.id);
+      select.textContent = "انتخاب برای تصویر پروفایل";
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.className = "ghost danger";
+      remove.setAttribute("data-media-delete", file.id);
+      remove.textContent = "حذف فایل";
+      actions.append(select, remove);
+      card.append(image, details, actions);
+      container.append(card);
+    }
+  } catch (error) {
+    container.textContent = "بارگذاری کتابخانه رسانه ممکن نشد.";
+    status(message, error.message, true);
+    throw error;
+  } finally {
+    refresh.disabled = false;
+  }
+}
 async function refreshBackups() {
   const result = await request("/api/admin/backups");
   const select = $("#backup-select");
@@ -254,7 +333,8 @@ async function loadDashboard() {
       loadMessages().catch((error) => status($("#messages-status"), error.message, true)),
       loadStats().catch((error) => status($("#metrics-status"), error.message, true)),
       loadSessions().catch((error) => status($("#sessions-status"), error.message, true)),
-      loadNotifications()
+      loadNotifications(),
+      loadMediaLibrary().catch((error) => status($("#media-library-status"), error.message, true))
     ]);
     clearInterval(notificationTimer);
     notificationTimer = setInterval(loadNotifications, 60_000);
@@ -542,6 +622,35 @@ $("#backup-select").addEventListener("change", () => {
   restorePreview = null;
   $("#confirm-restore").disabled = true;
 });
+$("#refresh-media").addEventListener("click", () => loadMediaLibrary().catch((error) => status($("#media-library-status"), error.message, true)));
+$("#media-library-items").addEventListener("click", async (event) => {
+  const selectButton = event.target.closest("[data-media-select]");
+  if (selectButton) {
+    const file = mediaItems.find((item) => item.id === selectButton.getAttribute("data-media-select"));
+    if (!file) return;
+    $("#profile-form").elements.avatar.value = file.url;
+    status($("#save-status"), "تصویر انتخاب شد؛ برای اعمال در سایت، تغییرات پروفایل را ذخیره کنید.");
+    return;
+  }
+  const deleteButton = event.target.closest("[data-media-delete]");
+  if (!deleteButton) return;
+  const file = mediaItems.find((item) => item.id === deleteButton.getAttribute("data-media-delete"));
+  if (!file) return;
+  if (mediaUrlIsReferenced(file.url)) {
+    status($("#media-library-status"), "این فایل در محتوای ذخیره‌شده یا فرم فعلی استفاده می‌شود؛ ابتدا نشانی آن را از محتوا حذف و ذخیره کنید.", true);
+    return;
+  }
+  if (!confirm("این تصویر برای همیشه حذف شود؟")) return;
+  deleteButton.disabled = true;
+  try {
+    await request("/api/admin/uploads/" + encodeURIComponent(file.id), { method: "DELETE" });
+    status($("#media-library-status"), "فایل رسانه حذف شد.");
+    await loadMediaLibrary();
+  } catch (error) {
+    status($("#media-library-status"), error.message, true);
+    deleteButton.disabled = false;
+  }
+});
 $("#avatar-upload").addEventListener("change", async (event) => {
   const file = event.target.files?.[0];
   if (!file) return;
@@ -556,6 +665,7 @@ $("#avatar-upload").addEventListener("change", async (event) => {
     const data = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(data.error || "بارگذاری تصویر انجام نشد.");
     $("#profile-form").elements.avatar.value = data.file.url;
+    await loadMediaLibrary().catch((refreshError) => status($("#media-library-status"), refreshError.message, true));
     status(message, "تصویر بارگذاری شد؛ برای ذخیره، «ذخیره تغییرات» را بزنید.");
   } catch (error) {
     status(message, error.message, true);
