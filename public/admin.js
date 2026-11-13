@@ -644,8 +644,8 @@ $("#media-library-items").addEventListener("click", async (event) => {
   deleteButton.disabled = true;
   try {
     await request("/api/admin/uploads/" + encodeURIComponent(file.id), { method: "DELETE" });
-    status($("#media-library-status"), "فایل رسانه حذف شد.");
     await loadMediaLibrary();
+    status($("#media-library-status"), "فایل رسانه حذف شد.");
   } catch (error) {
     status($("#media-library-status"), error.message, true);
     deleteButton.disabled = false;
