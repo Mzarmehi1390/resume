@@ -125,9 +125,11 @@ export function createSearchService({ getProfile, getSite }) {
         const tags = normalizeSearchText((entry.tags || []).join(" "));
         const body = normalizeSearchText(entry.body);
         const haystack = `${title} ${meta} ${excerpt} ${tags} ${body}`;
-        if (!terms.every((term) => haystack.includes(term))) continue;
-        let score = 0;
-        for (const term of terms) {
+        const matchedTerms = terms.filter((term) => haystack.includes(term));
+        if (matchedTerms.length < Math.ceil(terms.length / 2)) continue;
+        // A result matching more query terms should outrank a broad partial match.
+        let score = matchedTerms.length * 2;
+        for (const term of matchedTerms) {
           if (title.includes(term)) score += title === term ? 8 : 5;
           if (tags.includes(term)) score += 3;
           if (meta.includes(term)) score += 2;
