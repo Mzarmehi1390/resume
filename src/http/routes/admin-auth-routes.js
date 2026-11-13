@@ -65,10 +65,14 @@ export async function handleAdminAuthRoute(req, res, url, {
       if (!userService) {
         return respond(sendJson, res, 503, { error: "ورود ادمین هنوز در این محیط تنظیم نشده است." });
       }
-      if (loginRateLimiter.isLimited(`email:${email.toLowerCase()}`, maxLoginAttempts)) {
+      const emailRateLimitKey = `email:${email.toLowerCase()}`;
+      if (loginRateLimiter.isLimited(emailRateLimitKey, maxLoginAttempts)) {
         audit(req, "auth.login.rate_limited", { reason: "email" });
         return respond(sendJson, res, 429, { error: "تلاش‌های ورود برای این حساب بیش از حد مجاز است." });
       }
+      // Track the account bucket as well as the client bucket so distributed
+      // attempts cannot bypass the per-owner limit by rotating source IPs.
+      loginRateLimiter.record(emailRateLimitKey);
 
       const result = await userService.authenticate({ email, password });
       if (!result.ok) {
