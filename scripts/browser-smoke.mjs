@@ -115,6 +115,16 @@ try {
   await page.locator('#login-form input[name="password"]').fill(password);
   await page.locator('#login-form button[type="submit"]').click();
   await page.locator("#dashboard").waitFor({ state: "visible", timeout: 15_000 });
+  for (const width of [320, 768, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await assertNoHorizontalOverflow(page, "/admin.html", width);
+  }
+  await page.locator("#editor-tab").focus();
+  await page.keyboard.press("End");
+  assert.equal(await page.locator("#settings-tab-tab").getAttribute("aria-selected"), "true");
+  await page.keyboard.press("Home");
+  assert.equal(await page.locator("#editor-tab").getAttribute("aria-selected"), "true");
+  await page.setViewportSize({ width: 1440, height: 1000 });
   await page.locator("#english-tab-tab").click();
   await page.locator("#english-profile-overrides").fill(JSON.stringify({
     name: "Browser QA Owner",
