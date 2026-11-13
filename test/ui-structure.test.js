@@ -54,8 +54,8 @@ test("language switch accessible name combines its visible code and localized ex
 
 test("client-side locale translation updates the hidden language switch explanation", async () => {
   const script = await read("../public/i18n.js");
-  assert.match(script, /querySelectorAll\("\\[data-i18n\\]"\)/);
-  assert.doesNotMatch(script, /lang-switch[\\s\\S]*setAttribute\("aria-label"/);
+  assert.ok(script.includes('root.querySelectorAll("[data-i18n]")'));
+  assert.doesNotMatch(script, /lang-switch/);
 });
 
 test("public header is full bleed while its contents follow the content grid", async () => {
