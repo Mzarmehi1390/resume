@@ -1,6 +1,6 @@
 # Branch Integration Status
 
-Last reviewed: 2026-11-13 (refreshed after message recovery hardening)
+Last reviewed: 2026-11-13 (refreshed after latest persistence hardening and PR comparison)
 
 ## Canonical development line
 
@@ -16,9 +16,9 @@ Last reviewed: 2026-11-13 (refreshed after message recovery hardening)
 | Branch | Head |
 | --- | --- |
 | `main` | `4637e7cb93c15a340a65ef5c38bb145bcf8ee186` |
-| `design/modern-editorial-overhaul` | `5827b317841e060c415f28be03cc5fd52087ca55` |
-| `codex/stabilize-deploy-defaults-20261110` | `d50a7dceafbdea9a276dedf30d29c46d4740fe9f` |
-| `content/sample-portfolio-profile` | `cd48fd450365560ecdd64a57a84edc71ae2c7f80` |
+| `design/modern-editorial-overhaul` | `eb6ed81ba6b3bcd72a85e0b904bd509b624c6282` (before this documentation commit) |
+| `codex/stabilize-deploy-defaults-20261110` | historical; not selected for integration |
+| `content/sample-portfolio-profile` | historical; not selected for integration |
 
 These are repository snapshots, not a recommendation to combine branches.
 
@@ -31,6 +31,12 @@ The canonical editorial branch defines the product direction:
 - Bilingual public experience and server-rendered page shell.
 - Preserve existing domain, application, HTTP, persistence, and presentation boundaries while improving them incrementally.
 - Implement and test future architectural changes directly on the canonical branch.
+
+## Current comparison (2026-11-13)
+
+- `main...design/modern-editorial-overhaul`: `diverged`, 521 commits ahead and 4 commits behind.
+- PR #3 currently reports `mergeable=false`; do not merge or force-update either branch until the four commits added to `main` have been reviewed and the conflict resolution is validated.
+- Exact-HEAD workflow lookup returned no runs and the commit status API returned no status contexts. Tests and browser checks have not been executed in this environment.
 
 ## Pull request tracking
 
@@ -46,8 +52,9 @@ The canonical editorial branch defines the product direction:
 3. Fix defects in the canonical codebase and add regression tests in the same branch.
 4. Run `npm ci`, `npm run check`, `npm test`, `npm run verify`, and browser smoke tests on the exact candidate commit. Inspect CI results.
 5. Validate deployment configuration, persistent storage, backup/restore, and owner-only authorization.
-6. Resolve PR #3 conflicts, verify the final diff, and promote this branch to `main` through PR #3 only after all exact-HEAD quality gates pass. The project owner has authorized this promotion objective.
-7. After verifying the successful merge and the resulting `main` HEAD, remove obsolete historical branches only; preserve `main` and `design/modern-editorial-overhaul`. Do not claim production readiness until automated and operational release gates have passed.
+6. Review the four commits that landed on `main` after the branch point, integrate them without importing any historical feature branch, resolve conflicts in the canonical branch, and inspect the complete resulting PR diff.
+7. Run all quality gates on the exact final HEAD, then merge PR #3 only when GitHub reports it mergeable and required checks pass.
+8. Verify `main` points to the intended merge result and the site/repository documentation is present. Only then delete obsolete historical branches; preserve `main` and the canonical branch until cleanup is verified. Do not claim production readiness until automated and operational release gates have passed.
 
 ## Verification caveat
 
