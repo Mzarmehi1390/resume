@@ -209,3 +209,17 @@ test("tightens permissions on an existing private notification inbox during load
     assert.equal((await stat(f.filePath)).mode & 0o777, 0o600);
   }
 });
+
+
+test("restricts legacy notification-store permissions before parsing a corrupt snapshot", async (t) => {
+  const f = await fixture();
+  t.after(f.cleanup);
+  await writeFile(f.filePath, "{ invalid", "utf8");
+  if (process.platform !== "win32") await chmod(f.filePath, 0o644);
+
+  const repository = createFileNotificationRepository({ filePath: f.filePath });
+  await assert.rejects(repository.load(), SyntaxError);
+  if (process.platform !== "win32") {
+    assert.equal((await stat(f.filePath)).mode & 0o777, 0o600);
+  }
+});
