@@ -1,3 +1,4 @@
+import { localizeContent } from "./content-localization.js";
 /**
  * In-memory search over published content.
  *
@@ -98,7 +99,7 @@ export function createSearchService({ getProfile, getSite }) {
   }
 
   return Object.freeze({
-    search({ query = "", type = "all", page = 1, limit = 10 } = {}) {
+    search({ query = "", type = "all", page = 1, limit = 10, locale = "fa" } = {}) {
       if (typeof query !== "string" || query.length > 200) throw new TypeError("Search query is invalid");
       if (!Number.isInteger(page) || page < 1) throw new TypeError("Search page must be a positive integer");
       if (!Number.isInteger(limit) || limit < 1 || limit > 50) throw new TypeError("Search limit must be between 1 and 50");
@@ -112,7 +113,8 @@ export function createSearchService({ getProfile, getSite }) {
         return { query: "", type, page, limit, total: 0, pages: 0, items: [] };
       }
 
-      const entries = collectEntries(getProfile(), getSite())
+      const localized = localizeContent({ profile: getProfile(), site: getSite() }, locale);
+      const entries = collectEntries(localized.profile, localized.site)
         .filter((entry) => type === "all" || entry.type === type);
 
       const scored = [];
