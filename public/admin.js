@@ -410,6 +410,7 @@ async function loadStats() {
 }
 let notificationTimer;
 async function loadNotifications() {
+  status($("#notifications-status"), "");
   try {
     const result = await request("/api/notifications?limit=8");
     const container = $("#notifications");
@@ -614,9 +615,9 @@ $("#save-profile").addEventListener("click", async () => {
     status($("#settings-status"), error.message, true);
   }
 });
-$("#refresh-messages").addEventListener("click", () => loadMessages(true).catch((error) => status($("#save-status"), error.message, true)));
-$("#load-more-messages").addEventListener("click", () => loadMessages(false).catch((error) => status($("#save-status"), error.message, true)));
-$("#message-filter").addEventListener("change", () => loadMessages(true).catch((error) => status($("#save-status"), error.message, true)));
+$("#refresh-messages").addEventListener("click", () => loadMessages(true).catch((error) => status($("#messages-status"), error.message, true)));
+$("#load-more-messages").addEventListener("click", () => loadMessages(false).catch((error) => status($("#messages-status"), error.message, true)));
+$("#message-filter").addEventListener("change", () => loadMessages(true).catch((error) => status($("#messages-status"), error.message, true)));
 $("#logout-all").addEventListener("click", async (event) => {
   const button = event.currentTarget;
   if (!window.confirm("از تمام نشست‌های فعال ادمین خارج شوید؟ سایر مرورگرها نیز نیاز به ورود دوباره خواهند داشت.")) return;
