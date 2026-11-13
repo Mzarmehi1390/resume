@@ -69,7 +69,7 @@ npm run dev
 | `POST /api/contact` | عمومی | فرم تماس (نرخ‌محدود + honeypot) |
 | `GET /api/notifications`, `PATCH /:id`, `POST /read-all` | مالک | صندوق اعلان مدیریتی |
 | `GET /uploads/:uuid.ext` | عمومی | تصویر بارگذاری‌شده |
-| `POST /api/admin/login`, `/me`, `/sessions` | مالک | ورود و مدیریت نشست‌های مالک |
+| `POST /api/admin/login`, `/me`, `/sessions`, `/password` | مالک | ورود، نشست‌ها و تغییر امن رمز مالک |
 | `GET/PUT /api/admin/profile`, `/site` | مالک | ویرایش محتوا با `If-Match`/revision |
 | `GET/PATCH /api/admin/messages`, `/stats`, `/export` | مالک | پیام‌ها، آمار و خروجی |
 | `GET/POST/DELETE /api/admin/uploads` | مالک | کتابخانه رسانه |
