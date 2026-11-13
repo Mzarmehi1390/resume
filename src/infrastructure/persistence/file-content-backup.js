@@ -38,6 +38,9 @@ export function createFileContentBackupManager({ directory, contentRepository })
     }
     let backup;
     try {
+      // Secure legacy backups before reading private profile data.
+      await chmod(directory, 0o700);
+      await chmod(join(directory, id), 0o600);
       backup = JSON.parse(await readFile(join(directory, id), "utf8"));
     } catch (error) {
       if (error.code === "ENOENT") {
