@@ -1,3 +1,4 @@
+import { capabilitiesFor } from "../src/domain/roles.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { handleAdminAuthRoute } from "../src/http/routes/admin-auth-routes.js";
@@ -272,7 +273,7 @@ test("returns the authenticated administrator identity and capabilities", async 
   assert.equal(h.calls[0].status, 200);
   assert.equal(h.calls[0].body.user.email, "admin@example.com");
   assert.equal(h.calls[0].body.role, "admin");
-  assert.equal(h.calls[0].body.capabilities.includes("users:manage"), false);
+  assert.deepEqual(h.calls[0].body.capabilities, capabilitiesFor("admin"));
   assert.equal(h.calls[0].body.legacy, false);
 });
 
