@@ -26,8 +26,9 @@ export function createFileMessageRepository({ filePath }) {
         try {
           messages.push(JSON.parse(incompleteTail));
         } catch {
-          // A crash may leave only the final NDJSON record partially written.
-          // Complete records remain strict: malformed newline-terminated lines still fail closed.
+          // Preserve the complete original snapshot before discarding a possibly partial tail.
+          // If preservation fails, recovery fails closed and the source file remains untouched.
+          await preserveDamagedSnapshot(content);
           recoveredTail = true;
         }
       }
@@ -72,6 +73,13 @@ export function createFileMessageRepository({ filePath }) {
       if (error.code === "ENOENT") return [];
       throw error;
     }
+  }
+
+  async function preserveDamagedSnapshot(content) {
+    await mkdir(dirname(filePath), { recursive: true });
+    const recoveryPath = `${filePath}.recovery-${Date.now()}-${randomUUID()}.ndjson`;
+    await writeFile(recoveryPath, content, { encoding: "utf8", mode: 0o600, flag: "wx" });
+    return recoveryPath;
   }
 
   async function writeAllUnsafe(messages) {
