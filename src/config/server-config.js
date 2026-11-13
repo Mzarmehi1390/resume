@@ -92,7 +92,7 @@ export function createServerConfig(env = process.env, rootDirectory = process.cw
     trustProxy: env.TRUST_PROXY === "true",
     trustedProxyHops: parseTrustedProxyHops(env.TRUST_PROXY_HOPS),
     trustedProxyAddresses: parseTrustedProxyAddresses(env.TRUST_PROXY_ADDRESSES),
-    adminPassword: env.ADMIN_PASSWORD || (isProduction ? "" : "change-me-now"),
+    adminPassword: env.ADMIN_PASSWORD || "",
     adminEmail: parseAdminEmail(env.ADMIN_EMAIL),
     adminName: (env.ADMIN_NAME || "Site administrator").slice(0, 120),
     messageRetentionDays: parseMessageRetentionDays(env.MESSAGE_RETENTION_DAYS),
