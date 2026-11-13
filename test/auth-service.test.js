@@ -456,19 +456,21 @@ function scopedFixture() {
 
 test("stores the owning user and role on new sessions", async () => {
   const h = scopedFixture();
-  const token = await h.service.createSession({ userId: "user-1", role: "editor" });
-  assert.deepEqual(h.sessions.get(hashSessionToken(token)), { userId: "user-1", role: "editor", createdAt: 100 });
-  assert.deepEqual(h.service.getSession(token), { userId: "user-1", role: "editor", createdAt: 100, legacy: false });
+  const token = await h.service.createSession({ userId: "owner-1", role: "admin" });
+  assert.deepEqual(h.sessions.get(hashSessionToken(token)), { userId: "owner-1", role: "admin", createdAt: 100 });
+  assert.deepEqual(h.service.getSession(token), { userId: "owner-1", role: "admin", createdAt: 100, legacy: false });
   const [listed] = h.service.listSessions(token);
-  assert.equal(listed.userId, "user-1");
-  assert.equal(listed.role, "editor");
+  assert.equal(listed.userId, "owner-1");
+  assert.equal(listed.role, "admin");
   assert.equal(listed.current, true);
 });
 
 test("rejects sessions without a valid owner or role", async () => {
   const h = scopedFixture();
   await assert.rejects(() => h.service.createSession({ userId: "", role: "editor" }), /valid user ID/);
-  await assert.rejects(() => h.service.createSession({ userId: "user-1", role: "owner" }), /valid role/);
+  await assert.rejects(() => h.service.createSession({ userId: "user-1", role: "owner" }), /active owner role/);
+  await assert.rejects(() => h.service.createSession({ userId: "user-1", role: "editor" }), /active owner role/);
+  await assert.rejects(() => h.service.createSession({ userId: "user-1", role: "member" }), /active owner role/);
   await assert.rejects(() => h.service.createSession("user-1"), /must be an object/);
   assert.equal(h.sessions.size, 0);
 });
@@ -522,15 +524,16 @@ test("restores user sessions when bulk user revocation cannot persist", async ()
 test("revokes legacy and non-owner sessions while preserving the active owner", async () => {
   const h = scopedFixture();
   const owner = await h.service.createSession({ userId: "owner-1", role: "admin" });
-  const editor = await h.service.createSession({ userId: "editor-1", role: "editor" });
   const otherAdmin = await h.service.createSession({ userId: "admin-2", role: "admin" });
+  const editor = "legacy-editor-session-token-with-enough-characters";
   const legacy = "legacy-numeric-session-token-with-enough-characters";
+  h.sessions.set(hashSessionToken(editor), { userId: "editor-1", role: "editor", createdAt: 100 });
   h.sessions.set(hashSessionToken(legacy), 90);
 
   assert.equal(await h.service.revokeSessionsExceptUser("owner-1"), 3);
   assert.equal(h.service.isAuthenticated(owner), true);
-  assert.equal(h.service.isAuthenticated(editor), false);
   assert.equal(h.service.isAuthenticated(otherAdmin), false);
+  assert.equal(h.service.isAuthenticated(editor), false);
   assert.equal(h.service.isAuthenticated(legacy), false);
   assert.equal(h.service.listSessions(owner).length, 1);
 });
@@ -554,7 +557,8 @@ test("restores every session when owner-session cleanup persistence fails", asyn
     now: () => 100
   });
   const owner = await service.createSession({ userId: "owner-1", role: "admin" });
-  const editor = await service.createSession({ userId: "editor-1", role: "editor" });
+  const editor = "legacy-editor-session-for-cleanup-rollback-test";
+  sessions.set(hashSessionToken(editor), { userId: "editor-1", role: "editor", createdAt: 100 });
   fail = true;
   await assert.rejects(() => service.revokeSessionsExceptUser("owner-1"), /disk unavailable/);
   assert.equal(service.isAuthenticated(owner), true);
