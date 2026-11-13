@@ -42,6 +42,11 @@ export async function handleStaticFile(req, res, url, {
     return true;
   }
 
+  if (url.pathname === "/account.html" || url.pathname === "/en/account.html") {
+    sendJson(res, 404, { error: "این مسیر دیگر در دسترس نیست." });
+    return true;
+  }
+
   if (url.pathname.startsWith("/api/")) {
     sendJson(res, 404, { error: "مسیر API پیدا نشد." });
     return true;
