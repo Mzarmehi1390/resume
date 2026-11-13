@@ -243,10 +243,12 @@ function formatMediaBytes(bytes) {
 function mediaUrlIsReferenced(url) {
   const profileForm = $("#profile-form");
   const settingsForm = $("#settings-form");
+  const englishForm = $("#english-content-form");
   const pending = {
     saved: currentSite,
     profile: profileForm ? Object.fromEntries(new FormData(profileForm)) : null,
-    settings: settingsForm ? Object.fromEntries(new FormData(settingsForm)) : null
+    settings: settingsForm ? Object.fromEntries(new FormData(settingsForm)) : null,
+    english: englishForm ? Object.fromEntries(new FormData(englishForm)) : null
   };
   return JSON.stringify(pending).includes(url);
 }
@@ -713,6 +715,7 @@ $("#save-english-content").addEventListener("click", async () => {
     const form = $("#english-content-form");
     const profileOverride = parseOverrideObject(form.elements.profileOverride.value, "پروفایل");
     const siteOverride = parseOverrideObject(form.elements.siteOverride.value, "سایت");
+    status($("#english-content-status"), "در حال ذخیره ترجمه‌ها…");
     const nextSite = {
       ...currentSite,
       profile: {
