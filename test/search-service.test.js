@@ -94,6 +94,19 @@ test("search result links point to real section anchors", () => {
   assert.equal(experience.href, "/about.html#experience-1");
 });
 
+test("experience search anchors stay aligned when blank CMS entries are filtered", () => {
+  const profileWithBlankEntry = {
+    ...profile,
+    experience: [{ period: "", company: "", role: "", description: "" }, ...profile.experience]
+  };
+  const search = createSearchService({
+    getProfile: () => profileWithBlankEntry,
+    getSite: () => site
+  });
+  const result = search.search({ query: "استودیو", type: "experience" });
+  assert.equal(result.items[0].href, "/about.html#experience-1");
+});
+
 test("paginates results with bounded page metadata", () => {
   const first = service().search({ query: "طراحی", page: 1, limit: 1 });
   assert.equal(first.limit, 1);
