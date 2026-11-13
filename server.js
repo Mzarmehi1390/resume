@@ -8,6 +8,7 @@ import { can, isStaff } from "./src/domain/roles.js";
 import { createFileMessageRepository } from "./src/infrastructure/persistence/file-message-repository.js";
 import { createFileContentRepository } from "./src/infrastructure/persistence/file-content-repository.js";
 import { createFileUserRepository } from "./src/infrastructure/persistence/file-user-repository.js";
+import { ensureSingleOwner } from "./src/infrastructure/persistence/single-owner-migration.js";
 import { createFileNotificationRepository } from "./src/infrastructure/persistence/file-notification-repository.js";
 import { createFileUploadStore } from "./src/infrastructure/storage/file-upload-store.js";
 import { createFileContentBackupManager } from "./src/infrastructure/persistence/file-content-backup.js";
@@ -202,17 +203,30 @@ const userService = createUserService({
   onAudit: (entry) => log("warn", "user.audit", entry)
 });
 
-if (userRepository.count() === 0) {
-  if (adminPassword) {
-    try {
-      const bootstrapAdmin = await userService.bootstrapAdmin({ email: adminEmail, password: adminPassword, name: adminName });
-      if (bootstrapAdmin) log("info", "users.bootstrap_admin_created", { userId: bootstrapAdmin.id, email: bootstrapAdmin.email });
-    } catch (error) {
-      log("error", "users.bootstrap_failed", { error: error.message, reason: error.reason });
-    }
-  } else {
-    log("warn", "users.admin_unconfigured", { message: "Set ADMIN_PASSWORD (and optionally ADMIN_EMAIL) to enable staff login." });
+const ownerProvisioning = await ensureSingleOwner({
+  repository: userRepository,
+  usersFile,
+  backupDirectory: join(dataDir, "backups"),
+  adminEmail,
+  explicitOwnerEmail: Boolean(process.env.ADMIN_EMAIL?.trim()),
+  adminPassword,
+  adminName,
+  hashPassword
+});
+if (ownerProvisioning.status === "ready") {
+  if (ownerProvisioning.created) {
+    log("info", "users.owner_created", { userId: ownerProvisioning.owner.id, email: ownerProvisioning.owner.email });
   }
+  if (ownerProvisioning.migrated) {
+    log("warn", "users.single_owner_migrated", {
+      userId: ownerProvisioning.owner.id,
+      backupPath: ownerProvisioning.backupPath
+    });
+  }
+  const revokedSessions = await authService.revokeSessionsExceptUser(ownerProvisioning.owner.id);
+  if (revokedSessions > 0) log("info", "sessions.non_owner_revoked", { count: revokedSessions });
+} else {
+  log("warn", "users.admin_unconfigured", { message: "Set ADMIN_PASSWORD (and optionally ADMIN_EMAIL) to enable owner login." });
 }
 
 const notificationRepository = createFileNotificationRepository({ filePath: notificationsFile });
