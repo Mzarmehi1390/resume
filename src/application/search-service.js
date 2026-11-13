@@ -77,7 +77,7 @@ function collectEntries(profile, site) {
       excerpt: item.description,
       meta: item.period,
       tags: [],
-      href: `/#experience-${index + 1}`
+      href: `/about.html#experience-${index + 1}`
     });
   }
   for (const [index, stat] of (profile.stats || []).entries()) {
