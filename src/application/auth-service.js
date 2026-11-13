@@ -215,6 +215,27 @@ export function createAuthService({ sessionStore, persistSessions, createToken, 
       });
     },
 
+    /** Remove legacy and non-owner sessions while preserving this active owner's sessions. */
+    revokeSessionsExceptUser(ownerId) {
+      return serializeMutation(async () => {
+        if (typeof ownerId !== "string" || !ownerId) throw new TypeError("Owner user ID is required");
+        const keys = [...sessionStore.sessions.entries()]
+          .filter(([, value]) => typeof value !== "object" || value.userId !== ownerId || value.role !== "admin")
+          .map(([key]) => key);
+        if (keys.length === 0) return 0;
+        const before = snapshotSessions();
+        for (const key of keys) sessionStore.sessions.delete(key);
+        try {
+          await persistSessions();
+        } catch (error) {
+          restoreSessions(before);
+          throw error;
+        }
+        prunePublicSessionIds();
+        return keys.length;
+      });
+    },
+
     revokeAllSessions() {
       return serializeMutation(async () => {
         if (sessionStore.sessions.size === 0) return 0;
