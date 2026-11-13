@@ -117,7 +117,9 @@ test("fails closed instead of overwriting a corrupt user store", async (t) => {
   await assert.rejects(() => f.repository.load(), /invalid/);
 
   await writeFile(f.filePath, "{ not json", "utf8");
+  if (process.platform !== "win32") await chmod(f.filePath, 0o644);
   await assert.rejects(() => f.repository.load(), SyntaxError);
+  if (process.platform !== "win32") assert.equal((await stat(f.filePath)).mode & 0o777, 0o600);
 
   const duplicate = await user();
   await writeFile(f.filePath, JSON.stringify({
