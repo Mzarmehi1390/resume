@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { createServer } from "node:net";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -165,8 +165,14 @@ try {
   assert.ok((await page.locator("#media-usage").innerText()).includes("کیلوبایت"));
 
   const axePath = require.resolve("axe-core/axe.min.js");
+  const axeSource = await readFile(axePath, "utf8");
+  await page.route(origin + "/__axe_smoke__.js", (route) => route.fulfill({
+    status: 200,
+    contentType: "application/javascript; charset=utf-8",
+    body: axeSource
+  }));
   await page.goto(origin + "/", { waitUntil: "domcontentloaded" });
-  await page.addScriptTag({ path: axePath });
+  await page.addScriptTag({ url: origin + "/__axe_smoke__.js" });
   const axe = await page.evaluate(async () => window.axe.run(document, {
     runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"] }
   }));
