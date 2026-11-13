@@ -408,3 +408,50 @@ test("selective session revocation rejects untrusted origins", async () => {
   assert.equal(h.calls[0].status, 403);
   assert.equal(h.sessions.size, 1);
 });
+
+
+test("rejects non-object password-change JSON bodies as client errors", async () => {
+  for (const body of [null, [], "invalid", 42]) {
+    let changePasswordCalled = false;
+    const h = harness({ readBody: async () => body });
+    const token = await h.dependencies.authService.createSession({ userId: ADMIN.id, role: "admin" });
+    h.dependencies.cookies = () => ({ admin_session: token });
+    h.dependencies.userService.changePassword = async () => {
+      changePasswordCalled = true;
+      return { ok: true, user: ADMIN };
+    };
+
+    await handleAdminAuthRoute(
+      { method: "POST" },
+      h.response,
+      new URL("http://localhost/api/admin/password"),
+      h.dependencies
+    );
+
+    assert.equal(h.calls[0].status, 400, `body ${String(body)} should be rejected as invalid input`);
+    assert.equal(changePasswordCalled, false);
+    assert.equal(h.headers["Set-Cookie"], undefined);
+  }
+});
+
+test("rejects non-object login JSON bodies without authenticating", async () => {
+  for (const body of [null, [], "invalid", 42]) {
+    let authenticateCalled = false;
+    const h = harness({
+      readBody: async () => body,
+      userService: {
+        async authenticate() {
+          authenticateCalled = true;
+          return { ok: true, user: ADMIN, role: "admin" };
+        },
+        getById(id) { return id === ADMIN.id ? ADMIN : null; }
+      }
+    });
+
+    await handleAdminAuthRoute({ method: "POST" }, h.response, loginUrl, h.dependencies);
+
+    assert.equal(h.calls[0].status, 400);
+    assert.equal(authenticateCalled, false);
+    assert.equal(h.sessions.size, 0);
+  }
+});
