@@ -37,31 +37,51 @@ async function request(url, options = {}, timeoutMs = 10_000) {
   }
 }
 
+function activateTab(name) {
+  const tabs = [...document.querySelectorAll("[data-auth-tab]")];
+  const selected = tabs.find((tab) => tab.dataset.authTab === name);
+  if (!selected) return;
+
+  tabs.forEach((tab) => {
+    const active = tab === selected;
+    tab.classList.toggle("active", active);
+    tab.setAttribute("aria-selected", String(active));
+    tab.tabIndex = active ? 0 : -1;
+  });
+  $("#login-form").hidden = name !== "login";
+  $("#register-form").hidden = name !== "register";
+}
+
 function showAuth(message = "", isError = false) {
   authView.hidden = false;
   dashboardView.hidden = true;
+  activateTab("login");
+  authStatus.textContent = "";
+  authStatus.className = "";
   if (message) setStatus(authStatus, message, isError);
   document.title = "ورود به حساب — پورتفولیو";
 }
 
-function activateTab(name) {
-  document.querySelectorAll("[data-auth-tab]").forEach((tab) => {
-    const active = tab.dataset.authTab === name;
-    tab.classList.toggle("active", active);
-    tab.setAttribute("aria-selected", String(active));
-  });
-  $("#login-form").hidden = name !== "login";
-  $("#register-form").hidden = name !== "register";
-  const firstField = (name === "login" ? $("#login-form") : $("#register-form")).querySelector("input");
-  firstField?.focus();
-}
-
-document.querySelectorAll("[data-auth-tab]").forEach((tab) => {
+const authTabs = [...document.querySelectorAll("[data-auth-tab]")];
+authTabs.forEach((tab) => {
   tab.addEventListener("click", () => {
     authStatus.textContent = "";
     activateTab(tab.dataset.authTab);
   });
+  tab.addEventListener("keydown", (event) => {
+    if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+    event.preventDefault();
+    const index = authTabs.indexOf(tab);
+    const rtl = document.documentElement.dir === "rtl";
+    const delta = rtl ? (event.key === "ArrowLeft" ? 1 : -1) : (event.key === "ArrowRight" ? 1 : -1);
+    const nextIndex = event.key === "Home" ? 0
+      : event.key === "End" ? authTabs.length - 1
+      : (index + delta + authTabs.length) % authTabs.length;
+    authTabs[nextIndex].focus();
+    activateTab(authTabs[nextIndex].dataset.authTab);
+  });
 });
+activateTab(authTabs.find((tab) => tab.getAttribute("aria-selected") === "true")?.dataset.authTab || "login");
 
 let currentUser = null;
 let capabilities = [];
@@ -252,6 +272,7 @@ $("#logout").addEventListener("click", async () => {
     /* The cookie is cleared locally even if the server call failed. */
   }
   $("#login-form").reset();
+  $("#register-form").reset();
   showAuth("از حساب خارج شدید.");
 });
 
