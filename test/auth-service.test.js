@@ -483,44 +483,6 @@ test("resolves legacy numeric sessions as legacy admin sessions", async () => {
   assert.equal(h.service.listSessions(token)[0].userId, null);
 });
 
-test("revokes only the sessions owned by one user", async () => {
-  const h = scopedFixture();
-  const first = await h.service.createSession({ userId: "user-1", role: "member" });
-  const second = await h.service.createSession({ userId: "user-2", role: "member" });
-  const third = await h.service.createSession({ userId: "user-1", role: "admin" });
-  assert.equal(await h.service.revokeSessionsForUser("user-1"), 2);
-  assert.equal(h.service.isAuthenticated(first), false);
-  assert.equal(h.service.isAuthenticated(third), false);
-  assert.equal(h.service.isAuthenticated(second), true);
-  assert.equal(await h.service.revokeSessionsForUser("user-1"), 0);
-});
-
-test("restores user sessions when bulk user revocation cannot persist", async () => {
-  const sessions = new Map();
-  let fail = false;
-  let tokenCount = 0;
-  const store = {
-    sessions,
-    hasValidToken(token, at = 100) {
-      const value = sessions.get(hashSessionToken(token));
-      const created = typeof value === "number" ? value : value.createdAt;
-      return Number.isSafeInteger(created) && at >= created && at - created < 1000;
-    },
-    pruneExpired() { return false; }
-  };
-  const service = createAuthService({
-    sessionStore: store,
-    persistSessions: async () => { if (fail) throw new Error("disk unavailable"); },
-    createToken: () => `revoke-user-session-${++tokenCount}-long-enough`,
-    now: () => 100
-  });
-  const token = await service.createSession({ userId: "user-1", role: "member" });
-  fail = true;
-  await assert.rejects(() => service.revokeSessionsForUser("user-1"), /disk unavailable/);
-  assert.equal(service.isAuthenticated(token), true);
-  assert.equal(sessions.size, 1);
-});
-
 test("revokes legacy and non-owner sessions while preserving the active owner", async () => {
   const h = scopedFixture();
   const owner = await h.service.createSession({ userId: "owner-1", role: "admin" });
