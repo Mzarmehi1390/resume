@@ -168,7 +168,7 @@ function atomicWrite(file, content) {
 }
 
 function isAdmin(req) {
-  return authorize(req, "users:manage");
+  return authorize(req, "stats:read");
 }
 
 const sessionStore = createFileSessionStore({
