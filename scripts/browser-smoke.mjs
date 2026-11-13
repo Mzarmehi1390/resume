@@ -143,8 +143,8 @@ try {
   assert.ok(englishText.includes("Browser QA Owner"));
   assert.ok(englishText.includes("Browser QA tagline"));
   assert.ok((await page.title()).includes("Browser QA Role"));
-  const englishSwitchName = await page.locator(".lang-switch").getAttribute("aria-label");
-  assert.ok(englishSwitchName?.includes("FA"), "English locale switch accessible name: " + JSON.stringify(englishSwitchName));
+  const englishSwitchText = await page.locator(".lang-switch").textContent();
+  assert.ok(englishSwitchText?.includes("FA") && englishSwitchText.includes("Switch language"));
   const searchResult = await page.evaluate(async () => {
     const response = await fetch("/api/search?q=Browser%20QA&lang=en");
     return { status: response.status, body: await response.json() };
@@ -172,8 +172,8 @@ try {
   axeScriptPath = resolve(root, "public", "__axe-smoke-" + process.pid + ".js");
   await writeFile(axeScriptPath, axeSource, { flag: "wx" });
   await page.goto(origin + "/?browser-smoke=" + Date.now(), { waitUntil: "domcontentloaded" });
-  const persianSwitchName = await page.locator(".lang-switch").getAttribute("aria-label");
-  assert.ok(persianSwitchName?.includes("EN"), "Persian locale switch accessible name: " + JSON.stringify(persianSwitchName));
+  const persianSwitchText = await page.locator(".lang-switch").textContent();
+  assert.ok(persianSwitchText?.includes("EN") && persianSwitchText.includes("تغییر زبان"));
   await page.addScriptTag({ url: origin + "/__axe-smoke-" + process.pid + ".js" });
   const axe = await page.evaluate(async () => window.axe.run(document, {
     runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"] }
