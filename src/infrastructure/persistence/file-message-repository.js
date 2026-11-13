@@ -87,7 +87,7 @@ export function createFileMessageRepository({ filePath }) {
     const temporaryPath = `${filePath}.${process.pid}.${randomUUID()}.tmp`;
     const content = messages.map((message) => JSON.stringify(message)).join("\n");
     try {
-      await writeFile(temporaryPath, content ? content + "\n" : "", { encoding: "utf8", mode: 0o600 });
+      await writeFile(temporaryPath, content ? content + "\n" : "", { encoding: "utf8", mode: 0o600, flag: "wx" });
       await rename(temporaryPath, filePath);
     } catch (error) {
       await rm(temporaryPath, { force: true }).catch(() => {});
