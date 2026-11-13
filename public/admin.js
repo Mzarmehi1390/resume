@@ -250,10 +250,12 @@ async function loadDashboard() {
     dashboard.hidden = false;
     dashboard.focus();
     await loadIdentity();
-    await loadMessages();
-    await loadStats();
-    await loadSessions();
-    await loadNotifications();
+    await Promise.all([
+      loadMessages().catch((error) => status($("#messages-status"), error.message, true)),
+      loadStats().catch((error) => status($("#metrics-status"), error.message, true)),
+      loadSessions().catch((error) => status($("#sessions-status"), error.message, true)),
+      loadNotifications()
+    ]);
     clearInterval(notificationTimer);
     notificationTimer = setInterval(loadNotifications, 60_000);
     if (can("backups:manage")) {
@@ -264,7 +266,7 @@ async function loadDashboard() {
         status($("#backup-status"), error.message, true);
       }
     }
-    if (can("users:manage")) await loadUsers();
+    if (can("users:manage")) await loadUsers().catch((error) => status($("#user-status"), error.message, true));
   } catch (error) {
     loginView.hidden = false;
     dashboard.hidden = true;
@@ -272,6 +274,7 @@ async function loadDashboard() {
   }
 }
 async function loadSessions() {
+  status($("#sessions-status"), "");
   const result = await request("/api/admin/sessions");
   const container = $("#active-sessions");
   container.replaceChildren();
@@ -294,13 +297,13 @@ async function loadSessions() {
         await request("/api/admin/sessions/" + encodeURIComponent(session.id), { method: "DELETE" });
         if (session.current) location.reload();
         else await loadSessions();
-      } catch (error) { status($("#backup-status"), error.message, true); revoke.disabled = false; }
+      } catch (error) { status($("#sessions-status"), error.message, true); revoke.disabled = false; }
     });
     row.append(detail, revoke);
     container.append(row);
   }
 }
-$("#refresh-sessions").addEventListener("click", () => loadSessions().catch((error) => status($("#backup-status"), error.message, true)));
+$("#refresh-sessions").addEventListener("click", () => loadSessions().catch((error) => status($("#sessions-status"), error.message, true)));
 
 let messageBackupPreview = null;
 async function refreshMessageBackups() {
@@ -369,6 +372,7 @@ let messageTotal = 0;
 const messagePageSize = 20;
 function renderMessages() {
   $("#messages").innerHTML = messageItems.length ? messageItems.map((item) => `<article class="message"><strong>${escapeHtml(item.name)}</strong><a href="mailto:${escapeHtml(item.email)}">${escapeHtml(item.email)}</a><time>${new Date(item.createdAt).toLocaleString("fa-IR")} · ${escapeHtml(item.status || "unread")}</time><p>${escapeHtml(item.message)}</p><div class="message-actions"><button class="ghost message-action" data-id="${escapeHtml(item.id)}" data-status="read">علامت‌گذاری به‌عنوان خوانده‌شده</button><button class="ghost message-action" data-id="${escapeHtml(item.id)}" data-status="archived">بایگانی</button><button class="ghost message-delete" data-id="${escapeHtml(item.id)}">حذف</button></div></article>`).join("") : "<p class=\"muted\">پیامی با این فیلتر پیدا نشد.</p>";
+  status($("#messages-status"), "");
   $("#message-count").textContent = `نمایش ${messageItems.length} از ${messageTotal} پیام`;
   $("#load-more-messages").hidden = messageItems.length >= messageTotal;
   document.querySelectorAll(".message-action").forEach((button) => button.addEventListener("click", async () => {
@@ -377,7 +381,7 @@ function renderMessages() {
       await request(`/api/admin/messages/${encodeURIComponent(button.dataset.id)}`, { method: "PATCH", body: JSON.stringify({ status: button.dataset.status }) });
       await loadMessages(true);
       await loadStats();
-    } catch (error) { status($("#save-status"), error.message, true); button.disabled = false; }
+    } catch (error) { status($("#messages-status"), error.message, true); button.disabled = false; }
   }));
   document.querySelectorAll(".message-delete").forEach((button) => button.addEventListener("click", async () => {
     if (!window.confirm("این پیام برای همیشه حذف شود؟ این عملیات قابل بازگشت نیست.")) return;
@@ -386,10 +390,11 @@ function renderMessages() {
       await request(`/api/admin/messages/${encodeURIComponent(button.dataset.id)}`, { method: "DELETE" });
       await loadMessages(true);
       await loadStats();
-    } catch (error) { status($("#save-status"), error.message, true); button.disabled = false; }
+    } catch (error) { status($("#messages-status"), error.message, true); button.disabled = false; }
   }));
 }
 async function loadMessages(reset = true) {
+  status($("#messages-status"), "");
   if (reset) messageItems = [];
   const filter = $("#message-filter").value;
   const query = new URLSearchParams({ limit: String(messagePageSize), offset: String(messageItems.length), status: filter });
@@ -399,6 +404,7 @@ async function loadMessages(reset = true) {
   renderMessages();
 }
 async function loadStats() {
+  status($("#metrics-status"), "");
   const [stats, metrics] = await Promise.all([request("/api/admin/stats"), request("/metrics")]);
   $("#metrics").innerHTML = `<div class="metric"><strong>${stats.messages.total}</strong><span>کل پیام‌ها</span></div><div class="metric"><strong>${stats.messages.unread}</strong><span>خوانده‌نشده</span></div><div class="metric"><strong>${metrics.uptimeSeconds}</strong><span>ثانیه uptime</span></div><div class="metric"><strong>${metrics.requests}</strong><span>درخواست‌ها</span></div><div class="metric"><strong>${metrics.errors}</strong><span>خطاهای سرور</span></div>`;
 }
@@ -440,7 +446,7 @@ async function loadNotifications() {
             await request(`/api/notifications/${encodeURIComponent(item.id)}`, { method: "PATCH", body: JSON.stringify({ read: true }) });
             await loadNotifications();
           } catch (error) {
-            status($("#backup-status"), error.message, true);
+            status($("#notifications-status"), error.message, true);
             button.disabled = false;
           }
         });
@@ -450,6 +456,7 @@ async function loadNotifications() {
       container.append(row);
     }
   } catch (error) {
+    status($("#notifications-status"), error.message, true);
     $("#notifications").textContent = error.message;
   }
 }
@@ -458,7 +465,7 @@ $("#mark-notifications-read").addEventListener("click", async () => {
     await request("/api/notifications/read-all", { method: "POST", body: "{}" });
     await loadNotifications();
   } catch (error) {
-    status($("#backup-status"), error.message, true);
+    status($("#notifications-status"), error.message, true);
   }
 });
 
