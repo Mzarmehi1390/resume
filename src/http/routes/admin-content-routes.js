@@ -55,8 +55,8 @@ export async function handleAdminContentRoutes(req, res, url, dependencies) {
       const nextSite = await readBody(req, CONTENT_BODY_LIMIT_BYTES);
       if (!validSite(nextSite) || (nextSite.profile && !validProfile(nextSite.profile))) return respond(sendJson, res, 400, { error: "ساختار محتوای سایت معتبر نیست." });
       if (!Number.isSafeInteger(nextSite.revision) || nextSite.revision < 1) return respond(sendJson, res, 428, { error: "نسخهٔ محتوا ارسال نشده است. صفحه را تازه‌سازی کنید." });
-      // Branding and navigation are administrator-only settings; editors may
-      // change content but must not silently alter the site identity.
+      // Keep branding/navigation behind the explicit settings capability; the
+      // current single-owner policy grants it only to the active site owner.
       const currentSite = getSite();
       if (!authorize(req, "settings:write") && (
         JSON.stringify(nextSite.settings) !== JSON.stringify(currentSite.settings) ||
