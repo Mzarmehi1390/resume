@@ -164,7 +164,7 @@ test("rejects an editor account from the single-owner admin login", async () => 
   assert.deepEqual(h.auditEvents, ["auth.login.denied_role"]);
 });
 
-test("refuses a member account in the staff login endpoint", async () => {
+test("refuses a legacy member account in the owner login endpoint", async () => {
   const h = harness({ readBody: async () => ({ email: "member@example.com", password: "correct-password" }) });
   await handleAdminAuthRoute({ method: "POST" }, h.response, loginUrl, h.dependencies);
   assert.equal(h.calls[0].status, 403);
