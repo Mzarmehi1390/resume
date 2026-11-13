@@ -16,7 +16,7 @@ Last reviewed: 2026-11-13 (refreshed after latest persistence hardening and PR c
 | Branch | Head |
 | --- | --- |
 | `main` | `4637e7cb93c15a340a65ef5c38bb145bcf8ee186` |
-| `design/modern-editorial-overhaul` | `eb6ed81ba6b3bcd72a85e0b904bd509b624c6282` (before this documentation commit) |
+| `design/modern-editorial-overhaul` | `e50021934ffe2f9c8425793d62ca98e4413495ac` (snapshot before the latest handoff refresh) |
 | `codex/stabilize-deploy-defaults-20261110` | historical; not selected for integration |
 | `content/sample-portfolio-profile` | historical; not selected for integration |
 
@@ -34,7 +34,7 @@ The canonical editorial branch defines the product direction:
 
 ## Current comparison (2026-11-13)
 
-- `main...design/modern-editorial-overhaul`: `diverged`, 521 commits ahead and 4 commits behind.
+- `main...design/modern-editorial-overhaul`: `diverged`, 534 commits ahead and 4 commits behind.
 - PR #3 currently reports `mergeable=false`; do not merge or force-update either branch until the four commits added to `main` have been reviewed and the conflict resolution is validated.
 - The four post-branch-point commits on `main` are documentation-only: they add `docs/AI-HANDOFF.md` and `docs/PROJECT-STATUS.md`, then update `README.md` and `docs/DEVELOPMENT-HANDOFF.md`. These overlap with the canonical branch's `docs/AI_HANDOFF.md`, README, and development handoff. Prefer the canonical single-owner/product decisions and current branch documentation; do not copy stale multi-user assumptions from `main`.
 - Exact-HEAD workflow lookup returned no runs and the commit status API returned no status contexts. Tests and browser checks have not been executed in this environment.
