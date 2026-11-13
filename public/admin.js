@@ -837,7 +837,17 @@ $("#logout-all").addEventListener("click", async (event) => {
     button.disabled = false;
   }
 });
-$("#logout").addEventListener("click", async () => { await request("/api/admin/logout", { method: "POST" }); location.reload(); });
+$("#logout").addEventListener("click", async (event) => {
+  const button = event.currentTarget;
+  button.disabled = true;
+  try {
+    await request("/api/admin/logout", { method: "POST" });
+    location.reload();
+  } catch (error) {
+    status($("#save-status"), error.message, true);
+    button.disabled = false;
+  }
+});
 $("#export-data").addEventListener("click", async () => { try { const data = await request("/api/admin/export"); const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }); const link = document.createElement("a"); link.href = URL.createObjectURL(blob); link.download = `portfolio-backup-${new Date().toISOString().slice(0, 10)}.json`; link.click(); URL.revokeObjectURL(link.href); } catch (error) { status($("#save-status"), error.message, true); } });
 
 loadDashboard();
