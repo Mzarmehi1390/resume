@@ -274,6 +274,39 @@ test("returns the authenticated administrator identity and capabilities", async 
   assert.equal(h.calls[0].body.legacy, false);
 });
 
+test("changes the owner password, revokes every session, and expires the cookie", async () => {
+  const h = harness({ readBody: async () => ({
+    currentPassword: "correct-current-password",
+    newPassword: "a-new-owner-password"
+  }) });
+  const token = await h.dependencies.authService.createSession({ userId: ADMIN.id, role: "admin" });
+  h.dependencies.cookies = () => ({ admin_session: token });
+  h.dependencies.userService.changePassword = async ({ userId, currentPassword, newPassword }) => {
+    assert.equal(userId, ADMIN.id);
+    assert.equal(currentPassword, "correct-current-password");
+    assert.equal(newPassword, "a-new-owner-password");
+    await h.dependencies.authService.revokeAllSessions();
+    return { ok: true, user: ADMIN };
+  };
+  await handleAdminAuthRoute({ method: "POST" }, h.response, new URL("http://localhost/api/admin/password"), h.dependencies);
+  assert.equal(h.calls[0].status, 200);
+  assert.equal(h.sessions.size, 0);
+  assert.match(h.headers["Set-Cookie"], /Max-Age=0$/);
+  assert.deepEqual(h.auditEvents, ["auth.password_change.succeeded"]);
+});
+
+test("does not revoke the owner session when the current password is incorrect", async () => {
+  const h = harness({ readBody: async () => ({ currentPassword: "wrong", newPassword: "a-new-owner-password" }) });
+  const token = await h.dependencies.authService.createSession({ userId: ADMIN.id, role: "admin" });
+  h.dependencies.cookies = () => ({ admin_session: token });
+  h.dependencies.userService.changePassword = async () => ({ ok: false, reason: "INVALID_CREDENTIALS" });
+  await handleAdminAuthRoute({ method: "POST" }, h.response, new URL("http://localhost/api/admin/password"), h.dependencies);
+  assert.equal(h.calls[0].status, 403);
+  assert.equal(h.dependencies.authService.isAuthenticated(token), true);
+  assert.equal(h.headers["Set-Cookie"], undefined);
+  assert.deepEqual(h.auditEvents, ["auth.password_change.failed"]);
+});
+
 test("logout-all revokes every remaining session and expires the owner cookie", async () => {
   const h = harness();
   const first = await h.dependencies.authService.createSession({ userId: "admin-1", role: "admin" });
