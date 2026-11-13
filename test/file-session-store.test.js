@@ -159,3 +159,21 @@ test("keeps legacy numeric and user-scoped records side by side", async () => {
     { key: scopedHash, userId: "user-2", role: "admin", createdAt: 20 }
   ]);
 });
+
+
+test("restricts session snapshot permissions before parsing persisted tokens", async () => {
+  const calls = [];
+  const store = createFileSessionStore({
+    filePath: "/data/sessions.json",
+    sessions: new Map(),
+    exists: () => true,
+    readFile: async () => { calls.push("read"); return "{"; },
+    mkdir: async () => {},
+    atomicWrite: async () => {},
+    chmod: async (path, mode) => calls.push(["chmod", path, mode]),
+    log: () => {}
+  });
+
+  await assert.rejects(store.load(), SyntaxError);
+  assert.deepEqual(calls, [["chmod", "/data/sessions.json", 0o600], "read"]);
+});
