@@ -24,6 +24,7 @@ export async function handleAdminAuthRoute(req, res, url, {
   cookies,
   authService,
   userService,
+  ownerEmail = "",
   audit = () => {},
   loginRateLimiter,
   maxLoginAttempts,
@@ -56,7 +57,8 @@ export async function handleAdminAuthRoute(req, res, url, {
 
     try {
       const body = await readBody(req);
-      const email = typeof body.email === "string" ? body.email.trim() : "";
+      const suppliedEmail = typeof body.email === "string" ? body.email.trim() : "";
+      const email = suppliedEmail || (typeof ownerEmail === "string" ? ownerEmail.trim() : "");
       const password = typeof body.password === "string" ? body.password : "";
       if (!isValidEmail(email) || !password) {
         audit(req, "auth.login.failed");
