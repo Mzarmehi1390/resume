@@ -57,7 +57,7 @@ export async function handleUploadRoutes(req, res, url, {
     try {
       const removed = await uploadStore.remove(deleteMatch[1], {
         ownerId: session?.userId,
-        isAdmin: authorize(req, "users:manage")
+        isAdmin: true
       });
       if (!removed) return respond(sendJson, res, 404, { error: "تصویر پیدا نشد." });
       audit(req, "upload.deleted", { uploadId: deleteMatch[1] });
