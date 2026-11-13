@@ -258,3 +258,20 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 .media-card-actions button { width: 100%; padding-inline: 8px; font-size: 12px; }
 .media-card-actions .danger { color: var(--admin-danger); border: 1px solid var(--line); }
 .media-card-actions .danger:hover:not(:disabled) { background: var(--admin-danger); color: #fff; }
+
+
+.english-content-panel { grid-column: 1 / -1; }
+.json-editor {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 280px;
+  direction: ltr;
+  text-align: left;
+  font: 12px/1.65 ui-monospace, SFMono-Regular, Consolas, monospace;
+  tab-size: 2;
+  white-space: pre;
+  overflow: auto;
+}
+.json-help { margin-block: 16px; padding: 12px; border: 1px solid var(--line); border-radius: 10px; }
+.json-help summary { cursor: pointer; color: var(--accent); }
+.json-help pre { max-width: 100%; overflow-x: auto; white-space: pre-wrap; overflow-wrap: anywhere; direction: ltr; text-align: left; color: var(--admin-ink); }
