@@ -75,6 +75,36 @@ function harness(overrides = {}) {
 const loginUrl = new URL("http://localhost/api/admin/login");
 const logoutUrl = new URL("http://localhost/api/admin/logout");
 const logoutAllUrl = new URL("http://localhost/api/admin/logout-all");
+const meUrl = new URL("http://localhost/api/admin/me");
+
+test("rejects a stale owner session after the persisted owner is no longer an active admin", async () => {
+  const changedOwner = { ...ADMIN, role: "editor" };
+  const h = harness({
+    userService: {
+      async authenticate() { return { ok: true, user: ADMIN, role: "admin" }; },
+      getById(id) { return id === ADMIN.id ? changedOwner : null; }
+    }
+  });
+  const token = await h.dependencies.authService.createSession({ userId: ADMIN.id, role: "admin" });
+  h.dependencies.cookies = () => ({ admin_session: token });
+  await handleAdminAuthRoute({ method: "GET" }, h.response, meUrl, h.dependencies);
+  assert.equal(h.calls[0].status, 401);
+});
+
+test("rejects an owner session when the persisted owner account is disabled", async () => {
+  const disabledOwner = { ...ADMIN, status: "disabled" };
+  const h = harness({
+    userService: {
+      async authenticate() { return { ok: true, user: ADMIN, role: "admin" }; },
+      getById(id) { return id === ADMIN.id ? disabledOwner : null; }
+    }
+  });
+  const token = await h.dependencies.authService.createSession({ userId: ADMIN.id, role: "admin" });
+  h.dependencies.cookies = () => ({ admin_session: token });
+  await handleAdminAuthRoute({ method: "GET" }, h.response, meUrl, h.dependencies);
+  assert.equal(h.calls[0].status, 401);
+});
+
 
 test("session cookie and server use the same whole-second lifetime", () => {
   assert.equal(SESSION_COOKIE_MAX_AGE_SECONDS, SESSION_TTL_MS / 1000);
