@@ -82,3 +82,14 @@
 - Full CI passed on commit `d3edada0b10dc6e036880d73c646e4cf878d32bc`: Node.js 22, Node.js 24, and Docker image build.
 - Task 2 implementation is complete. Task 3 contract/feedback audit is complete: private CMS endpoints revalidate the persisted owner, panel loading/empty/error states were reviewed, content and backup writes retain revision/checksum guards, notification links are restricted to same-origin destinations, and logout failures now surface feedback. Legacy staff/member/account UI and contact-message account associations are absent.
 - Full CI for the combined media + bilingual CMS implementation passed on code commit `3d7fcc26b49e997bcc93c65aeeb2687099f687ce`: 306 tests on Node.js 22/24, `npm run check`, and Docker image build. The complete CI matrix also passed on branch head `9c8ccdd666eab4aaa582278c17afe2b674a44987`; this plan update is documentation-only. The remaining Task 4 release gate is manual browser QA with real data; no merge or deployment has occurred.
+
+
+### Browser and accessibility regression coverage
+
+- Added a Chromium/Playwright CI job with isolated temporary data and a one-time owner account; the test process cleans up its temporary data and temporary axe asset.
+- The browser suite renders 10 public routes at 320px, 768px, and 1440px; exercises mobile header search/menu; checks owner login, responsive CMS layout, keyboard tab navigation, English override save/SSR/search, and media upload/selection/reference deletion protection.
+- axe identified a serious WCAG label-in-name mismatch on the language switch. The fix now composes the visible locale code with a localized visually-hidden explanation, allowing the generic client i18n translator to update the hidden text without overwriting the accessible name.
+- Bumped the service-worker shell cache to v12 for the public i18n asset change.
+- Last fully green standard CI before adding the browser job: commit `9b754c70983c1d042028dc46d684579d11e3e461`, 307 tests, Node.js 22/24, syntax checks, and Docker build.
+- Current head `a5cff8bb60558d8653e0b02eb9b8d947fce9ec24` has no valid CI result yet: recent Actions runs created jobs with `runner_id=0`, zero steps, and no logs. Treat as infrastructure/runner unavailability, not a passing run or a verified code failure. Re-run when a runner is available.
+- Still required: Lighthouse, manual screen-reader/visual review, real-content review, and a complete green CI run on the final PR head.
