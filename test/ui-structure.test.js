@@ -33,7 +33,7 @@ test("CMS tab buttons and panels expose matching accessible relationships", asyn
   assert.match(script, /const rtl = document\.documentElement\.dir === "rtl"/);
 });
 
-test("language switch accessible name includes its visible locale code", () => {
+test("language switch accessible name combines its visible code and localized explanation", () => {
   const labels = {
     "theme.toggle": "Change theme",
     "search.label": "Search",
@@ -48,14 +48,14 @@ test("language switch accessible name includes its visible locale code", () => {
     t: (key) => key === "lang.switch" ? (locale === "en" ? "Switch language" : "تغییر زبان") : labels[key] || key,
     theme: "light"
   });
-  assert.ok(render("fa").includes('aria-label="تغییر زبان (EN)">EN</a>'));
-  assert.ok(render("en").includes('aria-label="Switch language (FA)">FA</a>'));
+  assert.ok(render("fa").includes('<span>EN</span><span class="visually-hidden" data-i18n="lang.switch">تغییر زبان</span>'));
+  assert.ok(render("en").includes('<span>FA</span><span class="visually-hidden" data-i18n="lang.switch">Switch language</span>'));
 });
 
-test("client-side translations preserve visible text in language switch accessible names", async () => {
+test("client-side locale translation updates the hidden language switch explanation", async () => {
   const script = await read("../public/i18n.js");
-  assert.ok(script.includes('const visibleLanguage = link.textContent.trim();'));
-  assert.ok(script.includes('${t("lang.switch")} (${visibleLanguage})'));
+  assert.match(script, /querySelectorAll\("\\[data-i18n\\]"\)/);
+  assert.doesNotMatch(script, /lang-switch[\\s\\S]*setAttribute\("aria-label"/);
 });
 
 test("public header is full bleed while its contents follow the content grid", async () => {
