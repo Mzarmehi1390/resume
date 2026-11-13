@@ -1,5 +1,7 @@
 :root {
   color-scheme: light;
+  color: var(--color-ink);
+  background: var(--color-paper);
   --color-paper: #f6f5f1;
   --muted: #70716d;
   --line: rgba(32,33,31,.14);
