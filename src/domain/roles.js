@@ -17,7 +17,6 @@ export const CAPABILITIES = Object.freeze({
   "notifications:self": Object.freeze(["admin"])
 });
 
-export const STAFF_ROLES = ROLES;
 const ALL_CAPABILITIES = Object.freeze(Object.keys(CAPABILITIES));
 
 export function isValidRole(role) {
@@ -42,6 +41,3 @@ export function capabilitiesFor(role) {
   return Object.freeze(ALL_CAPABILITIES.filter((capability) => CAPABILITIES[capability].includes(role)));
 }
 
-export function isStaff(role) {
-  return isRuntimeRole(role);
-}
