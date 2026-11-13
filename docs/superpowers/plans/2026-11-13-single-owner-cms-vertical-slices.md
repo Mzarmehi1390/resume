@@ -93,3 +93,5 @@
 - Last fully green standard CI before adding the browser job: commit `9b754c70983c1d042028dc46d684579d11e3e461`, 307 tests, Node.js 22/24, syntax checks, and Docker build.
 - Current head `a5cff8bb60558d8653e0b02eb9b8d947fce9ec24` has no valid CI result yet: recent Actions runs created jobs with `runner_id=0`, zero steps, and no logs. Treat as infrastructure/runner unavailability, not a passing run or a verified code failure. Re-run when a runner is available.
 - Still required: Lighthouse, manual screen-reader/visual review, real-content review, and a complete green CI run on the final PR head.
+
+- Removed the shadowed static `public/sitemap.xml`; the dynamic locale-aware metadata route is the single sitemap source. Kept `sw-register.js` because it is still referenced by the legal and 404 shell documents.
