@@ -19,8 +19,10 @@ test("account login and registration are mutually exclusive accessible tab panel
     read("../public/account.html"),
     read("../public/account.js")
   ]);
-  const loginTab = html.match(/<button\\b[^>]*id="login-tab"[^>]*>/)?.[0] || "";
-  const registerTab = html.match(/<button\\b[^>]*id="register-tab"[^>]*>/)?.[0] || "";
+  const loginStart = html.indexOf('id="login-tab"');
+  const loginTab = html.slice(loginStart, html.indexOf(">", loginStart));
+  const registerStart = html.indexOf('id="register-tab"');
+  const registerTab = html.slice(registerStart, html.indexOf(">", registerStart));
   assert.match(loginTab, /aria-controls="login-form"/);
   assert.match(loginTab, /aria-selected="true"/);
   assert.match(registerTab, /aria-controls="register-form"/);
@@ -37,8 +39,10 @@ test("CMS tab buttons and panels expose matching accessible relationships", asyn
   const html = await read("../public/admin.html");
   const script = await read("../public/admin.js");
   for (const [tab, panel] of [["editor-tab", "editor"], ["messages-tab-tab", "messages-tab"], ["settings-tab-tab", "settings-tab"], ["users-tab-btn", "users-tab"]]) {
-    const tabMarkup = html.match(new RegExp(`<button\\\\b[^>]*id="${tab}"[^>]*>`))?.[0] || "";
-    const panelMarkup = html.match(new RegExp(`<section\\\\b[^>]*id="${panel}"[^>]*>`))?.[0] || "";
+    const tabStart = html.indexOf(`id="${tab}"`);
+    const tabMarkup = html.slice(tabStart, html.indexOf(">", tabStart));
+    const panelStart = html.indexOf(`id="${panel}"`);
+    const panelMarkup = html.slice(panelStart, html.indexOf(">", panelStart));
     assert.match(tabMarkup, new RegExp(`aria-controls="${panel}"`));
     assert.match(panelMarkup, /role="tabpanel"/);
   }
