@@ -15,6 +15,7 @@ export async function handleUploadRoutes(req, res, url, {
   readBinaryBody,
   readFile,
   authorize,
+  originAllowed,
   uploadStore,
   actorOf,
   isReferenced = () => false,
@@ -29,6 +30,7 @@ export async function handleUploadRoutes(req, res, url, {
   }
 
   if (url.pathname === "/api/admin/uploads" && req.method === "POST") {
+    if (!originAllowed(req)) return respond(sendJson, res, 403, { error: "مبدأ درخواست معتبر نیست." });
     if (!authorize(req, "content:write")) return respond(sendJson, res, 403, { error: "دسترسی به بارگذاری رسانه مجاز نیست." });
     const contentType = String(req.headers["content-type"] || "").split(";")[0].trim().toLowerCase();
     if (!UPLOAD_TYPES[contentType]) {
@@ -56,6 +58,7 @@ export async function handleUploadRoutes(req, res, url, {
 
   const deleteMatch = url.pathname.match(/^\/api\/admin\/uploads\/([0-9a-f-]{36})$/i);
   if (deleteMatch && req.method === "DELETE") {
+    if (!originAllowed(req)) return respond(sendJson, res, 403, { error: "مبدأ درخواست معتبر نیست." });
     if (!authorize(req, "content:write")) return respond(sendJson, res, 403, { error: "دسترسی به حذف رسانه مجاز نیست." });
     const session = actor();
     if (!session || session.role !== "admin" || !session.userId) {
