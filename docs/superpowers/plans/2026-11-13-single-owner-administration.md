@@ -117,6 +117,8 @@
 - [x] Keep PR #3 Draft and unmerged.
 
 ## Execution log
+- 2026-11-13: Removed the remaining generic staff-notification fan-out. Contact-message notifications now resolve one configured owner, and the notification route independently rejects legacy non-admin sessions.
+
 
 - 2026-11-13: Added regression coverage requiring editor login denial and rejection of owner sessions when the persisted principal has been demoted or disabled.
 - 2026-11-13: Updated the admin authentication route to admit only the `admin` role and to revalidate the persisted owner record (role and active status) for admin-authenticated session endpoints.
