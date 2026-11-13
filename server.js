@@ -25,8 +25,6 @@ import {
 import { handleAdminMessageRoutes } from "./src/http/routes/admin-message-routes.js";
 import { handleAdminContentRoutes } from "./src/http/routes/admin-content-routes.js";
 import { handleAdminAuthRoute } from "./src/http/routes/admin-auth-routes.js";
-import { handleAdminUserRoutes } from "./src/http/routes/admin-user-routes.js";
-import { handleAuthRoutes } from "./src/http/routes/auth-routes.js";
 import { handleNotificationRoutes } from "./src/http/routes/notification-routes.js";
 import { handleUploadRoutes } from "./src/http/routes/upload-routes.js";
 import { handleContactRoute } from "./src/http/routes/contact-routes.js";
@@ -66,7 +64,7 @@ const usersFile = join(dataDir, "users.json");
 const notificationsFile = join(dataDir, "notifications.json");
 const {
   port, host, siteUrl, isProduction, trustProxy, trustedProxyHops, trustedProxyAddresses,
-  adminPassword, adminEmail, adminName, allowRegistration, logLevel, messageRetentionDays
+  adminPassword, adminEmail, adminName, logLevel, messageRetentionDays
 } = config;
 const startedAt = new Date().toISOString();
 const sessions = new Map();
@@ -81,8 +79,6 @@ const maxLoginAttempts = 10;
 const maxAdminSessions = 10;
 const contactRateLimiter = createRateLimitService({ windowMs: requestWindowMs });
 const loginRateLimiter = createRateLimitService({ windowMs: requestWindowMs });
-const registerRateLimiter = createRateLimitService({ windowMs: 10 * 60_000 });
-const maxRegistrations = 3;
 
 
 const contentRepository = createFileContentRepository({
@@ -226,7 +222,7 @@ const notificationService = createNotificationService({
   listStaff: () => userRepository
     .list({ limit: 200, role: "all", status: "active" })
     .items
-    .filter((user) => user.role === "admin" || user.role === "editor"),
+    .filter((user) => user.role === "admin"),
   log
 });
 
@@ -252,7 +248,6 @@ function actorOf(req) {
 const cleanupTimer = setInterval(() => {
   contactRateLimiter.pruneExpired();
   loginRateLimiter.pruneExpired();
-  registerRateLimiter.pruneExpired();
   authService.pruneExpiredSessions().catch((error) => {
     log("error", "session.cleanup_persist_failed", { error: error.message });
   });
@@ -309,29 +304,11 @@ const handle = createHttpHandler({
       sendJson, readBody, jsonRequestAllowed, originAllowed,
       sessionOf: sessionFromRequest, notificationService
     }),
-    (req, res, url) => handleAuthRoutes(req, res, url, {
-      sendJson, readBody, jsonRequestAllowed, originAllowed,
-      clientAddress: (request) => clientAddress(request, trustProxy, trustedProxyHops, trustedProxyAddresses),
-      cookies, authService, userService, sessionCookieName, isProduction, allowRegistration,
-      loginRateLimiter, registerRateLimiter, maxLoginAttempts, maxRegistrations, audit, log,
-      onUserRegistered: async (user) => {
-        await notificationService.notifyStaff({
-          type: "user.registered",
-          title: "حساب کاربری جدید",
-          body: `${user.name} (${user.email}) ثبت‌نام کرد.`,
-          link: "/admin.html"
-        });
-      }
-    }),
     (req, res, url) => handleAdminAuthRoute(req, res, url, {
       sendJson, readBody, jsonRequestAllowed, originAllowed,
       clientAddress: (request) => clientAddress(request, trustProxy, trustedProxyHops, trustedProxyAddresses),
       sessionCookieName, cookies, authService, userService, defaultAdminEmail: adminEmail,
       audit, loginRateLimiter, maxLoginAttempts, isProduction, log
-    }),
-    (req, res, url) => handleAdminUserRoutes(req, res, url, {
-      sendJson, readBody, jsonRequestAllowed, originAllowed, authorize,
-      userService, authService, actorOf, audit, log
     }),
     (req, res, url) => handleUploadRoutes(req, res, url, {
       sendJson, readBinaryBody, readFile: readFileAsync, authorize,
@@ -347,23 +324,14 @@ const handle = createHttpHandler({
       messageService, audit, log, readNdjson,
       readAuditEvents: () => readNdjson(auditFile, 200),
       getProfile: contentService.getProfile, getSite: contentService.getSite,
-      onMessageUpdated: async (message) => {
-        if (!message?.userId) return;
-        const labels = { read: "خوانده‌شده", archived: "بایگانی‌شده", unread: "خوانده‌نشده" };
-        await notificationService.notify(message.userId, {
-          type: "message.status",
-          title: "وضعیت پیام شما به‌روزرسانی شد",
-          body: `پیام شما اکنون ${labels[message.status] || message.status} است.`,
-          link: "/account.html"
-        });
-      }
+      onMessageUpdated: async () => {}
     }),
     (req, res, url) => handleContactRoute(req, res, url, {
       sendJson, readBody, jsonRequestAllowed, originAllowed,
       clientAddress: (request) => clientAddress(request, trustProxy, trustedProxyHops, trustedProxyAddresses),
       messageService, contactRateLimiter, maxMessagesPerWindow,
       createId: () => crypto.randomUUID(),
-      resolveUserId: (request) => sessionFromRequest(request)?.userId ?? null,
+      resolveUserId: () => null,
       onMessageCreated: async (message) => {
         await notificationService.notifyStaff({
           type: "message.received",
@@ -371,14 +339,6 @@ const handle = createHttpHandler({
           body: `${message.name} — ${message.message.slice(0, 160)}`,
           link: "/admin.html"
         });
-        if (message.userId) {
-          await notificationService.notify(message.userId, {
-            type: "message.receipt",
-            title: "پیام شما ثبت شد",
-            body: "پیام شما دریافت شد و به‌زودی بررسی می‌شود.",
-            link: "/account.html"
-          });
-        }
       },
       log
     })
