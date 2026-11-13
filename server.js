@@ -286,6 +286,14 @@ const handle = createHttpHandler({
     (req, res, url, headers) => handlePublicMetadataRoute(req, res, url, {
       siteUrl, headers, escapeXml, getSite: contentService.getSite
     }),
+    (req, res, url) => {
+      if (url.pathname === "/api/auth" || url.pathname.startsWith("/api/auth/") ||
+          url.pathname === "/api/admin/users" || url.pathname.startsWith("/api/admin/users/")) {
+        sendJson(res, 404, { error: "مسیر API پیدا نشد." });
+        return true;
+      }
+      return false;
+    },
     (req, res, url) => handlePublicContentRoute(req, res, url, {
       sendJson, getProfile: contentService.getProfile, getSite: contentService.getSite
     }),
