@@ -55,6 +55,7 @@ test("CMS tab buttons and panels expose matching accessible relationships", asyn
   assert.match(script, /item\.hidden = item\.id !== tab\.dataset\.tab/);
   assert.match(script, /\["ArrowLeft", "ArrowRight", "Home", "End"\]/);
   assert.match(script, /item\.tabIndex = item === tab \? 0 : -1/);
+  assert.match(script, /const rtl = document\.documentElement\.dir === "rtl"/);
 });
 
 test("public header is full bleed while its contents follow the content grid", async () => {
