@@ -85,27 +85,43 @@ test("fails closed for corrupt or invalid notification stores", async (t) => {
   await assert.rejects(() => f.repository.create(notification({ link: "javascript:alert(1)" })), /Invalid notification/);
 });
 
-test("notifies individual users and fans out to staff without failing the batch", async () => {
+function serviceRepository(created) {
+  return {
+    create: async (item) => { created.push(item); return item; },
+    listForUser: () => [],
+    unreadCount: () => 0,
+    markRead: async () => null,
+    markAllRead: async () => 0,
+    remove: async () => false
+  };
+}
+
+test("notifies only the configured site owner", async () => {
   const created = [];
   const service = createNotificationService({
     repository: {
-      create: async (item) => { if (item.userId === "broken") throw new Error("disk"); created.push(item); return item; },
+      create: async (item) => { created.push(item); return item; },
       listForUser: () => [],
       unreadCount: () => 0,
       markRead: async () => null,
       markAllRead: async () => 0,
       remove: async () => false
     },
-    listStaff: () => [{ id: "admin-1" }, { id: "broken" }, null],
+    getOwnerId: () => "owner-1",
     now: () => TIMESTAMP,
-    createId: (() => { let index = 0; return () => `note-${++index}`; })()
+    createId: () => "owner-notification"
   });
-  const single = await service.notify("user-1", { type: "message.receipt", title: "ثبت شد", link: "/account.html" });
-  assert.equal(single.userId, "user-1");
-  assert.equal(single.link, "/account.html");
-  assert.equal(await service.notifyStaff({ type: "user.registered", title: "حساب جدید" }), 1);
-  assert.deepEqual(created.map((item) => item.userId), ["user-1", "admin-1"]);
+  const result = await service.notifyOwner({ type: "message.received", title: "پیام جدید" });
+  assert.equal(result.userId, "owner-1");
+  assert.deepEqual(created.map((item) => item.userId), ["owner-1"]);
+
+  const unconfigured = createNotificationService({
+    repository: serviceRepository(created),
+    getOwnerId: () => null
+  });
+  assert.equal(await unconfigured.notifyOwner({ type: "message.received", title: "پیام جدید" }), null);
 });
+
 
 test("serves notification routes scoped to the authenticated account", async () => {
   const calls = [];
