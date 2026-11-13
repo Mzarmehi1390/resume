@@ -200,6 +200,7 @@ const userService = createUserService({
   hashPassword,
   verifyPassword,
   passwordHashNeedsRehash,
+  beforePasswordChange: () => authService.revokeAllSessions(),
   onAudit: (entry) => log("warn", "user.audit", entry)
 });
 
