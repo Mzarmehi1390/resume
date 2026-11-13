@@ -166,14 +166,11 @@ export async function handleAdminAuthRoute(req, res, url, {
     if (!session) return respond(sendJson, res, 401, { error: "برای خروج از همه نشست‌ها باید وارد پنل شده باشید." });
 
     try {
-      // Only the current account is signed out; a shared browser on a staff
-      // workstation must not terminate unrelated administrators.
-      const revoked = session.userId
-        ? await authService.revokeSessionsForUser(session.userId)
-        : await authService.revokeAllSessions();
+      // The site has one owner; sign out every remaining session, including legacy records.
+      const revoked = await authService.revokeAllSessions();
       audit(req, "auth.logout_all.succeeded", { revokedSessions: revoked });
       res.setHeader("Set-Cookie", buildExpiredSessionCookie(sessionCookieName, { secure: secureCookie }));
-      return respond(sendJson, res, 200, { message: "خروج از همه نشست‌های این حساب انجام شد.", revokedSessions: revoked });
+      return respond(sendJson, res, 200, { message: "خروج از همه نشست‌های مالک انجام شد.", revokedSessions: revoked });
     } catch (error) {
       log("error", "session.logout_all_persist_failed", { requestId: req.requestId, error: error.message });
       return respond(sendJson, res, 503, { error: "خروج از همه نشست‌ها موقتاً ممکن نیست. دوباره تلاش کنید." });
