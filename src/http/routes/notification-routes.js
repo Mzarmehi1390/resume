@@ -4,8 +4,8 @@ function respond(sendJson, res, status, body) {
 }
 
 /**
- * Per-account notification inbox.
- * Every query is scoped to the authenticated `userId`; there is no endpoint that
+ * Owner notification inbox.
+ * Every query is scoped to the authenticated owner ID; there is no endpoint that
  * can read another account's inbox.
  */
 export async function handleNotificationRoutes(req, res, url, {
