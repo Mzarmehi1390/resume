@@ -12,7 +12,7 @@
 - **سخت‌سازی**: scrypt، نشست‌های مالک‌دار، ETag/304، gzip، CSP سخت، محدودیت نرخ، لاگ چرخشی و audit.
 - **رندر سمت سرور (SSR)**: بدنه‌ی همه صفحات عمومی با قالب مشترک سرور رندر می‌شود؛ بدون JS هم ناوبری، محتوا، فوتر و صفحات حقوقی انگلیسی قابل مشاهده‌اند.
 
-مستندات کلیدی: [تحلیل و ممیزی](./docs/AUDIT.md) · [وضعیت ۱.۲](./docs/AUDIT-1.2.md) · [مدل داده](./docs/DATA-MODEL.md) · [استقرار](./docs/DEPLOYMENT.md) · [امنیت](./docs/SECURITY.md) · [تست](./docs/TESTING.md) · [معماری](./docs/ARCHITECTURE.md)
+مستندات کلیدی: [راهنمای اصلی هوش مصنوعی بعدی](./docs/AI_HANDOFF.md) · [تحلیل و ممیزی](./docs/AUDIT.md) · [وضعیت ۱.۲](./docs/AUDIT-1.2.md) · [مدل داده](./docs/DATA-MODEL.md) · [استقرار](./docs/DEPLOYMENT.md) · [امنیت](./docs/SECURITY.md) · [تست](./docs/TESTING.md) · [معماری](./docs/ARCHITECTURE.md)
 
 ## اجرا
 
