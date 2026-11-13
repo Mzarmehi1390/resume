@@ -1,4 +1,4 @@
-import { can } from "../../domain/roles.js";
+import { capabilitiesFor } from "../../domain/roles.js";
 import { isValidEmail } from "../../domain/identity.js";
 import { SESSION_COOKIE_MAX_AGE_SECONDS } from "../../infrastructure/security/session-policy.js";
 import { buildExpiredSessionCookie, buildSessionCookie } from "../session-cookie.js";
@@ -9,9 +9,7 @@ function respond(sendJson, res, status, body) {
 }
 
 function capabilitiesForSession(session) {
-  return ["content:read", "content:write", "messages:read", "messages:write", "uploads:write",
-    "stats:read", "backups:manage", "settings:write"]
-    .filter((capability) => can(session.role, capability));
+  return capabilitiesFor(session.role);
 }
 
 /** Owner authentication and session management. */
