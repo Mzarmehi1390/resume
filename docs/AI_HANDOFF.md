@@ -9,7 +9,8 @@
 - تنها شاخهٔ توسعه و نسخهٔ مرجع: `design/modern-editorial-overhaul`
 - PR انتقال: [#3 — Promote canonical editorial overhaul to main](https://github.com/Mzarmehi1390/resume/pull/3)
 - baseline کد ممیزی‌شده: `2b3f919fd432c5c7422c290bea7a36f7bd88196c`؛ یک merge commit با والد اول شاخهٔ canonical و والد دوم `main` در SHA `4637e7cb93c15a340a65ef5c38bb145bcf8ee186`.
-- پس از reconcile، شاخهٔ canonical نسبت به `main` برابر 546 commit جلو و صفر commit عقب است؛ merge-base با HEAD فعلی main یکسان است. درخت فایل merge commit مطابق نسخهٔ canonical نگه داشته شد؛ چهار commit مستنداتی main در تاریخچه حفظ شده‌اند.
+- آخرین snapshot زنده در 2026-11-13: HEAD شاخهٔ canonical و PR #3 برابر `68fed57d655581cbdb9842739a3bddc4cb1d50b4` است؛ مقایسه با `main` برابر 551 commit جلو و صفر عقب، merge-base برابر HEAD فعلی `main` است. این عدد snapshot است و با هر commit تغییر می‌کند.
+- درخت نسخهٔ canonical پس از reconcile حفظ شده و چهار commit مستنداتی `main` در تاریخچه باقی مانده‌اند؛ هیچ کد feature از شاخه‌های تاریخی وارد نشده است.
 - چهار commit جدید main صرفاً اسناد handoff/status و لینک‌های README را تغییر می‌دادند. محتوای آن‌ها بررسی شد؛ بخش‌های چندکاربره و حساب عضو با تصمیم single-owner ناسازگار بودند و به‌جای جایگزینی اسناد canonical، از `docs/AI_HANDOFF.md` و `docs/BRANCH-INTEGRATION-STATUS.md` استفاده می‌شود.
 - شاخه‌های تاریخی فعلی: `codex/stabilize-deploy-defaults-20261110` و `content/sample-portfolio-profile`. هیچ کدی از آن‌ها نباید merge/cherry-pick/port شود.
 - PR #3 اکنون از نظر GitHub قابل merge است، اما به‌دلیل CI ناپایدار/تأییدنشده هنوز Draft باقی می‌ماند. merge نهایی فقط پس از عبور همهٔ quality gates انجام شود.
@@ -165,9 +166,9 @@
 وضعیت تازه‌شده در 2026-11-13:
 
 - merge baseline کد: `2b3f919fd432c5c7422c290bea7a36f7bd88196c`; چهار commit مستنداتی بعدی handoff/branch status را به‌روز کرده‌اند. آخرین ref بررسی‌شده پیش از این به‌روزرسانی مستندات `6e5fe8573a44e8d8a8432fc1de24937ba11043eb` بود.
-- آخرین مقایسهٔ زندهٔ `main...design/modern-editorial-overhaul`: وضعیت `ahead`، 550 commit جلو و صفر عقب؛ merge-base برابر HEAD فعلی `main` است.
+- آخرین مقایسهٔ زندهٔ `main...design/modern-editorial-overhaul` در 2026-11-13: وضعیت `ahead`، 551 commit جلو و صفر عقب؛ merge-base برابر HEAD فعلی `main` است.
 - PR #3 همچنان Open + Draft + Unmerged است؛ GitHub مقدار `mergeable=true` و `mergeable_state=unstable` گزارش می‌کند.
-- workflow run شمارهٔ `43479381928` روی exact HEAD `6e5fe8573a44e8d8a8432fc1de24937ba11043eb` اجرا شد. هر چهار job (Node 22، Node 24، Docker و browser/accessibility) در چند ثانیه failure شدند؛ هیچ step اجرایی ثبت نشده و `logs_url` تهی است. rerun attempt 2 نیز همین وضعیت را داشت. این یک failure زیرساخت/runner است و نتیجهٔ معتبر تست کد نیست.
+- workflow run شمارهٔ `43479627796` روی exact HEAD `68fed57d655581cbdb9842739a3bddc4cb1d50b4` اجرا شد. هر چهار job (Node 22، Node 24، Docker و browser/accessibility) failure شدند؛ metadata هر job فاقد `steps` و `logs_url` بود. rerun jobهای ناموفق نیز دوباره با failure و بدون step/log قابل مشاهده تمام شد. این وضعیت با خطای runner/زیرساخت سازگار است، اما علت قطعی از داده‌های در دسترس قابل اثبات نیست؛ بنابراین نه پاس تست است و نه failure assertion قابل تشخیص.
 - اجرای واقعی قدیمی‌تر روی commit `8b98a0913f9a191b3758015916e6125182436829`، Node 22/24 و Docker را موفق کرد، اما browser smoke در assertion متن سوییچ زبان شکست خورد. commit بعدی `1a4bfbcd345e8846819df32574bfd822c531fb2d` assertion را با متن واقعی انگلیسی هم‌راستا کرد؛ script فعلی `Change language` را بررسی می‌کند، اما اصلاح هنوز روی exact HEAD به‌طور واقعی اجرا و تأیید نشده است.
 - تست‌های regression جدید مربوط به permission فایل‌های قدیمی، recovery snapshot پیام‌ها و restore payloadها نوشته شده‌اند؛ در این محیط اجرا نشده‌اند.
 - بنابراین exact-head CI و تست‌ها **تأییدنشده** هستند. ادعای سبز بودن baseline یا production readiness ممنوع است.
