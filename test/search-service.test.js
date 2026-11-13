@@ -40,10 +40,13 @@ test("finds projects and posts with normalized multi-word queries", () => {
   assert.ok(result.items.every((item) => item.href.startsWith("/")));
 });
 
-test("requires every query term to match", () => {
-  const result = service().search({ query: "داشبورد ناموجود" });
-  assert.equal(result.total, 0);
-  assert.deepEqual(result.items, []);
+test("allows partial multi-word matches and ranks stronger matches first", () => {
+  const partial = service().search({ query: "داشبورد ناموجود" });
+  assert.equal(partial.total, 1);
+  assert.equal(partial.items[0].title, "داشبورد مالی");
+
+  const ranked = service().search({ query: "رابط طراحی" });
+  assert.equal(ranked.items[0].title, "طراحی رابط کاربری");
 });
 
 test("searches localized English content instead of returning the Persian source text", () => {
