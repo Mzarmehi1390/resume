@@ -115,9 +115,10 @@ test("inline header search has an accessible panel and client interactions", asy
 
 
 test("owner CMS includes a safe media library with usage and content-reference guards", async () => {
-  const [html, script] = await Promise.all([
+  const [html, script, styles] = await Promise.all([
     read("../public/admin.html"),
-    read("../public/admin.js")
+    read("../public/admin.js"),
+    read("../public/styles/admin-editorial.css")
   ]);
   assert.match(html, /id="media-library-items"/);
   assert.match(html, /id="media-usage"/);
@@ -131,4 +132,6 @@ test("owner CMS includes a safe media library with usage and content-reference g
   assert.ok(script.includes("maxFiles"));
   assert.ok(script.includes("mediaVisibleCount"));
   assert.ok(script.includes("slice(0, mediaVisibleCount)"));
+  assert.match(styles, /\.media-library-grid/);
+  assert.match(styles, /\.media-card/);
 });
