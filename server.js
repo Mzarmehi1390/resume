@@ -329,7 +329,7 @@ const handle = createHttpHandler({
     (req, res, url) => handleAdminAuthRoute(req, res, url, {
       sendJson, readBody, jsonRequestAllowed, originAllowed,
       clientAddress: (request) => clientAddress(request, trustProxy, trustedProxyHops, trustedProxyAddresses),
-      sessionCookieName, cookies, authService, userService, defaultAdminEmail: adminEmail,
+      sessionCookieName, cookies, authService, userService,
       audit, loginRateLimiter, maxLoginAttempts, isProduction, log
     }),
     (req, res, url) => handleUploadRoutes(req, res, url, {
