@@ -98,16 +98,16 @@ The target structure is a direction, not a claim that every module already exist
 
 ## v1.2 additions
 
-- `src/domain/roles.js`: explicit role/capability matrix (`admin`, `editor`, `member`).
+- `src/domain/roles.js`: legacy role parsing remains for safe import, while runtime CMS authorization accepts only an active `admin` owner.
 - `src/domain/identity.js`: e-mail normalization/validation shared by config, persistence, and services.
 - `src/infrastructure/security/passwords.js`: scrypt hashing, verification, password policy, and rehash detection.
-- `src/infrastructure/persistence/file-user-repository.js`: atomic, revisioned user store with unique e-mails and fail-closed loading.
-- `src/application/user-service.js`: registration, authentication, self-service profile/password, admin user lifecycle, and last-admin invariants.
+- `src/infrastructure/persistence/file-user-repository.js`: atomic, revisioned identity store with unique e-mails and fail-closed loading.\n- `src/infrastructure/persistence/single-owner-migration.js`: deterministic owner selection, verified private backup, atomic pruning of legacy identities, and fail-closed ambiguity handling.
+- `src/application/user-service.js`: owner credential verification and safe public identity projection.
 - `src/application/auth-service.js` (v2): owner-aware sessions, role snapshots, per-user revocation, and legacy numeric-session compatibility.
-- `src/application/notification-service.js` + `file-notification-repository.js`: per-account inbox with staff fan-out and bounded retention.
+- `src/application/notification-service.js` + `file-notification-repository.js`: owner inbox with staff fan-out and bounded retention.
 - `src/application/search-service.js`: normalized in-memory search with type filters and pagination.
 - `src/infrastructure/storage/file-upload-store.js`: image allowlist, magic-byte validation, UUID storage, and metadata.
 - `src/i18n/messages.js`: FA/EN UI catalogue, locale metadata, `/en` path helpers, and translators; `src/application/content-localization.js` merges `site.i18n`/`profile.i18n` over canonical content.
-- `src/http/routes/`: `auth-routes`, `admin-user-routes`, `notification-routes`, `upload-routes`, `public-search-routes`, `public-page-routes` (server-rendered metadata + hreflang), `public-module-routes` (shared browser i18n module).
+- `src/http/routes/`: owner-only `admin-auth-routes`, `notification-routes`, `upload-routes`, `public-search-routes`, `public-page-routes` (server-rendered metadata + hreflang), `public-module-routes` (shared browser i18n module).
 - `src/http/content-encoding.js`: ETag, conditional GET, and gzip policy used by the page and static handlers.
 - Auth/session data flows through `session-cookie.js`; authorization is capability-based via injected `authorize(req, capability)` rather than a boolean admin flag.
