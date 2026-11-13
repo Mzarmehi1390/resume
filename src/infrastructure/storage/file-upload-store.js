@@ -9,7 +9,7 @@ export const UPLOAD_TYPES = Object.freeze({
   "image/webp": "webp",
   "image/gif": "gif"
 });
-export const UPLOAD_FILE_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\.(png|jpg|webp|gif)$/i;
+export const UPLOAD_FILE_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\\.(png|jpg|webp|gif)$/i;
 export const MAX_FILES = 500;
 
 /**
@@ -58,7 +58,7 @@ export function createFileUploadStore({
     await mkdir(dirname(metadataFile), { recursive: true });
     const temporaryPath = `${metadataFile}.${process.pid}.${randomUUID()}.tmp`;
     try {
-      await writeFile(temporaryPath, `${JSON.stringify(next, null, 2)}\n`, { encoding: "utf8", mode: 0o600 });
+      await writeFile(temporaryPath, `${JSON.stringify(next, null, 2)}\\n`, { encoding: "utf8", mode: 0o600 });
       await rename(temporaryPath, metadataFile);
     } catch (error) {
       await rm(temporaryPath, { force: true }).catch(() => {});
@@ -129,7 +129,8 @@ export function createFileUploadStore({
       };
       if (!validRecord(record)) throw new TypeError("Invalid upload record");
       const filePath = join(directory, `${id}.${extension}`);
-      await writeFile(filePath, buffer, { mode: 0o644 });
+      // Never overwrite an existing path (including a symlink) if an ID collides.
+      await writeFile(filePath, buffer, { mode: 0o644, flag: "wx" });
       const next = { schemaVersion: 1, files: [...state.files, record] };
       try {
         await persist(next);
@@ -165,5 +166,5 @@ export function createFileUploadStore({
 
 /** Validate a public image URL used by profile content. */
 export function isUploadFileUrl(value) {
-  return typeof value === "string" && /^\/uploads\/[0-9a-f-]{36}\.(png|jpg|webp|gif)$/i.test(value);
+  return typeof value === "string" && /^\\/uploads\\/[0-9a-f-]{36}\\.(png|jpg|webp|gif)$/i.test(value);
 }
