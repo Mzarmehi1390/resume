@@ -55,6 +55,7 @@ export function renderPublicHeader({ site, profile, locale, currentPath, t, them
   const navigation = site.navigation || [];
   const navHtml = renderNav(navigation, currentPath, locale);
   const switchLocale = locale === "en" ? "fa" : "en";
+  const languageSwitchLabel = `${t("lang.switch")} (${switchLocale.toUpperCase()})`;
   const themeLabel = t("theme.toggle");
   const searchLabel = t("search.label");
   const menuLabel = t("menu.open");
@@ -69,7 +70,7 @@ export function renderPublicHeader({ site, profile, locale, currentPath, t, them
       <button class="icon-button" id="search-toggle" type="button" aria-label="${escapeHtml(searchLabel)}" aria-expanded="false" aria-controls="header-search">${renderIcon("search")}</button>
       <button class="icon-button" id="theme-toggle" type="button" aria-label="${escapeHtml(themeLabel)}">${renderIcon("moon")}${renderIcon("sun")}</button>
       <button class="icon-button menu-toggle" id="menu-toggle" type="button" aria-label="${escapeHtml(menuLabel)}" aria-expanded="false" aria-controls="mobile-nav">${renderIcon("menu")}${renderIcon("close")}</button>
-      <a class="icon-button lang-switch" href="${escapeHtml(switchHref || localePath(currentPath, switchLocale))}" hreflang="${switchLocale}" aria-label="${escapeHtml(t("lang.switch"))}">${switchLocale.toUpperCase()}</a>
+      <a class="icon-button lang-switch" href="${escapeHtml(switchHref || localePath(currentPath, switchLocale))}" hreflang="${switchLocale}" aria-label="${escapeHtml(languageSwitchLabel)}">${switchLocale.toUpperCase()}</a>
       <a class="button button-small button-accent desktop-cta" href="${escapeHtml(contactHref)}"><span>${escapeHtml(t("header.cta"))}</span>${renderIcon("arrow")}</a>
     </div>
     <section class="header-search" id="header-search" aria-label="${escapeHtml(searchLabel)}" hidden>
