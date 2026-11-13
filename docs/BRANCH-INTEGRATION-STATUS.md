@@ -36,6 +36,7 @@ The canonical editorial branch defines the product direction:
 
 - `main...design/modern-editorial-overhaul`: `diverged`, 521 commits ahead and 4 commits behind.
 - PR #3 currently reports `mergeable=false`; do not merge or force-update either branch until the four commits added to `main` have been reviewed and the conflict resolution is validated.
+- The four post-branch-point commits on `main` are documentation-only: they add `docs/AI-HANDOFF.md` and `docs/PROJECT-STATUS.md`, then update `README.md` and `docs/DEVELOPMENT-HANDOFF.md`. These overlap with the canonical branch's `docs/AI_HANDOFF.md`, README, and development handoff. Prefer the canonical single-owner/product decisions and current branch documentation; do not copy stale multi-user assumptions from `main`.
 - Exact-HEAD workflow lookup returned no runs and the commit status API returned no status contexts. Tests and browser checks have not been executed in this environment.
 
 ## Pull request tracking
