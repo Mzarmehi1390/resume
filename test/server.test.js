@@ -329,6 +329,34 @@ test("protects and authenticates the admin CMS", async () => {
   assert.equal(backup.status, 200);
   assert.ok((await backup.json()).exportedAt);
   let currentSite = await (await fetch(`http://127.0.0.1:${port}/api/admin/site`, { headers: { cookie } })).json();
+  const originalAvatar = currentSite.profile.avatar || "";
+  const uploadedMediaResponse = await fetch(`http://127.0.0.1:${port}/api/admin/uploads`, {
+    method: "POST",
+    headers: { cookie, "content-type": "image/png" },
+    body: Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3, 4])
+  });
+  assert.equal(uploadedMediaResponse.status, 201);
+  const uploadedMedia = (await uploadedMediaResponse.json()).file;
+  const referenceSave = await fetch(`http://127.0.0.1:${port}/api/admin/site`, {
+    method: "PUT",
+    headers: { cookie, "content-type": "application/json" },
+    body: JSON.stringify({ ...currentSite, profile: { ...currentSite.profile, avatar: uploadedMedia.url } })
+  });
+  assert.equal(referenceSave.status, 200);
+  const referenceSavedBody = await referenceSave.json();
+  currentSite = { ...referenceSavedBody.site, revision: referenceSavedBody.revision };
+  const blockedMediaDelete = await fetch(`http://127.0.0.1:${port}/api/admin/uploads/${uploadedMedia.id}`, { method: "DELETE", headers: { cookie } });
+  assert.equal(blockedMediaDelete.status, 409);
+  const clearReferenceSave = await fetch(`http://127.0.0.1:${port}/api/admin/site`, {
+    method: "PUT",
+    headers: { cookie, "content-type": "application/json" },
+    body: JSON.stringify({ ...currentSite, profile: { ...currentSite.profile, avatar: originalAvatar } })
+  });
+  assert.equal(clearReferenceSave.status, 200);
+  const clearedReferenceBody = await clearReferenceSave.json();
+  currentSite = { ...clearedReferenceBody.site, revision: clearedReferenceBody.revision };
+  const allowedMediaDelete = await fetch(`http://127.0.0.1:${port}/api/admin/uploads/${uploadedMedia.id}`, { method: "DELETE", headers: { cookie } });
+  assert.equal(allowedMediaDelete.status, 200);
   const englishProfileOverride = {
     ...(currentSite.profile.i18n?.en || {}),
     name: "English Owner",
