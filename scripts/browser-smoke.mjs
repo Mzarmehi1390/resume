@@ -144,7 +144,7 @@ try {
   assert.ok(englishText.includes("Browser QA tagline"));
   assert.ok((await page.title()).includes("Browser QA Role"));
   const englishSwitchText = await page.locator(".lang-switch").textContent();
-  assert.ok(englishSwitchText?.includes("FA") && englishSwitchText.includes("Switch language"));
+  assert.ok(englishSwitchText?.includes("FA") && englishSwitchText.includes("Change language"));
   const searchResult = await page.evaluate(async () => {
     const response = await fetch("/api/search?q=Browser%20QA&lang=en");
     return { status: response.status, body: await response.json() };
