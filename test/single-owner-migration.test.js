@@ -161,3 +161,19 @@ test("does not silently reactivate a disabled administrator", async (t) => {
   assert.equal(await readFile(f.usersFile, "utf8"), original);
   assert.equal(f.repository.findById(disabled.id).status, "disabled");
 });
+
+
+test("does not prune legacy identities when a private backup cannot be created", async (t) => {
+  const f = await fixture(t);
+  const legacy = await record({ id: "member-1", email: "member@example.com" });
+  await f.repository.create(legacy);
+  const original = await readFile(f.usersFile, "utf8");
+
+  // A regular file at the backup-directory path makes secure backup creation fail.
+  await writeFile(f.backupDirectory, "not a directory", "utf8");
+  await assert.rejects(() => f.migrate(), /EEXIST|ENOTDIR/);
+
+  assert.equal(await readFile(f.usersFile, "utf8"), original);
+  assert.equal(f.repository.count(), 1);
+  assert.equal(f.repository.all()[0].id, legacy.id);
+});
