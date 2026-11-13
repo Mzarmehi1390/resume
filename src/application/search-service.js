@@ -147,7 +147,7 @@ export function createSearchService({ getProfile, getSite }) {
         });
       }
 
-      scored.sort((left, right) => right.score - left.score || left.title.localeCompare(right.title, "fa"));
+      scored.sort((left, right) => right.score - left.score || left.title.localeCompare(right.title, localized.locale));
       const total = scored.length;
       const pages = total === 0 ? 0 : Math.ceil(total / limit);
       const offset = (page - 1) * limit;
