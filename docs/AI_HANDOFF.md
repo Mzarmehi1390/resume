@@ -9,9 +9,9 @@
 - شاخهٔ فعال توسعهٔ محصول: `design/modern-editorial-overhaul`
 - PR مرتبط: [#3 — Site-wide redesign: single-owner CMS, bilingual content, and search](https://github.com/Mzarmehi1390/resume/pull/3)
 - وضعیت PR در زمان تهیهٔ سند: **Open + Draft + Unmerged**. هیچ استقراری در این مرحله انجام نشده است.
-- آخرین HEAD مشاهده‌شدهٔ شاخهٔ فعال: `eb6ed81ba6b3bcd72a85e0b904bd509b624c6282` (2026-11-13، اصلاح permission مخزن پیام‌ها).
+- آخرین HEAD مشاهده‌شدهٔ شاخهٔ فعال: `e50021934ffe2f9c8425793d62ca98e4413495ac` (2026-11-13، اصلاح permission مخزن پیام‌ها).
 - آخرین HEAD مشاهده‌شدهٔ `main`: `4637e7cb93c15a340a65ef5c38bb145bcf8ee186`.
-- مقایسهٔ تازهٔ `main...design/modern-editorial-overhaul`: شاخهٔ مرجع 521 commit جلوتر و 4 commit عقب‌تر است؛ وضعیت `diverged` و PR #3 با `mergeable=false` گزارش شده است. بنابراین پیش از ادغام باید چهار commit جدید main بررسی و تعارض‌ها به‌صورت کنترل‌شده حل شوند؛ force-push یا بازنویسی تاریخچه مجاز نیست.
+- مقایسهٔ تازهٔ `main...design/modern-editorial-overhaul`: شاخهٔ مرجع 534 commit جلوتر و 4 commit عقب‌تر است؛ وضعیت `diverged` و PR #3 با `mergeable=false` گزارش شده است. بنابراین پیش از ادغام باید چهار commit جدید main بررسی و تعارض‌ها به‌صورت کنترل‌شده حل شوند؛ force-push یا بازنویسی تاریخچه مجاز نیست.
 - شاخه‌های فعلی مشاهده‌شده: `main`، `design/modern-editorial-overhaul`، `codex/stabilize-deploy-defaults-20261110` و `content/sample-portfolio-profile`. دو شاخهٔ آخر صرفاً تاریخی‌اند و نباید منبع کد برای ادغام باشند.
 - هیچ کدی از شاخه‌های تاریخی merge/cherry-pick/port نشود. PR #3 تنها مسیر انتقال شاخهٔ مرجع به main است. مالک هدف نهایی انتقال به main و سپس پاک‌سازی شاخه‌های تاریخی را تأیید کرده است؛ حذف فقط پس از تأیید merge و صحت HEAD شاخهٔ main انجام شود. Deploy همچنان مجوز جداگانه می‌خواهد.
 
