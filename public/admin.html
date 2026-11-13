@@ -75,6 +75,12 @@
               <label>متن معرفی<textarea name="bio" rows="5"></textarea></label>
               <label>تصویر پروفایل <small>نشانی /uploads/… یا https</small><input name="avatar" placeholder="/uploads/…" /></label>
               <label>بارگذاری تصویر <small>PNG، JPEG، WebP یا GIF تا ۲ مگابایت</small><input type="file" id="avatar-upload" accept="image/png,image/jpeg,image/webp,image/gif" /></label>
+              <fieldset class="collection-fieldset media-library">
+                <legend>کتابخانه رسانه</legend>
+                <div class="collection-toolbar"><p class="muted" id="media-usage" aria-live="polite">در حال بارگذاری کتابخانه…</p><button class="ghost" id="refresh-media" type="button">به‌روزرسانی رسانه‌ها</button></div>
+                <div class="media-library-grid" id="media-library-items" aria-live="polite"><p class="muted">در حال بارگذاری...</p></div>
+                <output id="media-library-status" role="status" aria-live="polite"></output>
+              </fieldset>
               <label>مهارت‌ها <small>هر مهارت در یک خط</small><textarea name="skills" rows="5"></textarea></label>
               <fieldset class="collection-fieldset">
                 <legend>آمار و شاخص‌ها</legend>
