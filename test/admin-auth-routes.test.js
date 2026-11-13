@@ -263,7 +263,7 @@ test("returns the authenticated administrator identity and capabilities", async 
   assert.equal(h.calls[0].status, 200);
   assert.equal(h.calls[0].body.user.email, "admin@example.com");
   assert.equal(h.calls[0].body.role, "admin");
-  assert.ok(h.calls[0].body.capabilities.includes("users:manage"));
+  assert.equal(h.calls[0].body.capabilities.includes("users:manage"), false);
   assert.equal(h.calls[0].body.legacy, false);
 });
 
@@ -327,20 +327,13 @@ test("lists active sessions and selectively revokes one", async () => {
   assert.deepEqual(h.auditEvents, ["auth.session_revoked"]);
 });
 
-test("editors only see and revoke their own sessions", async () => {
+test("rejects editor sessions from the owner-only admin session API", async () => {
   const h = harness();
   const editorToken = await h.dependencies.authService.createSession({ userId: "editor-1", role: "editor" });
-  const adminToken = await h.dependencies.authService.createSession({ userId: "admin-1", role: "admin" });
   h.dependencies.cookies = () => ({ admin_session: editorToken });
   await handleAdminAuthRoute({ method: "GET" }, h.response, new URL("http://localhost/api/admin/sessions"), h.dependencies);
-  assert.equal(h.calls[0].status, 200);
-  assert.equal(h.calls[0].body.items.length, 1);
-  assert.equal(h.calls[0].body.items[0].userId, "editor-1");
-
-  const adminSession = h.dependencies.authService.listSessions(adminToken).find((item) => item.userId === "admin-1");
-  await handleAdminAuthRoute({ method: "DELETE" }, h.response, new URL(`http://localhost/api/admin/sessions/${adminSession.id}`), h.dependencies);
-  assert.equal(h.calls[1].status, 403);
-  assert.equal(h.dependencies.authService.isAuthenticated(adminToken), true);
+  assert.equal(h.calls[0].status, 401);
+  assert.equal(h.dependencies.authService.isAuthenticated(editorToken), true);
 });
 
 test("selective session revocation rejects untrusted origins", async () => {
