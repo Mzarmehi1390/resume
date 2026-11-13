@@ -101,7 +101,7 @@ function socialsHtml(socials = []) {
 }
 
 function projectCards(projects = []) {
-  return projects.map((project, index) => `<article class="project-card ${escapeHtml(project.accent)}"><div class="project-visual"><span>0${index + 1}</span><div class="project-shape"></div></div><div class="project-meta"><div><h3>${escapeHtml(project.title)}</h3><span>${escapeHtml(project.type)}</span></div><span class="project-tag">${escapeHtml(project.tag)}</span></div><p>${escapeHtml(project.description)}</p></article>`).join("");
+  return projects.map((project, index) => `<article id="project-${index + 1}" class="project-card ${escapeHtml(project.accent)}"><div class="project-visual"><span>0${index + 1}</span><div class="project-shape"></div></div><div class="project-meta"><div><h3>${escapeHtml(project.title)}</h3><span>${escapeHtml(project.type)}</span></div><span class="project-tag">${escapeHtml(project.tag)}</span></div><p>${escapeHtml(project.description)}</p></article>`).join("");
 }
 
 function contactFormHtml(t, { page = false } = {}) {
@@ -169,7 +169,7 @@ export function renderPageContent({ page, site, profile, post, t, locale, pageNu
     const hasBio = profile.bio && !["معرفی هنوز تکمیل نشده است.", "Your profile introduction has not been added yet."].includes(profile.bio);
     const bio = hasBio ? `<p class="large-copy">${escapeHtml(profile.bio)}</p>` : "";
     const serviceList = services.length
-      ? `<section class="about-section"><h2>${escapeHtml(t("about.services"))}</h2><ul class="service-list">${services.map((service) => `<li>${escapeHtml(service)}</li>`).join("")}</ul></section>`
+      ? `<section class="about-section"><h2>${escapeHtml(t("about.services"))}</h2><ul class="service-list">${services.map((service, index) => `<li id="service-${index + 1}">${escapeHtml(service)}</li>`).join("")}</ul></section>`
       : "";
     const skills = (profile.skills || []).filter(Boolean);
     const skillsList = skills.length
@@ -177,7 +177,7 @@ export function renderPageContent({ page, site, profile, post, t, locale, pageNu
       : "";
     const experience = (profile.experience || []).filter((item) => item.role || item.company);
     const experienceList = experience.length
-      ? `<section class="about-section"><h2>${escapeHtml(t("about.experience"))}</h2><div class="timeline">${experience.map((item) => `<article class="timeline-item"><span class="period">${escapeHtml(item.period)}</span><div><h3>${escapeHtml(item.role)}</h3><strong>${escapeHtml(item.company)}</strong><p>${escapeHtml(item.description)}</p></div></article>`).join("")}</div></section>`
+      ? `<section class="about-section"><h2>${escapeHtml(t("about.experience"))}</h2><div class="timeline">${experience.map((item, index) => `<article id="experience-${index + 1}" class="timeline-item"><span class="period">${escapeHtml(item.period)}</span><div><h3>${escapeHtml(item.role)}</h3><strong>${escapeHtml(item.company)}</strong><p>${escapeHtml(item.description)}</p></div></article>`).join("")}</div></section>`
       : "";
     const socialLinks = (profile.socials || []).length
       ? `<section class="about-section"><h2>${escapeHtml(t("about.socials"))}</h2><div class="socials">${socialsHtml(profile.socials)}</div></section>`
