@@ -1,15 +1,9 @@
 import { randomUUID } from "node:crypto";
 
-/**
- * Notification delivery for accounts.
- *
- * Recipients are resolved at delivery time (for example every active admin and
- * owner when a contact message arrives), so staff membership changes do not
- * require rebuilding an index.
- */
+/** Owner-scoped notification delivery for the single-owner CMS. */
 export function createNotificationService({
   repository,
-  listStaff = () => [],
+  getOwnerId = () => null,
   now = () => new Date().toISOString(),
   createId = () => randomUUID(),
   log = () => {}
@@ -39,13 +33,10 @@ export function createNotificationService({
   }
 
   return Object.freeze({
-    notify,
-
-    /** Fan out one event to every active staff account. Failures are non-fatal. */
-    async notifyStaff(payload) {
-      const staff = listStaff().filter((user) => user && typeof user.id === "string");
-      const results = await Promise.allSettled(staff.map((user) => notify(user.id, payload)));
-      return results.filter((result) => result.status === "fulfilled" && result.value).length;
+    /** Deliver one event to the sole configured owner; unconfigured installs no-op. */
+    notifyOwner(payload) {
+      const ownerId = getOwnerId();
+      return typeof ownerId === "string" && ownerId ? notify(ownerId, payload) : Promise.resolve(null);
     },
 
     list(userId, limit = 20) {
