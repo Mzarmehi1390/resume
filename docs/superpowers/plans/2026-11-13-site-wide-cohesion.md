@@ -120,6 +120,14 @@
 - CMS now has structured collection editors for repeatable content and a server-side permission guard for administrator-only navigation changes.
 - Latest full CI on head 4f7073d2dcc2ae364a5cd24cc6e373fb1b0b94e7 passed: Node.js 22/24 syntax and test suites plus Docker build. Browser visual QA, screen-reader review, and Lighthouse/axe audits have not been performed in this environment.
 
+## Follow-up implementation: inline header search (2026-11-13)
+
+- Replaced the header's dedicated-search-page link with an accessible disclosure button and an inline search panel shared by every SSR public route.
+- Added keyboard behavior: opening moves focus to the query field, ArrowDown moves to the first result, Escape closes and restores focus, and outside clicks dismiss the panel.
+- Search results are requested from the existing public search API, escaped before rendering, announced through a live region, and include a locale-prefixed link to the full results page.
+- Added responsive panel styles and bumped the PWA shell cache version so offline clients refresh the updated shared UI.
+- Added structural tests for disclosure semantics, shared rendering, script behavior, and responsive styling. The current head must pass CI before this follow-up is considered verified; browser/assistive-technology checks remain outstanding.
+
 ## Final QA and handoff
 - Inspect every public route in FA and EN where available, plus account and CMS.
 - Inspect 320, 375, 768, 1024, and 1440 CSS px in light and dark themes.
