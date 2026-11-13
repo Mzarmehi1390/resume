@@ -9,6 +9,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <script src="/theme-init.js"></script>
     <link rel="stylesheet" href="/admin.css" />
     <link rel="stylesheet" href="/styles/admin-editorial.css" />
   </head>
@@ -21,7 +22,7 @@
         <p>برای ویرایش محتوای سایت وارد شوید. حساب‌های ویرایشگر نیز از همین صفحه وارد می‌شوند.</p>
         <form id="login-form">
           <label>ایمیل <small>برای مدیر اولیه اختیاری است</small><input type="email" name="email" autocomplete="username" placeholder="admin@example.com" /></label>
-          <label>رمز عبور<input type="password" name="password" autocomplete="current-password" required autofocus /></label>
+          <label>رمز عبور<input type="password" name="password" autocomplete="current-password" required /></label>
           <button type="submit">ورود به پنل</button>
           <output id="login-status" role="status" aria-live="polite"></output>
         </form>
@@ -58,14 +59,14 @@
         </section>
 
         <nav class="tabs" aria-label="بخش‌های مدیریت" role="tablist">
-          <button class="tab active" id="editor-tab" role="tab" aria-selected="true" aria-controls="editor" data-tab="editor">ویرایشگر محتوا</button>
-          <button class="tab" id="messages-tab-tab" role="tab" aria-selected="false" aria-controls="messages-tab" data-tab="messages-tab">پیام‌ها</button>
-          <button class="tab" id="settings-tab-tab" role="tab" aria-selected="false" aria-controls="settings-tab" data-tab="settings-tab">تنظیمات سایت</button>
-          <button class="tab" id="users-tab-btn" role="tab" aria-selected="false" aria-controls="users-tab" data-tab="users-tab" hidden>کاربران</button>
+          <button class="tab active" id="editor-tab" role="tab" aria-selected="true" aria-controls="editor" data-tab="editor" tabindex="0">ویرایشگر محتوا</button>
+          <button class="tab" id="messages-tab-tab" role="tab" aria-selected="false" aria-controls="messages-tab" data-tab="messages-tab" tabindex="-1">پیام‌ها</button>
+          <button class="tab" id="settings-tab-tab" role="tab" aria-selected="false" aria-controls="settings-tab" data-tab="settings-tab" tabindex="-1">تنظیمات سایت</button>
+          <button class="tab" id="users-tab-btn" role="tab" aria-selected="false" aria-controls="users-tab" data-tab="users-tab" tabindex="-1" hidden>کاربران</button>
         </nav>
 
         <div class="grid">
-          <section class="panel tab-content" id="editor">
+          <section class="panel tab-content" id="editor" role="tabpanel" tabindex="0" aria-labelledby="editor-tab">
             <div class="panel-title"><h2>محتوای رزومه و صفحات</h2><button id="save-profile" type="button">ذخیره تغییرات</button></div>
             <form id="profile-form">
               <label>نام<input name="name" /></label>
@@ -116,7 +117,7 @@
             <output id="save-status" role="status" aria-live="polite"></output>
           </section>
 
-          <section class="panel tab-content" id="messages-tab" hidden>
+          <section class="panel tab-content" id="messages-tab" role="tabpanel" tabindex="0" aria-labelledby="messages-tab-tab" hidden>
             <div class="panel-title">
               <h2>پیام‌های تماس</h2>
               <div class="message-tools">
@@ -135,7 +136,7 @@
             <button class="ghost" id="load-more-messages" type="button" hidden>بارگذاری پیام‌های بیشتر</button>
           </section>
 
-          <section class="panel tab-content" id="settings-tab" hidden>
+          <section class="panel tab-content" id="settings-tab" role="tabpanel" tabindex="0" aria-labelledby="settings-tab-tab" hidden>
             <div class="panel-title"><h2>تنظیمات برند و ظاهر</h2></div>
             <form id="settings-form">
               <label>نام سایت<input name="siteName" /></label>
@@ -154,7 +155,7 @@
             <output id="settings-status" role="status" aria-live="polite"></output>
           </section>
 
-          <section class="panel tab-content" id="users-tab" hidden>
+          <section class="panel tab-content" id="users-tab" role="tabpanel" tabindex="0" aria-labelledby="users-tab-btn" hidden>
             <div class="panel-title"><h2>کاربران و نقش‌ها</h2><button class="ghost" id="refresh-users" type="button">به‌روزرسانی</button></div>
             <form id="user-create-form" class="user-create">
               <label>نام<input name="name" maxlength="120" required /></label>
