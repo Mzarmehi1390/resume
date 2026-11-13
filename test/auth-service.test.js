@@ -518,3 +518,46 @@ test("restores user sessions when bulk user revocation cannot persist", async ()
   assert.equal(service.isAuthenticated(token), true);
   assert.equal(sessions.size, 1);
 });
+
+test("revokes legacy and non-owner sessions while preserving the active owner", async () => {
+  const h = scopedFixture();
+  const owner = await h.service.createSession({ userId: "owner-1", role: "admin" });
+  const editor = await h.service.createSession({ userId: "editor-1", role: "editor" });
+  const otherAdmin = await h.service.createSession({ userId: "admin-2", role: "admin" });
+  const legacy = "legacy-numeric-session-token-with-enough-characters";
+  h.sessions.set(hashSessionToken(legacy), 90);
+
+  assert.equal(await h.service.revokeSessionsExceptUser("owner-1"), 3);
+  assert.equal(h.service.isAuthenticated(owner), true);
+  assert.equal(h.service.isAuthenticated(editor), false);
+  assert.equal(h.service.isAuthenticated(otherAdmin), false);
+  assert.equal(h.service.isAuthenticated(legacy), false);
+  assert.equal(h.service.listSessions(owner).length, 1);
+});
+
+test("restores every session when owner-session cleanup persistence fails", async () => {
+  const sessions = new Map();
+  let fail = false;
+  let tokenCount = 0;
+  const service = createAuthService({
+    sessionStore: {
+      sessions,
+      hasValidToken(token, at = 100) {
+        const value = sessions.get(hashSessionToken(token));
+        const created = typeof value === "number" ? value : value?.createdAt;
+        return Number.isSafeInteger(created) && at >= created && at - created < 1000;
+      },
+      pruneExpired() { return false; }
+    },
+    persistSessions: async () => { if (fail) throw new Error("disk unavailable"); },
+    createToken: () => `owner-cleanup-session-${++tokenCount}-long-enough`,
+    now: () => 100
+  });
+  const owner = await service.createSession({ userId: "owner-1", role: "admin" });
+  const editor = await service.createSession({ userId: "editor-1", role: "editor" });
+  fail = true;
+  await assert.rejects(() => service.revokeSessionsExceptUser("owner-1"), /disk unavailable/);
+  assert.equal(service.isAuthenticated(owner), true);
+  assert.equal(service.isAuthenticated(editor), true);
+  assert.equal(sessions.size, 2);
+});
