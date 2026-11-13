@@ -274,7 +274,7 @@ test("protects and authenticates the admin CMS", async () => {
   const secondLogin = await fetch(`http://127.0.0.1:${port}/api/admin/login`, {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ password: "test-owner-password" })
+    body: JSON.stringify({ email: "admin@example.com", password: "test-owner-password" })
   });
   assert.equal(secondLogin.status, 200);
   const loginCookie = login.headers.get("set-cookie");
