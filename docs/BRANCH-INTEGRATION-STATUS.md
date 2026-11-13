@@ -16,7 +16,7 @@ Last reviewed: 2026-11-13 (refreshed after latest persistence hardening and PR c
 | Branch | Head |
 | --- | --- |
 | `main` | `4637e7cb93c15a340a65ef5c38bb145bcf8ee186` |
-| `design/modern-editorial-overhaul` | `e50021934ffe2f9c8425793d62ca98e4413495ac` (snapshot before the latest handoff refresh) |
+| `design/modern-editorial-overhaul` | `2b3f919fd432c5c7422c290bea7a36f7bd88196c` (reconciled merge commit; later documentation commits may advance this ref) |
 | `codex/stabilize-deploy-defaults-20261110` | historical; not selected for integration |
 | `content/sample-portfolio-profile` | historical; not selected for integration |
 
@@ -34,10 +34,10 @@ The canonical editorial branch defines the product direction:
 
 ## Current comparison (2026-11-13)
 
-- `main...design/modern-editorial-overhaul`: `diverged`, 534 commits ahead and 4 commits behind.
-- PR #3 currently reports `mergeable=false`; do not merge or force-update either branch until the four commits added to `main` have been reviewed and the conflict resolution is validated.
-- The four post-branch-point commits on `main` are documentation-only: they add `docs/AI-HANDOFF.md` and `docs/PROJECT-STATUS.md`, then update `README.md` and `docs/DEVELOPMENT-HANDOFF.md`. These overlap with the canonical branch's `docs/AI_HANDOFF.md`, README, and development handoff. Prefer the canonical single-owner/product decisions and current branch documentation; do not copy stale multi-user assumptions from `main`.
-- Exact-HEAD workflow lookup returned no runs and the commit status API returned no status contexts. Tests and browser checks have not been executed in this environment.
+- `main...design/modern-editorial-overhaul`: `ahead`, 546 commits ahead and zero behind; merge-base is the current `main` HEAD `4637e7cb93c15a340a65ef5c38bb145bcf8ee186`.
+- A two-parent merge commit `2b3f919fd432c5c7422c290bea7a36f7bd88196c` reconciles the four documentation-only commits on `main` into the canonical branch history. Its tree intentionally retains the canonical editorial branch's files; the main-only README/handoff docs described the superseded multi-user model and were not allowed to overwrite the approved single-owner documentation.
+- PR #3 now reports `mergeable=true` (`mergeable_state=unstable`) and remains Draft. This is conflict resolution, not promotion into `main`.
+- Exact-head workflow run #43479104205 was created for the merge commit, but all four jobs failed within seconds with no executed steps and no logs URL; rerun attempt 2 behaved the same. Treat this as an unresolved CI runner/infrastructure failure, not as a code pass or a test assertion failure. No exact-head automated suite is verified.
 
 ## Pull request tracking
 
@@ -51,7 +51,7 @@ The canonical editorial branch defines the product direction:
 1. Continue all implementation directly on `design/modern-editorial-overhaul`.
 2. Audit the complete site against intended behavior: public pages, responsive navigation, localization, search, contact, owner authentication, CMS, uploads, notifications, persistence, backup/restore, and operational endpoints.
 3. Fix defects in the canonical codebase and add regression tests in the same branch.
-4. Run `npm ci`, `npm run check`, `npm test`, `npm run verify`, and browser smoke tests on the exact candidate commit. Inspect CI results.
+4. Run `npm ci`, `npm run check`, `npm test`, `npm run verify`, browser smoke/accessibility tests, and Docker build on the exact candidate commit. The current exact-head CI attempt has no executed steps/logs and must be made operational before promotion.
 5. Validate deployment configuration, persistent storage, backup/restore, and owner-only authorization.
 6. Review the four commits that landed on `main` after the branch point, integrate them without importing any historical feature branch, resolve conflicts in the canonical branch, and inspect the complete resulting PR diff.
 7. Run all quality gates on the exact final HEAD, then merge PR #3 only when GitHub reports it mergeable and required checks pass.
