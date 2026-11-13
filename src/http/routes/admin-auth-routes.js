@@ -10,7 +10,7 @@ function respond(sendJson, res, status, body) {
 
 function capabilitiesForSession(session) {
   return ["content:read", "content:write", "messages:read", "messages:write", "uploads:write",
-    "stats:read", "backups:manage", "users:manage", "settings:write", "notifications:self", "profile:self"]
+    "stats:read", "backups:manage", "settings:write"]
     .filter((capability) => can(session.role, capability));
 }
 
@@ -131,9 +131,8 @@ export async function handleAdminAuthRoute(req, res, url, {
   if (url.pathname === "/api/admin/sessions" && req.method === "GET") {
     const session = sessionOf(req);
     if (!session) return respond(sendJson, res, 401, { error: "برای مشاهده نشست‌ها باید وارد پنل شده باشید." });
-    const managesUsers = can(session.role, "users:manage");
     const items = authService.listSessions(tokenOf(req))
-      .filter((item) => managesUsers || item.userId === session.userId);
+      .filter((item) => item.userId === session.userId);
     return respond(sendJson, res, 200, { items });
   }
 
@@ -145,7 +144,7 @@ export async function handleAdminAuthRoute(req, res, url, {
     try {
       const listed = authService.listSessions(tokenOf(req)).find((item) => item.id === sessionMatch[1]);
       if (!listed) return respond(sendJson, res, 404, { error: "نشست پیدا نشد یا قبلاً باطل شده است." });
-      if (!can(session.role, "users:manage") && listed.userId !== session.userId) {
+      if (listed.userId !== session.userId) {
         return respond(sendJson, res, 403, { error: "این نشست به حساب دیگری تعلق دارد." });
       }
       const revoked = await authService.revokeSessionById(sessionMatch[1]);
