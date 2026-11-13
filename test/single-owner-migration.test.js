@@ -125,6 +125,23 @@ test("fails closed on multiple active admins unless ADMIN_EMAIL explicitly selec
   assert.equal((await readFile(result.backupPath, "utf8")), original);
 });
 
+test("refuses to overwrite a user store changed after it was loaded", async (t) => {
+  const f = await fixture(t);
+  await f.repository.create(await record({ id: "member-1", email: "member@example.com" }));
+  const changedOnDisk = JSON.parse(await readFile(f.usersFile, "utf8"));
+  changedOnDisk.revision += 1;
+  changedOnDisk.users[0].name = "Externally changed";
+  const externalBytes = `${JSON.stringify(changedOnDisk, null, 2)}\n`;
+  const { writeFile } = await import("node:fs/promises");
+  await writeFile(f.usersFile, externalBytes, "utf8");
+
+  await assert.rejects(() => f.migrate(), /User store changed during migration/);
+  assert.equal(await readFile(f.usersFile, "utf8"), externalBytes);
+  const backups = await readdir(f.backupDirectory);
+  assert.equal(backups.length, 1);
+  assert.equal(await readFile(join(f.backupDirectory, backups[0]), "utf8"), externalBytes);
+});
+
 test("does not silently reactivate a disabled administrator", async (t) => {
   const f = await fixture(t);
   const disabled = await record({ id: "admin-disabled", email: "owner@example.com", role: "admin", status: "disabled" });
