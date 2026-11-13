@@ -52,6 +52,12 @@ test("language switch accessible name includes its visible locale code", () => {
   assert.ok(render("en").includes('aria-label="Switch language (FA)">FA</a>'));
 });
 
+test("client-side translations preserve visible text in language switch accessible names", async () => {
+  const script = await read("../public/i18n.js");
+  assert.ok(script.includes('const visibleLanguage = link.textContent.trim();'));
+  assert.ok(script.includes('${t("lang.switch")} (${visibleLanguage})'));
+});
+
 test("public header is full bleed while its contents follow the content grid", async () => {
   const [layout, editorial] = await Promise.all([
     read("../public/styles/layout.css"),
