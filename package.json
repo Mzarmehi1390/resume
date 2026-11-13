@@ -2,7 +2,7 @@
   "name": "liquid-glass-portfolio",
   "version": "1.2.0",
   "private": true,
-  "description": "A bilingual, multi-user portfolio platform with a Liquid Glass interface, CMS, and zero runtime dependencies.",
+  "description": "A bilingual single-owner portfolio platform with an editorial interface, CMS, and zero runtime dependencies.",
   "type": "module",
   "engines": {
     "node": ">=20.11"
