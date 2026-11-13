@@ -62,7 +62,8 @@ export function createFileMessageBackupManager({ directory, messageRepository })
       const payload = { schemaVersion: SCHEMA_VERSION, createdAt: new Date().toISOString(), count: messages.length, messages };
       const backup = { ...payload, checksum: checksum(payload) };
       await mkdir(directory, { recursive: true, mode: 0o700 });
-      await chmod(directory, 0o700).catch(() => {});
+      // Contact backups contain personal data; fail closed if directory permissions cannot be secured.
+      await chmod(directory, 0o700);
       const id = `messages-backup-${Date.now()}-${randomUUID()}.json`;
       const target = join(directory, id), temporary = `${target}.tmp`;
       try {
