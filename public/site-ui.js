@@ -12,6 +12,117 @@ const safeCookieSet = (key, value) => {
   } catch { /* theme remains functional without cookies */ }
 };
 
+function escapeSearchHtml(value) {
+  return String(value ?? "").replace(/[&<>"']/g, (character) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  })[character]);
+}
+
+function initHeaderSearch(t) {
+  const toggle = document.querySelector("#search-toggle");
+  const panel = document.querySelector("#header-search");
+  const form = document.querySelector("#header-search-form");
+  const input = document.querySelector("#header-search-input");
+  const results = document.querySelector("#header-search-results");
+  if (!toggle || !panel || !form || !input || !results) return;
+
+  let activeRequest = null;
+  const locale = document.documentElement.lang === "en" ? "en" : "fa";
+  const localePrefix = locale === "en" ? "/en" : "";
+  const typeLabels = locale === "en"
+    ? { project: "Project", post: "Journal", service: "Service", experience: "Experience", stat: "Stat" }
+    : { project: "پروژه", post: "یادداشت", service: "خدمت", experience: "تجربه", stat: "آمار" };
+
+  const close = ({ returnFocus = false } = {}) => {
+    panel.hidden = true;
+    toggle.setAttribute("aria-expanded", "false");
+    activeRequest?.abort();
+    activeRequest = null;
+    results.setAttribute("aria-busy", "false");
+    if (returnFocus) toggle.focus();
+  };
+
+  toggle.addEventListener("click", () => {
+    if (!panel.hidden) {
+      close();
+      return;
+    }
+    panel.hidden = false;
+    toggle.setAttribute("aria-expanded", "true");
+    input.focus();
+  });
+
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const query = String(new FormData(form).get("q") || "").trim();
+    if (!query) {
+      input.focus();
+      results.textContent = t("search.placeholder");
+      return;
+    }
+
+    activeRequest?.abort();
+    const controller = new AbortController();
+    activeRequest = controller;
+    results.setAttribute("aria-busy", "true");
+    results.textContent = t("search.loading");
+
+    try {
+      const response = await fetch("/api/search?q=" + encodeURIComponent(query) + "&limit=5", {
+        signal: controller.signal,
+        cache: "no-store"
+      });
+      if (!response.ok) throw new Error("search_failed");
+      const data = await response.json();
+      if (activeRequest !== controller) return;
+      const items = Array.isArray(data.items) ? data.items : [];
+      const cards = items.map((item) => {
+        const href = localePrefix + (String(item.href || "/").startsWith("/") ? item.href : "/");
+        return '<a class="header-search-result" href="' + escapeSearchHtml(href) + '">' +
+          '<span>' + escapeSearchHtml(typeLabels[item.type] || item.type) + '</span>' +
+          '<strong>' + escapeSearchHtml(item.title) + '</strong>' +
+          (item.excerpt ? '<small>' + escapeSearchHtml(item.excerpt) + '</small>' : '') +
+          '</a>';
+      }).join("");
+      const allHref = localePrefix + "/search.html?q=" + encodeURIComponent(query);
+      const summary = '<p class="header-search-summary">' + escapeSearchHtml(data.total) + ' ' +
+        escapeSearchHtml(t("search.results")) + ' «' + escapeSearchHtml(query) + '»</p>';
+      const more = data.total > 0
+        ? '<a class="header-search-all" href="' + escapeSearchHtml(allHref) + '">' + escapeSearchHtml(t("search.viewAll")) + '</a>'
+        : "";
+      results.innerHTML = items.length
+        ? summary + cards + more
+        : '<p class="header-search-empty">' + escapeSearchHtml(t("search.empty")) + '</p>';
+    } catch (error) {
+      if (error.name !== "AbortError" && activeRequest === controller) {
+        results.innerHTML = '<p class="header-search-error" role="alert">' + escapeSearchHtml(t("search.error")) + '</p>';
+      }
+    } finally {
+      if (activeRequest === controller) {
+        activeRequest = null;
+        results.setAttribute("aria-busy", "false");
+      }
+    }
+  });
+
+  input.addEventListener("keydown", (event) => {
+    if (event.key === "ArrowDown") {
+      const firstResult = results.querySelector("a");
+      if (firstResult) {
+        event.preventDefault();
+        firstResult.focus();
+      }
+    }
+  });
+
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && !panel.hidden) close({ returnFocus: true });
+  });
+  document.addEventListener("click", (event) => {
+    if (!panel.hidden && !panel.contains(event.target) && !toggle.contains(event.target)) close();
+  });
+}
+
 export function initSiteControls(t) {
   const applyTheme = (theme) => {
     const light = theme === "light";
@@ -25,6 +136,8 @@ export function initSiteControls(t) {
   applyTheme(safeCookieGet("theme") || safeStorageGet("theme") || (
     document.documentElement.dataset.theme === "dark" || document.body.classList.contains("dark") ? "dark" : "light"
   ));
+
+  initHeaderSearch(t);
 
   document.querySelector("#theme-toggle")?.addEventListener("click", () => {
     const theme = document.body.classList.contains("light") ? "dark" : "light";
