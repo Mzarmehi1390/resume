@@ -52,6 +52,8 @@ export function createFileSessionStore({
     if (!exists(filePath)) return { migrated };
 
     try {
+      // Tighten legacy file permissions before reading or parsing session tokens.
+      await chmod(filePath, 0o600);
       const savedSessions = JSON.parse(await readFile(filePath, "utf8"));
       if (!Array.isArray(savedSessions) || savedSessions.length > MAX_SESSIONS) {
         throw new Error("Persisted session store has an invalid shape or exceeds the session limit");
@@ -100,8 +102,6 @@ export function createFileSessionStore({
         if (isLegacyToken) migrated = true;
       }
 
-      // Existing snapshots may have been created with permissive defaults; tighten before loading tokens.
-      await chmod(filePath, 0o600);
       for (const [key, value] of loaded) sessions.set(key, value);
       return { migrated };
     } catch (error) {
