@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdtemp, readFile, readdir, rm, stat, writeFile } from "node:fs/promises";
+import { chmod, mkdtemp, readFile, readdir, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { defaultProfile, defaultSite } from "../src/config/default-content.js";
@@ -29,7 +29,15 @@ test("creates checksummed backups and restores only after a valid dry run", asyn
       assert.equal((await stat(join(directory, "backups", backup.id))).mode & 0o777, 0o600);
     }
     assert.equal(backup.revision, initial.revision);
-    assert.equal((await manager.list()).length, 1);
+    if (process.platform !== "win32") {
+      await chmod(join(directory, "backups"), 0o755);
+      await chmod(join(directory, "backups", backup.id), 0o644);
+      assert.equal((await manager.list()).length, 1);
+      assert.equal((await stat(join(directory, "backups"))).mode & 0o777, 0o700);
+      assert.equal((await stat(join(directory, "backups", backup.id))).mode & 0o777, 0o600);
+    } else {
+      assert.equal((await manager.list()).length, 1);
+    }
 
     const changed = { ...initial.site, settings: { ...initial.site.settings, tagline: "Changed after backup" } };
     const updated = await repository.saveSite(changed, initial.revision);
