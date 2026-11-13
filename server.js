@@ -206,7 +206,7 @@ const userService = createUserService({
 const ownerProvisioning = await ensureSingleOwner({
   repository: userRepository,
   usersFile,
-  backupDirectory: join(dataDir, "backups"),
+  backupDirectory: join(dataDir, "backups", "identity"),
   adminEmail,
   explicitOwnerEmail: Boolean(process.env.ADMIN_EMAIL?.trim()),
   adminPassword,
