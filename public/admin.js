@@ -15,7 +15,6 @@ function expireAdminSession() {
   $("#settings-form").reset();
   $("#login-form").reset();
   $("#messages").replaceChildren();
-  $("#users-list")?.replaceChildren();
   $("#metrics").replaceChildren();
   $("#message-count").textContent = "";
   capabilities = [];
@@ -48,7 +47,7 @@ async function request(url, options = {}, timeoutMs = 8_000) {
 let currentSite;
 let currentUser = null;
 let capabilities = [];
-const roleLabels = { admin: "مدیر", editor: "ویرایشگر", member: "عضو" };
+const roleLabels = { admin: "مدیر" };
 function can(capability) {
   return capabilities.includes(capability);
 }
@@ -265,7 +264,6 @@ async function loadDashboard() {
         status($("#backup-status"), error.message, true);
       }
     }
-    if (can("users:manage")) await loadUsers().catch((error) => status($("#user-status"), error.message, true));
   } catch (error) {
     loginView.hidden = false;
     dashboard.hidden = true;
@@ -633,126 +631,6 @@ $("#logout-all").addEventListener("click", async (event) => {
 $("#logout").addEventListener("click", async () => { await request("/api/admin/logout", { method: "POST" }); location.reload(); });
 $("#export-data").addEventListener("click", async () => { try { const data = await request("/api/admin/export"); const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }); const link = document.createElement("a"); link.href = URL.createObjectURL(blob); link.download = `portfolio-backup-${new Date().toISOString().slice(0, 10)}.json`; link.click(); URL.revokeObjectURL(link.href); } catch (error) { status($("#save-status"), error.message, true); } });
 
-let userItems = [];
-let userTotal = 0;
-function renderUsers() {
-  $("#user-count").textContent = `نمایش ${userItems.length} از ${userTotal} کاربر`;
-  if (!userItems.length) {
-    $("#users-list").innerHTML = '<p class="muted">کاربری با این فیلتر پیدا نشد.</p>';
-    return;
-  }
-  $("#users-list").innerHTML = userItems.map((user) => `<article class="user-row" data-id="${escapeHtml(user.id)}" data-status="${escapeHtml(user.status)}">
-    <div class="user-main"><strong>${escapeHtml(user.name)}</strong><span>${escapeHtml(user.email)}</span>
-    <small>${roleLabels[user.role] || escapeHtml(user.role)} · ${user.status === "active" ? "فعال" : "غیرفعال"}${user.lastLoginAt ? " · آخرین ورود: " + escapeHtml(new Date(user.lastLoginAt).toLocaleString("fa-IR")) : " · بدون ورود"}</small></div>
-    <div class="user-actions">
-      <label>نقش<select class="user-role">${["admin", "editor", "member"].map((role) => `<option value="${role}" ${user.role === role ? "selected" : ""}>${roleLabels[role]}</option>`).join("")}</select></label>
-      <button class="ghost" type="button" data-action="toggle-status">${user.status === "active" ? "غیرفعال‌سازی" : "فعال‌سازی"}</button>
-      <button class="ghost" type="button" data-action="reset-password">بازنشانی رمز</button>
-      <button class="ghost" type="button" data-action="delete">حذف</button>
-    </div>
-  </article>`).join("");
-}
-async function loadUsers() {
-  if (!can("users:manage")) return;
-  const query = new URLSearchParams({
-    limit: "50",
-    offset: "0",
-    q: $("#user-search").value.trim(),
-    role: $("#user-role-filter").value,
-    status: $("#user-status-filter").value
-  });
-  try {
-    const page = await request(`/api/admin/users?${query}`);
-    userItems = page.items;
-    userTotal = page.total;
-    renderUsers();
-  } catch (error) {
-    status($("#user-status"), error.message, true);
-  }
-}
-$("#user-create-form").addEventListener("submit", async (event) => {
-  event.preventDefault();
-  const form = event.currentTarget;
-  const button = form.querySelector("button");
-  button.disabled = true;
-  try {
-    const payload = Object.fromEntries(new FormData(form));
-    const result = await request("/api/admin/users", { method: "POST", body: JSON.stringify(payload) });
-    form.reset();
-    status($("#user-status"), `کاربر ${result.user.email} با نقش ${roleLabels[result.user.role]} ساخته شد.`);
-    await loadUsers();
-  } catch (error) {
-    status($("#user-status"), error.message, true);
-  } finally {
-    button.disabled = false;
-  }
-});
-$("#users-list").addEventListener("change", async (event) => {
-  const select = event.target.closest(".user-role");
-  if (!select) return;
-  const row = select.closest(".user-row");
-  select.disabled = true;
-  try {
-    await request(`/api/admin/users/${encodeURIComponent(row.dataset.id)}`, {
-      method: "PATCH",
-      body: JSON.stringify({ role: select.value })
-    });
-    status($("#user-status"), "نقش کاربر تغییر کرد و نشست‌های قبلی او باطل شد.");
-    await loadUsers();
-    await loadSessions();
-  } catch (error) {
-    status($("#user-status"), error.message, true);
-    await loadUsers();
-  } finally {
-    select.disabled = false;
-  }
-});
-$("#users-list").addEventListener("click", async (event) => {
-  const button = event.target.closest("button[data-action]");
-  if (!button) return;
-  const row = button.closest(".user-row");
-  const id = row.dataset.id;
-  try {
-    if (button.dataset.action === "toggle-status") {
-      const nextStatus = row.dataset.status === "active" ? "disabled" : "active";
-      if (!window.confirm(nextStatus === "disabled" ? "این حساب غیرفعال شود؟ نشست‌های فعال آن بسته می‌شود." : "این حساب دوباره فعال شود؟")) return;
-      button.disabled = true;
-      await request(`/api/admin/users/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify({ status: nextStatus }) });
-      status($("#user-status"), nextStatus === "disabled" ? "حساب غیرفعال شد." : "حساب فعال شد.");
-      await loadUsers();
-      await loadSessions();
-    } else if (button.dataset.action === "reset-password") {
-      const newPassword = window.prompt("رمز عبور جدید (حداقل ۱۰ نویسه) را وارد کنید:");
-      if (newPassword === null) return;
-      if (newPassword.length < 10) {
-        status($("#user-status"), "رمز جدید باید حداقل ۱۰ نویسه باشد.", true);
-        return;
-      }
-      button.disabled = true;
-      await request(`/api/admin/users/${encodeURIComponent(id)}/password`, { method: "POST", body: JSON.stringify({ newPassword }) });
-      status($("#user-status"), "رمز عبور بازنشانی شد و نشست‌های کاربر باطل شدند.");
-      await loadSessions();
-    } else if (button.dataset.action === "delete") {
-      if (!window.confirm("این کاربر برای همیشه حذف شود؟")) return;
-      button.disabled = true;
-      await request(`/api/admin/users/${encodeURIComponent(id)}`, { method: "DELETE" });
-      status($("#user-status"), "کاربر حذف شد.");
-      await loadUsers();
-      await loadSessions();
-    }
-  } catch (error) {
-    status($("#user-status"), error.message, true);
-    button.disabled = false;
-  }
-});
-$("#refresh-users").addEventListener("click", loadUsers);
-$("#user-role-filter").addEventListener("change", loadUsers);
-$("#user-status-filter").addEventListener("change", loadUsers);
-let userSearchTimer;
-$("#user-search").addEventListener("input", () => {
-  clearTimeout(userSearchTimer);
-  userSearchTimer = setTimeout(loadUsers, 300);
-});
 loadDashboard();
 const tabs = [...document.querySelectorAll(".tab")];
 const visibleTabs = () => tabs.filter((tab) => !tab.hidden);
