@@ -1,5 +1,7 @@
 # Site Structural UX and Layout Audit — Design
 
+> **Architecture update (2026-11-13):** The account registration/login and public account-page requirements below are historical and are superseded by the approved single-owner administration model. Do not recreate public account routes, registration, member login, or collaborator functionality. The shared layout, navigation, RTL/LTR, accessibility, and owner-CMS design requirements remain useful where consistent with the current implementation.
+
 Date: 2026-11-13
 Repository: Mzarmehi1390/resume
 Status: Approved for implementation by the repository owner through the explicit request to audit and redesign the whole site.
