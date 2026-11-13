@@ -277,5 +277,5 @@ export function renderLegalContent({ kind, locale }) {
 
 export function renderFooter({ profile, t, locale }) {
   const year = locale === "en" ? String(new Date().getFullYear()) : new Intl.DateTimeFormat("fa-IR", { year: "numeric" }).format(new Date());
-  return `<footer><span>© ${escapeHtml(year)} ${escapeHtml(profile.name)}</span><span><a href="/account.html">${escapeHtml(t("footer.account"))}</a> · <a href="${escapeHtml(localePath("/terms.html", locale))}">${escapeHtml(t("footer.terms"))}</a> · <a href="${escapeHtml(localePath("/privacy.html", locale))}">${escapeHtml(t("footer.privacy"))}</a> · <span class="mono-label">DESIGNED &amp; BUILT WITH INTENTION</span></span></footer>`;
+  return `<footer><span>© ${escapeHtml(year)} ${escapeHtml(profile.name)}</span><span><a href="${escapeHtml(localePath("/terms.html", locale))}">${escapeHtml(t("footer.terms"))}</a> · <a href="${escapeHtml(localePath("/privacy.html", locale))}">${escapeHtml(t("footer.privacy"))}</a> · <span class="mono-label">DESIGNED &amp; BUILT WITH INTENTION</span></span></footer>`;
 }
