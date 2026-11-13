@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
-import { mkdir, readFile, readdir, rename, rm, writeFile } from "node:fs/promises";
+import { chmod, mkdir, readFile, readdir, rename, rm, writeFile } from "node:fs/promises";
 import { basename, join } from "node:path";
 import { validProfile, validSite } from "../../domain/validation.js";
 
@@ -71,7 +71,8 @@ export function createFileContentBackupManager({ directory, contentRepository })
         site: current.site
       };
       const backup = { ...payload, checksum: checksum(payload) };
-      await mkdir(directory, { recursive: true });
+      await mkdir(directory, { recursive: true, mode: 0o700 });
+      await chmod(directory, 0o700).catch(() => {});
       const id = `content-backup-${Date.now()}-${randomUUID()}.json`;
       const target = join(directory, id);
       const temporary = `${target}.tmp`;
