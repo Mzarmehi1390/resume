@@ -10,7 +10,7 @@
 | --- | --- | --- | --- |
 | `content-state.json` | JSON تک‌سند | منبع canonical پروفایل + محتوای سایت با `revision` | از پنل / `backups/` |
 | `profile.json`, `site.json` | JSON | فقط import اولیه در نبود `content-state.json` | — |
-| `users.json` | JSON تک‌سند | حساب‌ها، نقش‌ها، هش رمز | همراه `data/` |
+| `users.json` | JSON تک‌سند | حساب مالک فعال و هش رمز | همراه `data/`؛ نسخه مهاجرت در `backups/identity/` |
 | `sessions.json` | JSON آرایه | نشست‌های هش‌شده (SHA-256 توکن) | خیر |
 | `messages.ndjson` | NDJSON | پیام‌های فرم تماس | `message-backups/` |
 | `notifications.json` | JSON تک‌سند | صندوق اعلان هر حساب | همراه `data/` |
@@ -74,7 +74,7 @@
       "id": "uuid",
       "name": "…",
       "email": "user@example.com",
-      "role": "admin | editor | member",
+      "role": "admin",
       "status": "active | disabled",
       "passwordHash": "scrypt$N$r$p$saltBase64$hashBase64",
       "createdAt": "ISO-8601",
@@ -109,7 +109,7 @@
 {"id":"uuid","name":"…","email":"…","message":"…","createdAt":"ISO-8601","status":"unread","userId":"uuid?"}
 ```
 
-- `userId` در صورت ارسال توسط کاربر واردشده ثبت می‌شود تا در پنل کاربر و اعلان‌ها قابل پیگیری باشد.
+- `userId` فقط برای داده‌های قدیمی نگه داشته می‌شود؛ فرم تماس عمومی دیگر به حساب کاربری متصل نیست.
 - پیام‌ها جدیدترین‌اول خوانده می‌شوند؛ فیلتر `all | unread | read | archived` و صفحه‌بندی `limit/offset` دارد.
 - خط ناقص انتهایی (crash) در بارگذاری ترمیم می‌شود؛ خطوط کامل خراب باعث توقف (fail closed) می‌شوند.
 - هر پیام از پنل قابل حذف است. با تنظیم `MESSAGE_RETENTION_DAYS` (۰ = غیرفعال) پیام‌های قدیمی‌تر از این تعداد روز در startup و سپس هر ۲۴ ساعت حذف می‌شوند.
@@ -126,7 +126,7 @@
 ```
 
 - سقف ۵٬۰۰۰ رکورد و حداکثر ۱٬۰۰۰ نویسه body؛ `link` فقط مسیر داخلی `/…`.
-- هر رکورد صرفاً برای `userId` خودش قابل خواندن/علامت‌گذاری است.
+- پس از مهاجرت، صندوق اعلان فقط به مالک فعال سایت تعلق دارد؛ رکوردهای قدیمی کاربران دیگر به API عمومی دسترسی ندارند.
 
 ## ۷. رسانه‌ها (`uploads/`)
 
@@ -158,7 +158,7 @@ CREATE TABLE users (
   id uuid PRIMARY KEY,
   name text NOT NULL,
   email citext UNIQUE NOT NULL,
-  role text NOT NULL CHECK (role IN ('admin','editor','member')),
+  role text NOT NULL CHECK (role = 'admin'),
   status text NOT NULL CHECK (status IN ('active','disabled')),
   password_hash text NOT NULL,
   created_at timestamptz NOT NULL,
