@@ -7,6 +7,7 @@ npm ci
 npm run check     # syntax همه فایل‌های JS (پیمایش درخت)
 npm test          # تست‌های واحد/یکپارچه با node --test
 npm run verify    # check + test
+node scripts/browser-smoke.mjs # responsive Chromium + axe smoke (requires Playwright and axe-core)
 npm run test:watch
 ```
 
@@ -28,6 +29,7 @@ npm run test:watch
 | جستجو | پنل هدر و صفحه نتایج، نرمال‌سازی فارسی، جستجوی locale-aware، تطبیق چندواژه‌ای رتبه‌بندی‌شده، لینک anchor و صفحه‌بندی |
 | i18n | انتخاب زبان، مسیر `/en`، canonical/hreflang، کاتالوگ مشترک |
 | SSR | رندر بدنه‌ی خانه/صفحات/صفحات حقوقی، ناوبری، فوتر و صفحه‌بندی |
+| مرورگر | ۳۰ رندر صفحه در ۳ عرض، منوی موبایل، جستجوی هدر، ورود مالک، ذخیره ترجمه انگلیسی، SSR و جستجوی locale، کتابخانه رسانه و axe |
 | نگهداری پیام | حذف تکی، حذف پیام‌های قدیمی و سقف تنظیم‌شده |
 | SEO/کارایی | ETag/304، gzip، cache policy، sitemap چندزبانه |
 | یکپارچه | اجرای واقعی server.js، ورود مالک و رد مسیرهای عمومی حساب/همکار |
