@@ -13,6 +13,8 @@ function expireAdminSession() {
   messageTotal = 0;
   $("#profile-form").reset();
   $("#settings-form").reset();
+  $("#owner-password-form")?.reset();
+  if ($("#owner-password-status")) $("#owner-password-status").textContent = "";
   $("#login-form").reset();
   $("#messages").replaceChildren();
   $("#metrics").replaceChildren();
@@ -615,6 +617,31 @@ $("#save-profile").addEventListener("click", async () => {
 $("#refresh-messages").addEventListener("click", () => loadMessages(true).catch((error) => status($("#messages-status"), error.message, true)));
 $("#load-more-messages").addEventListener("click", () => loadMessages(false).catch((error) => status($("#messages-status"), error.message, true)));
 $("#message-filter").addEventListener("change", () => loadMessages(true).catch((error) => status($("#messages-status"), error.message, true)));
+$("#owner-password-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const currentPassword = form.elements.currentPassword.value;
+  const newPassword = form.elements.newPassword.value;
+  const confirmPassword = form.elements.confirmPassword.value;
+  const button = form.querySelector('button[type="submit"]');
+  if (newPassword !== confirmPassword) {
+    status($("#owner-password-status"), "تکرار رمز جدید با رمز واردشده یکسان نیست.", true);
+    return;
+  }
+  button.disabled = true;
+  try {
+    const result = await request("/api/admin/password", {
+      method: "POST",
+      body: JSON.stringify({ currentPassword, newPassword })
+    });
+    form.reset();
+    status($("#owner-password-status"), result.message);
+    setTimeout(() => location.reload(), 900);
+  } catch (error) {
+    status($("#owner-password-status"), error.message, true);
+    button.disabled = false;
+  }
+});
 $("#logout-all").addEventListener("click", async (event) => {
   const button = event.currentTarget;
   if (!window.confirm("از تمام نشست‌های فعال ادمین خارج شوید؟ سایر مرورگرها نیز نیاز به ورود دوباره خواهند داشت.")) return;
