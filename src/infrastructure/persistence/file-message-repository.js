@@ -1,4 +1,4 @@
-import { appendFile, mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
+import { appendFile, chmod, mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
 import { createHash, randomUUID } from "node:crypto";
 
@@ -16,6 +16,8 @@ export function createFileMessageRepository({ filePath }) {
   async function readAllUnsafe() {
     try {
       const content = await readFile(filePath, "utf8");
+      // Existing stores may predate private creation modes; enforce privacy on every read.
+      await chmod(filePath, 0o600);
       const lines = content.split("\n");
       const hasTrailingNewline = content.endsWith("\n");
       const incompleteTail = hasTrailingNewline ? null : lines.pop();
