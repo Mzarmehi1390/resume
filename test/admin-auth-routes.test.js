@@ -57,6 +57,7 @@ function harness(overrides = {}) {
     sessionCookieName: "admin_session",
     log() {},
     userService,
+    ownerEmail: ADMIN.email,
     ...overrides
   };
   dependencies.authService = overrides.authService || createAuthService({
@@ -146,12 +147,13 @@ test("authenticates the owner with an explicit email and password", async () => 
   assert.deepEqual(h.auditEvents, ["auth.login.succeeded"]);
 });
 
-test("rejects owner login when the email is omitted", async () => {
+test("authenticates the owner by password when the optional email is omitted", async () => {
   const h = harness({ readBody: async () => ({ password: "correct-password" }) });
   await handleAdminAuthRoute({ method: "POST" }, h.response, loginUrl, h.dependencies);
-  assert.equal(h.calls[0].status, 401);
-  assert.equal(h.sessions.size, 0);
-  assert.deepEqual(h.auditEvents, ["auth.login.failed"]);
+  assert.equal(h.calls[0].status, 200);
+  const [token] = [...h.sessions.keys()];
+  assert.equal(h.sessions.get(token).userId, "admin-1");
+  assert.deepEqual(h.auditEvents, ["auth.login.succeeded"]);
 });
 
 test("rejects an editor account from the single-owner admin login", async () => {
