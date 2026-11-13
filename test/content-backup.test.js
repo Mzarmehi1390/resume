@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, readFile, readdir, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { defaultProfile, defaultSite } from "../src/config/default-content.js";
@@ -24,6 +24,10 @@ test("creates checksummed backups and restores only after a valid dry run", asyn
     const initial = await repository.load();
     const manager = createFileContentBackupManager({ directory: join(directory, "backups"), contentRepository: repository });
     const backup = await manager.create();
+    if (process.platform !== "win32") {
+      assert.equal((await stat(join(directory, "backups"))).mode & 0o777, 0o700);
+      assert.equal((await stat(join(directory, "backups", backup.id))).mode & 0o777, 0o600);
+    }
     assert.equal(backup.revision, initial.revision);
     assert.equal((await manager.list()).length, 1);
 
