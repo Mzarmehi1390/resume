@@ -51,7 +51,7 @@ export function createFileUserRepository({ filePath, now = () => new Date().toIS
     await mkdir(dirname(filePath), { recursive: true });
     const temporaryPath = `${filePath}.${process.pid}.${randomUUID()}.tmp`;
     try {
-      await writeFile(temporaryPath, `${JSON.stringify(nextState, null, 2)}\n`, { encoding: "utf8", mode: 0o600 });
+      await writeFile(temporaryPath, `${JSON.stringify(nextState, null, 2)}\n`, { encoding: "utf8", mode: 0o600, flag: "wx" });
       await rename(temporaryPath, filePath);
     } catch (error) {
       await rm(temporaryPath, { force: true }).catch(() => {});
@@ -76,8 +76,8 @@ export function createFileUserRepository({ filePath, now = () => new Date().toIS
     load: () => serialize(async () => {
       let saved;
       try {
-        saved = JSON.parse(await readFile(filePath, "utf8"));
         await chmod(filePath, 0o600);
+        saved = JSON.parse(await readFile(filePath, "utf8"));
       } catch (error) {
         if (error.code === "ENOENT") return { schemaVersion: USERS_SCHEMA_VERSION, revision: state.revision, users: [] };
         throw error;
