@@ -1,7 +1,7 @@
 import test from "node:test";
 import { createHash } from "node:crypto";
 import assert from "node:assert/strict";
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, readFile, readdir, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createFileMessageRepository } from "../src/infrastructure/persistence/file-message-repository.js";
@@ -192,6 +192,31 @@ test("fails closed on invalid persisted records and duplicate stable IDs", async
 
     await writeFile(filePath, `${JSON.stringify(["not", "a", "message"])}\n`);
     await assert.rejects(repository.readAll(), /record is invalid/);
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
+
+test("preserves the original private snapshot before recovering an interrupted final record", async () => {
+  const directory = await mkdtemp(join(tmpdir(), "portfolio-message-recovery-backup-"));
+  try {
+    const filePath = join(directory, "messages.ndjson");
+    const complete = JSON.stringify({ id: "complete", name: "Complete record" });
+    const interruptedSnapshot = `${complete}\\n{"id":"interrupted"`;
+    await writeFile(filePath, interruptedSnapshot, "utf8");
+    const repository = createFileMessageRepository({ filePath });
+
+    assert.deepEqual(await repository.readAll(), [{ id: "complete", name: "Complete record" }]);
+    assert.equal(await readFile(filePath, "utf8"), complete + "\\n");
+
+    const recoveryFiles = (await readdir(directory)).filter((name) => name.startsWith("messages.ndjson.recovery-"));
+    assert.equal(recoveryFiles.length, 1);
+    const recoveryPath = join(directory, recoveryFiles[0]);
+    assert.equal(await readFile(recoveryPath, "utf8"), interruptedSnapshot);
+    if (process.platform !== "win32") {
+      assert.equal((await stat(recoveryPath)).mode & 0o777, 0o600);
+    }
   } finally {
     await rm(directory, { recursive: true, force: true });
   }
