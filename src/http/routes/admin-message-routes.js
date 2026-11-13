@@ -36,10 +36,17 @@ export async function handleAdminMessageRoutes(req, res, url, dependencies) {
     if (!authorize(req, "backups:manage")) return forbidden();
     try {
       const body = await readBody(req);
-      if (typeof body.dryRun !== "boolean" || (body.expectedChecksum !== undefined && typeof body.expectedChecksum !== "string")) {
+      if (!body || typeof body !== "object" || Array.isArray(body)
+        || typeof body.dryRun !== "boolean"
+        || (body.expectedChecksum !== undefined && typeof body.expectedChecksum !== "string")) {
         return respond(sendJson, res, 400, { error: "پیش‌نمایش یا شناسهٔ یکپارچگی برای بازیابی معتبر نیست." });
       }
-      const backupId = decodeURIComponent(url.pathname.slice("/api/admin/message-backups/".length, -"/restore".length));
+      let backupId;
+      try {
+        backupId = decodeURIComponent(url.pathname.slice("/api/admin/message-backups/".length, -"/restore".length));
+      } catch {
+        return respond(sendJson, res, 404, { error: "پشتیبان پیام‌ها پیدا نشد." });
+      }
       const result = await messageService.restoreBackup(backupId, { dryRun: body.dryRun, expectedChecksum: body.expectedChecksum });
       if (!body.dryRun) audit(req, "messages.backup.restored", { backupId, count: result.currentCount });
       return respond(sendJson, res, 200, result);
