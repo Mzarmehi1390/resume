@@ -203,7 +203,7 @@ test("server-renders the home page body, navigation, and footer", async () => {
   assert.match(res.body, /href="\/work.html">پروژه‌ها<\/a>/);
   assert.match(res.body, /href="\/" aria-current="page"/);
   assert.match(res.body, /<footer>/);
-  assert.match(res.body, /حساب کاربری/);
+  assert.doesNotMatch(res.body, /account\.html|حساب کاربری/);
   assert.doesNotMatch(res.body, /id="contact-form"/);
   assert.doesNotMatch(res.body, /id="experience"/);
   assert.match(res.body, /home-contact-cta/);
