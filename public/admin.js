@@ -767,3 +767,5 @@ tabs.forEach((tab) => {
     activateTab(list[nextIndex]);
   });
 });
+const initialTab = visibleTabs().find((tab) => tab.getAttribute("aria-selected") === "true") || visibleTabs()[0];
+if (initialTab) activateTab(initialTab);
