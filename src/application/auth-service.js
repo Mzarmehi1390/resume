@@ -1,7 +1,7 @@
 import crypto from "node:crypto";
 import { hashSessionToken } from "../infrastructure/security/session-tokens.js";
 import { SESSION_TTL_MS } from "../infrastructure/security/session-policy.js";
-import { isValidRole } from "../domain/roles.js";
+import { isRuntimeRole, isValidRole } from "../domain/roles.js";
 
 const SESSION_TOKEN_PATTERN = /^[A-Za-z0-9._~-]{32,256}$/;
 const PUBLIC_SESSION_ID_PATTERN = /^[0-9a-f-]{36}$/i;
@@ -26,7 +26,7 @@ function normalizeSessionUser(user) {
   if (typeof user.userId !== "string" || !user.userId || user.userId.length > 100) {
     throw new TypeError("Session user requires a valid user ID");
   }
-  if (!isValidRole(user.role)) throw new TypeError("Session user requires a valid role");
+  if (!isRuntimeRole(user.role)) throw new TypeError("New sessions require the active owner role");
   return { userId: user.userId, role: user.role };
 }
 
@@ -191,27 +191,6 @@ export function createAuthService({ sessionStore, persistSessions, createToken, 
         }
         publicSessionIds.delete(key);
         return true;
-      });
-    },
-
-    /** Revoke every session belonging to one user (used when disabling/resetting an account). */
-    revokeSessionsForUser(userId) {
-      return serializeMutation(async () => {
-        if (typeof userId !== "string" || !userId) return 0;
-        const keys = [...sessionStore.sessions.entries()]
-          .filter(([, value]) => typeof value === "object" && value.userId === userId)
-          .map(([key]) => key);
-        if (keys.length === 0) return 0;
-        const before = snapshotSessions();
-        for (const key of keys) sessionStore.sessions.delete(key);
-        try {
-          await persistSessions();
-        } catch (error) {
-          restoreSessions(before);
-          throw error;
-        }
-        prunePublicSessionIds();
-        return keys.length;
       });
     },
 
