@@ -203,12 +203,12 @@ test("preserves the original private snapshot before recovering an interrupted f
   try {
     const filePath = join(directory, "messages.ndjson");
     const complete = JSON.stringify({ id: "complete", name: "Complete record" });
-    const interruptedSnapshot = `${complete}\\n{"id":"interrupted"`;
+    const interruptedSnapshot = `${complete}\n{"id":"interrupted"`;
     await writeFile(filePath, interruptedSnapshot, "utf8");
     const repository = createFileMessageRepository({ filePath });
 
     assert.deepEqual(await repository.readAll(), [{ id: "complete", name: "Complete record" }]);
-    assert.equal(await readFile(filePath, "utf8"), complete + "\\n");
+    assert.equal(await readFile(filePath, "utf8"), complete + "\n");
 
     const recoveryFiles = (await readdir(directory)).filter((name) => name.startsWith("messages.ndjson.recovery-"));
     assert.equal(recoveryFiles.length, 1);
