@@ -31,14 +31,20 @@ export async function handleContactRoute(req, res, url, {
     contactRateLimiter.record(client);
 
     const body = await readBody(req);
-    if (String(body.website || "").trim()) {
+    if (!body || typeof body !== "object" || Array.isArray(body) ||
+        (body.website !== undefined && typeof body.website !== "string") ||
+        typeof body.name !== "string" || typeof body.email !== "string" || typeof body.message !== "string") {
+      sendJson(res, 400, { error: "لطفاً نام، ایمیل معتبر و پیام خود را وارد کنید." });
+      return true;
+    }
+    if (body.website.trim()) {
       sendJson(res, 400, { error: "درخواست معتبر نیست." });
       return true;
     }
 
-    const name = String(body.name || "").trim();
-    const email = String(body.email || "").trim();
-    const message = String(body.message || "").trim();
+    const name = body.name.trim();
+    const email = body.email.trim();
+    const message = body.message.trim();
     const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!name || !emailPattern.test(email) || !message || name.length > 120 || email.length > 254 || message.length > 4_000) {
       sendJson(res, 400, { error: "لطفاً نام، ایمیل معتبر و پیام خود را وارد کنید." });
