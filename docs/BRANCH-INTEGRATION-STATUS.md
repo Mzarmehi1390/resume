@@ -16,7 +16,7 @@ Last reviewed: 2026-11-13
 | Branch | Head |
 | --- | --- |
 | `main` | `4637e7cb93c15a340a65ef5c38bb145bcf8ee186` |
-| `design/modern-editorial-overhaul` | `93fb4db2543b0596efcae6cf0a50925ab8234d55` |
+| `design/modern-editorial-overhaul` | Current canonical HEAD (see branch ref) |
 | `codex/stabilize-deploy-defaults-20261110` | `d50a7dceafbdea9a276dedf30d29c46d4740fe9f` |
 | `content/sample-portfolio-profile` | `cd48fd450365560ecdd64a57a84edc71ae2c7f80` |
 
