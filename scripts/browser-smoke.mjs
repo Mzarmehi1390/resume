@@ -137,13 +137,14 @@ try {
   }, null, 2));
   await page.locator("#save-english-content").click();
   await page.waitForFunction(() => document.querySelector("#english-content-status")?.textContent.includes("ترجمه‌های انگلیسی ذخیره شد."));
-  const englishResponse = await page.goto(origin + "/en/", { waitUntil: "domcontentloaded" });
+  const englishResponse = await page.goto(origin + "/en/?browser-smoke=" + Date.now(), { waitUntil: "domcontentloaded" });
   assert.equal(englishResponse?.status(), 200);
   const englishText = await page.locator("body").innerText();
   assert.ok(englishText.includes("Browser QA Owner"));
   assert.ok(englishText.includes("Browser QA tagline"));
   assert.ok((await page.title()).includes("Browser QA Role"));
-  assert.ok((await page.locator(".lang-switch").getAttribute("aria-label")).includes("FA"));
+  const englishSwitchName = await page.locator(".lang-switch").getAttribute("aria-label");
+  assert.ok(englishSwitchName?.includes("FA"), "English locale switch accessible name: " + JSON.stringify(englishSwitchName));
   const searchResult = await page.evaluate(async () => {
     const response = await fetch("/api/search?q=Browser%20QA&lang=en");
     return { status: response.status, body: await response.json() };
@@ -170,8 +171,9 @@ try {
   const axeSource = await readFile(axePath, "utf8");
   axeScriptPath = resolve(root, "public", "__axe-smoke-" + process.pid + ".js");
   await writeFile(axeScriptPath, axeSource, { flag: "wx" });
-  await page.goto(origin + "/", { waitUntil: "domcontentloaded" });
-  assert.ok((await page.locator(".lang-switch").getAttribute("aria-label")).includes("EN"));
+  await page.goto(origin + "/?browser-smoke=" + Date.now(), { waitUntil: "domcontentloaded" });
+  const persianSwitchName = await page.locator(".lang-switch").getAttribute("aria-label");
+  assert.ok(persianSwitchName?.includes("EN"), "Persian locale switch accessible name: " + JSON.stringify(persianSwitchName));
   await page.addScriptTag({ url: origin + "/__axe-smoke-" + process.pid + ".js" });
   const axe = await page.evaluate(async () => window.axe.run(document, {
     runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"] }
