@@ -12,6 +12,10 @@ function capabilitiesForSession(session) {
   return capabilitiesFor(session.role);
 }
 
+function isJsonObject(value) {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
 /** Owner authentication and session management. */
 export async function handleAdminAuthRoute(req, res, url, {
   sendJson,
@@ -55,6 +59,9 @@ export async function handleAdminAuthRoute(req, res, url, {
 
     try {
       const body = await readBody(req);
+      if (!isJsonObject(body)) {
+        return respond(sendJson, res, 400, { error: "اطلاعات ورود معتبر نیست." });
+      }
       const suppliedEmail = typeof body.email === "string" ? body.email.trim() : "";
       const email = suppliedEmail || (typeof ownerEmail === "string" ? ownerEmail.trim() : "");
       const password = typeof body.password === "string" ? body.password : "";
@@ -118,6 +125,9 @@ export async function handleAdminAuthRoute(req, res, url, {
 
     try {
       const body = await readBody(req);
+      if (!isJsonObject(body)) {
+        return respond(sendJson, res, 400, { error: "اطلاعات تغییر رمز معتبر نیست." });
+      }
       if (typeof userService?.changePassword !== "function") {
         return respond(sendJson, res, 503, { error: "تغییر رمز مالک در این محیط پیکربندی نشده است." });
       }
@@ -140,9 +150,12 @@ export async function handleAdminAuthRoute(req, res, url, {
       res.setHeader("Set-Cookie", buildExpiredSessionCookie(sessionCookieName, { secure: secureCookie }));
       return respond(sendJson, res, 200, { message: "رمز مالک تغییر کرد؛ برای ادامه دوباره وارد شوید." });
     } catch (error) {
+      if (error.message === "body_too_large") {
+        return respond(sendJson, res, 413, { error: "اطلاعات تغییر رمز بیش از حد مجاز است." });
+      }
       log("error", "owner.password_change_failed", { requestId: req.requestId, error: error.message });
       if (!sessionOf(req)) res.setHeader("Set-Cookie", buildExpiredSessionCookie(sessionCookieName, { secure: secureCookie }));
-      return respond(sendJson, res, error.message === "body_too_large" ? 413 : 503, {
+      return respond(sendJson, res, 503, {
         error: "تغییر رمز موقتاً انجام نشد. وضعیت نشست را بررسی و دوباره تلاش کنید."
       });
     }
