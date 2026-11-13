@@ -348,7 +348,8 @@ test("protects and authenticates the admin CMS", async () => {
     })
   });
   assert.equal(englishContentSave.status, 200);
-  currentSite = (await englishContentSave.json()).site;
+  const englishSavedBody = await englishContentSave.json();
+  currentSite = { ...englishSavedBody.site, revision: englishSavedBody.revision };
   const englishHome = await fetch(`http://127.0.0.1:${port}/en/`);
   const englishHomeBody = await englishHome.text();
   assert.match(englishHomeBody, /English Owner/);
