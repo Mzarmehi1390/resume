@@ -115,3 +115,10 @@
 - [ ] Run `npm run verify`, Docker build, and CI on supported Node versions.
 - [ ] Keep browser/staging verification explicitly outstanding until actually performed.
 - [ ] Keep PR #3 Draft and unmerged.
+
+## Execution log
+
+- 2026-11-13: Added regression coverage requiring editor login denial and rejection of owner sessions when the persisted principal has been demoted or disabled.
+- 2026-11-13: Updated the admin authentication route to admit only the `admin` role and to revalidate the persisted owner record (role and active status) for admin-authenticated session endpoints.
+- 2026-11-13: Updated the server authorization gate to require an active persisted admin principal for every capability-protected route.
+- Verification limitation: The available GitHub connector did not return a workflow run for the new commits, and this session has no local checkout/command runner. These changes are therefore **not yet verified by executing the Node test suite**. Do not mark Task 1 complete until CI or a local `npm run verify` run reports success. Review existing session tests for legacy sessions before proceeding.
