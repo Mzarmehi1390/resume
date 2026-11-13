@@ -103,8 +103,15 @@ export function createFileUserRepository({ filePath, now = () => new Date().toIS
     count: () => state.users.length,
     all: () => cloneUsers(),
 
-    replaceAll: (users) => serialize(async () => {
+    replaceAll: (users, expectedRevision = state.revision) => serialize(async () => {
       if (!Array.isArray(users) || users.length > MAX_USERS) throw new TypeError("Invalid replacement user list");
+      if (expectedRevision !== state.revision) throw Object.assign(new Error("User store changed during migration"), { code: "USER_STORE_CONFLICT" });
+      try {
+        const persisted = JSON.parse(await readFile(filePath, "utf8"));
+        if (persisted.revision !== expectedRevision) throw Object.assign(new Error("User store changed during migration"), { code: "USER_STORE_CONFLICT" });
+      } catch (error) {
+        if (error.code !== "ENOENT" || state.users.length > 0) throw error;
+      }
       const ids = new Set();
       const emails = new Set();
       const normalized = users.map((user) => ({ ...user, email: normalizeEmail(user.email) }));
