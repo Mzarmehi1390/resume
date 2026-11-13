@@ -106,6 +106,44 @@ export async function handleAdminAuthRoute(req, res, url, {
     }
   }
 
+  if (url.pathname === "/api/admin/password" && req.method === "POST") {
+    if (!jsonRequestAllowed(req)) return respond(sendJson, res, 415, { error: "نوع محتوای درخواست باید JSON باشد." });
+    if (!originAllowed(req)) return respond(sendJson, res, 403, { error: "مبدأ درخواست معتبر نیست." });
+    const session = sessionOf(req);
+    if (!session) return respond(sendJson, res, 401, { error: "برای تغییر رمز باید وارد پنل مالک شده باشید." });
+
+    try {
+      const body = await readBody(req);
+      if (typeof userService?.changePassword !== "function") {
+        return respond(sendJson, res, 503, { error: "تغییر رمز مالک در این محیط پیکربندی نشده است." });
+      }
+      const result = await userService.changePassword({
+        userId: session.userId,
+        currentPassword: body.currentPassword,
+        newPassword: body.newPassword
+      });
+      if (!result.ok) {
+        audit(req, "auth.password_change.failed", { reason: result.reason });
+        const status = result.reason === "INVALID_CREDENTIALS" ? 403 : 400;
+        const message = result.reason === "INVALID_CREDENTIALS"
+          ? "رمز فعلی درست نیست."
+          : result.reason === "PASSWORD_UNCHANGED"
+            ? "رمز جدید باید با رمز فعلی متفاوت باشد."
+            : "رمز جدید باید حداقل ۱۰ و حداکثر ۲۰۰ نویسه داشته باشد.";
+        return respond(sendJson, res, status, { error: message });
+      }
+      audit(req, "auth.password_change.succeeded", { userId: session.userId });
+      res.setHeader("Set-Cookie", buildExpiredSessionCookie(sessionCookieName, { secure: secureCookie }));
+      return respond(sendJson, res, 200, { message: "رمز مالک تغییر کرد؛ برای ادامه دوباره وارد شوید." });
+    } catch (error) {
+      log("error", "owner.password_change_failed", { requestId: req.requestId, error: error.message });
+      if (!sessionOf(req)) res.setHeader("Set-Cookie", buildExpiredSessionCookie(sessionCookieName, { secure: secureCookie }));
+      return respond(sendJson, res, error.message === "body_too_large" ? 413 : 503, {
+        error: "تغییر رمز موقتاً انجام نشد. وضعیت نشست را بررسی و دوباره تلاش کنید."
+      });
+    }
+  }
+
   if (url.pathname === "/api/admin/me" && req.method === "GET") {
     const session = sessionOf(req);
     if (!session) return respond(sendJson, res, 401, { error: "برای مشاهده اطلاعات حساب باید وارد شوید." });
