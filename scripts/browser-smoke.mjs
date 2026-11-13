@@ -171,8 +171,17 @@ try {
   });
   await page.locator("#media-library-items [data-media-select]").first().waitFor({ state: "visible" });
   await page.locator("#media-library-items [data-media-select]").first().click();
-  await page.locator("#save-profile").click();
+  let contentSaveRequests = 0;
+  await page.route("**/api/admin/site", async (route) => {
+    if (route.request().method() === "PUT") contentSaveRequests += 1;
+    await route.continue();
+  });
+  await page.locator("#save-profile").evaluate((button) => {
+    button.click();
+    button.click();
+  });
   await page.waitForFunction(() => document.querySelector("#save-status")?.textContent.includes("تمام تغییرات ذخیره شد."));
+  assert.equal(contentSaveRequests, 1, "rapid repeated CMS save clicks should send only one content write");
   await page.locator("#media-library-items [data-media-delete]").first().click();
   assert.ok((await page.locator("#media-library-status").innerText()).includes("این فایل در محتوای ذخیره‌شده"));
   assert.ok((await page.locator("#media-usage").innerText()).includes("کیلوبایت"));
