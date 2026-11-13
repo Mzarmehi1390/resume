@@ -48,7 +48,7 @@ npm start       # اجرای سرور
 | `public/index.html`, `public/app.js` | پوسته صفحه اصلی و تعاملات اختصاصی آن |
 | `public/*.html`, `public/page.js`, `public/site-ui.js` | پوسته صفحات داخلی و کنترل‌های مشترک |
 | `public/theme-init.js`, `public/styles/` | اعمال تم پیش از اولین paint و توکن‌ها/کامپوننت‌های CSS |
-| `public/admin.html`, `public/admin.js` | پنل مدیریت |
+| `public/admin.html`, `public/admin.js` | CMS تک‌مالک: ویرایش محتوای فارسی، overrideهای انگلیسی با JSON اعتبارسنجی‌شده، کتابخانه رسانه، پیام‌ها، اعلان‌ها، پشتیبان و نشست‌ها |
 | `public/styles/` | توکن‌ها، layout، کامپوننت‌ها و استایل‌های Modern Editorial/CMS |
 | `public/sw.js` | رفتار PWA و cache آفلاین |
 | `data/` | داده‌های runtime؛ نباید به مخزن Git اضافه شوند |
