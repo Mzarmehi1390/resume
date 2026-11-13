@@ -217,6 +217,7 @@ test("server-renders secondary pages with localized chrome and content", async (
   assert.match(work.body, /Work that makes a difference\./);
   assert.match(work.body, /href="\/en\/work.html" aria-current="page">Work<\/a>/);
   assert.match(work.body, /class="page-grid"/);
+  assert.match(work.body, /id="project-1"/);
   assert.match(work.body, /id="page-title"/);
 
   const about = response();
@@ -226,6 +227,8 @@ test("server-renders secondary pages with localized chrome and content", async (
   assert.match(about.body, /quote-card/);
   assert.match(about.body, /Professional experience|تجربه‌های حرفه‌ای/);
   assert.match(about.body, /Skills|مهارت‌ها/);
+  assert.match(about.body, /id="service-1"/);
+  assert.match(about.body, /id="experience-1"/);
 
   const contact = response();
   await handlePublicPageRoute({ method: "GET" }, contact, new URL("http://localhost/en/contact.html"), richDeps());
