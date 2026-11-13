@@ -114,6 +114,14 @@ test("inline header search has an accessible panel and client interactions", asy
 });
 
 
+test("media usage formatter presents byte, kilobyte, and megabyte ranges accurately", async () => {
+  const script = await read("../public/admin.js");
+  assert.match(script, /if \(value < 1024\) return number\(value, 0\) \+ " بایت"/);
+  assert.match(script, /if \(value < 1024 \* 1024\) return number\(value \/ 1024, 1\) \+ " کیلوبایت"/);
+  assert.match(script, /return number\(value \/ \(1024 \* 1024\), 2\) \+ " مگابایت"/);
+  assert.match(script, /Number\.isFinite\(parsed\)/);
+});
+
 test("owner CMS includes a safe media library with usage and content-reference guards", async () => {
   const [html, script, styles] = await Promise.all([
     read("../public/admin.html"),
