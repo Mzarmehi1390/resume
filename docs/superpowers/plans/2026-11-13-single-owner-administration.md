@@ -117,6 +117,9 @@
 - [x] Keep PR #3 Draft and unmerged.
 
 ## Execution log
+- 2026-11-13: Removed the obsolete staff-role alias and member association from new public contact messages; owner-only media deletion no longer depends on the retired `users:manage` capability. Admin session capabilities now come directly from the domain policy.
+- 2026-11-13: Fixed the login form/API mismatch: when the optional email field is blank, authentication uses the persisted owner email while still requiring the owner password and applying the same rate limit.
+
 - 2026-11-13: Removed the remaining generic staff-notification fan-out. Contact-message notifications now resolve one configured owner, and the notification route independently rejects legacy non-admin sessions.
 
 
