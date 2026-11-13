@@ -20,7 +20,6 @@
 | `ADMIN_PASSWORD` | production | فقط dev | رمز مدیر اولیه؛ حداقل ۱۰ نویسه |
 | `ADMIN_EMAIL` | خیر | `admin@example.com` | ایمیل مدیر اولیه |
 | `ADMIN_NAME` | خیر | `Site administrator` | نام نمایشی مدیر اولیه |
-| `ALLOW_REGISTRATION` | خیر | `true` | `false` ثبت‌نام عمومی را می‌بندد |
 | `MESSAGE_RETENTION_DAYS` | خیر | `0` | حذف خودکار پیام‌های قدیمی‌تر از N روز (۰ = غیرفعال) |
 | `LOG_LEVEL` | خیر | `info` | `debug/info/warn/error/silent` |
 | `TRUST_PROXY` | خیر | `false` | فقط پشت پروکسی معتمد |
