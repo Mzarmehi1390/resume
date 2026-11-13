@@ -117,16 +117,12 @@ test("authenticates the bootstrap administrator when only a password is supplied
   assert.deepEqual(h.auditEvents, ["auth.login.succeeded"]);
 });
 
-test("authenticates a named account and carries its role into the session", async () => {
+test("rejects an editor account from the single-owner admin login", async () => {
   const h = harness({ readBody: async () => ({ email: "EDITOR@example.com", password: "correct-password" }) });
   await handleAdminAuthRoute({ method: "POST" }, h.response, loginUrl, h.dependencies);
-  assert.equal(h.calls[0].status, 200);
-  assert.equal(h.calls[0].body.role, "editor");
-  assert.ok(h.calls[0].body.capabilities.includes("content:write"));
-  assert.equal(h.calls[0].body.capabilities.includes("users:manage"), false);
-  const [record] = [...h.sessions.values()];
-  assert.equal(record.userId, "editor-1");
-  assert.equal(record.role, "editor");
+  assert.equal(h.calls[0].status, 403);
+  assert.equal(h.sessions.size, 0);
+  assert.deepEqual(h.auditEvents, ["auth.login.denied_role"]);
 });
 
 test("refuses a member account in the staff login endpoint", async () => {
