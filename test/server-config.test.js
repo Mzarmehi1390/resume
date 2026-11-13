@@ -71,22 +71,19 @@ test("production without an explicit admin password remains unconfigured", () =>
   assert.equal(config.adminPassword, "");
 });
 
-test("exposes account, registration, and logging configuration defaults", () => {
+test("exposes owner and logging configuration defaults", () => {
   const config = createServerConfig({}, root);
   assert.equal(config.adminEmail, "admin@example.com");
   assert.equal(config.adminName, "Site administrator");
-  assert.equal(config.allowRegistration, true);
   assert.equal(config.logLevel, "info");
 
   const configured = createServerConfig({
     ADMIN_EMAIL: "Owner@Example.COM",
     ADMIN_NAME: "Owner",
-    ALLOW_REGISTRATION: "false",
     LOG_LEVEL: "warn"
   }, root);
   assert.equal(configured.adminEmail, "owner@example.com");
   assert.equal(configured.adminName, "Owner");
-  assert.equal(configured.allowRegistration, false);
   assert.equal(configured.logLevel, "warn");
 });
 
