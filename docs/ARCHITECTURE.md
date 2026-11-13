@@ -105,7 +105,7 @@ The target structure is a direction, not a claim that every module already exist
 - `src/application/user-service.js`: owner credential verification, safe identity projection, and current-password-verified password change with session revocation before hash persistence.
 - `src/application/auth-service.js` (v2): owner-aware sessions, role snapshots, per-user revocation, and legacy numeric-session compatibility.
 - `src/application/notification-service.js` + `file-notification-repository.js`: owner-only inbox and contact-message delivery to the configured owner with bounded retention.
-- `src/application/search-service.js`: locale-aware normalized in-memory search with partial multi-term relevance, stable content anchors, type filters, and pagination.
+- `src/application/search-service.js`: locale-aware normalized in-memory search with partial multi-term relevance, stable content anchors, type filters, and pagination. The owner CMS edits `profile.i18n.en` and `site.i18n.en` through one revision-guarded, domain-validated save.
 - `src/infrastructure/storage/file-upload-store.js`: owner-tagged image storage, metadata, bounded capacity, and safe deletion behind a content-reference guard.
 - `src/i18n/messages.js`: FA/EN UI catalogue, locale metadata, `/en` path helpers, and translators; `src/application/content-localization.js` merges `site.i18n`/`profile.i18n` over canonical content.
 - `src/http/routes/`: owner-only `admin-auth-routes`, `notification-routes`, `upload-routes`, `public-search-routes`, `public-page-routes` (server-rendered metadata + hreflang), `public-module-routes` (shared browser i18n module).
