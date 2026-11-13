@@ -127,9 +127,9 @@ test("serves notification routes scoped to the authenticated account", async () 
   const calls = [];
   const items = [notification({ id: "note-1" })];
   const service = {
-    list(userId, limit) { return { items: userId === "user-1" ? items : [], unread: 1 }; },
-    markRead(userId, id) { return userId === "user-1" && id === "note-1" ? { ...items[0], read: true } : null; },
-    markAllRead(userId) { return userId === "user-1" ? 1 : 0; },
+    list(userId, limit) { return { items: userId === "owner-1" ? items : [], unread: 1 }; },
+    markRead(userId, id) { return userId === "owner-1" && id === "note-1" ? { ...items[0], read: true } : null; },
+    markAllRead(userId) { return userId === "owner-1" ? 1 : 0; },
     remove(userId, id) { return userId === "user-1" && id === "note-1"; }
   };
   const base = {
@@ -137,7 +137,7 @@ test("serves notification routes scoped to the authenticated account", async () 
     readBody: async () => ({ read: true }),
     jsonRequestAllowed: () => true,
     originAllowed: () => true,
-    sessionOf: () => ({ userId: "user-1", role: "member" }),
+    sessionOf: () => ({ userId: "owner-1", role: "admin" }),
     notificationService: service
   };
 
@@ -152,9 +152,13 @@ test("serves notification routes scoped to the authenticated account", async () 
   assert.equal(calls[2].status, 200);
   assert.equal(calls[2].body.updated, 1);
 
+  const legacyEditor = { ...base, sessionOf: () => ({ userId: "editor-1", role: "editor" }) };
+  await handleNotificationRoutes({ method: "GET" }, {}, new URL("http://localhost/api/notifications"), legacyEditor);
+  assert.equal(calls[3].status, 401);
+
   const anonymous = { ...base, sessionOf: () => null };
   await handleNotificationRoutes({ method: "GET" }, {}, new URL("http://localhost/api/notifications"), anonymous);
-  assert.equal(calls[3].status, 401);
+  assert.equal(calls[4].status, 401);
 
   assert.equal(await handleNotificationRoutes({ method: "GET" }, {}, new URL("http://localhost/api/site"), base), false);
 });
@@ -166,7 +170,7 @@ test("rejects invalid notification updates and foreign notifications", async () 
     readBody: async () => ({ read: false }),
     jsonRequestAllowed: () => true,
     originAllowed: () => true,
-    sessionOf: () => ({ userId: "user-1", role: "member" }),
+    sessionOf: () => ({ userId: "owner-1", role: "admin" }),
     notificationService: {
       list: () => ({ items: [], unread: 0 }),
       markRead: async () => null,
