@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdtemp, readFile, readdir, rm, stat } from "node:fs/promises";
+import { mkdtemp, readFile, readdir, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createFileUserRepository } from "../src/infrastructure/persistence/file-user-repository.js";
@@ -48,6 +48,17 @@ async function record({ id, email, role = "member", status = "active", password 
     lastLoginAt: null
   };
 }
+
+test("fails closed on a corrupt identity store without replacing its bytes", async (t) => {
+  const directory = await mkdtemp(join(tmpdir(), "single-owner-corrupt-"));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  const usersFile = join(directory, "users.json");
+  const corrupt = "{not-json";
+  await writeFile(usersFile, corrupt, "utf8");
+  const repository = createFileUserRepository({ filePath: usersFile });
+  await assert.rejects(() => repository.load());
+  assert.equal(await readFile(usersFile, "utf8"), corrupt);
+});
 
 test("provisions one owner on a genuinely empty store without a default password", async (t) => {
   const f = await fixture(t);
@@ -132,7 +143,6 @@ test("refuses to overwrite a user store changed after it was loaded", async (t) 
   changedOnDisk.revision += 1;
   changedOnDisk.users[0].name = "Externally changed";
   const externalBytes = `${JSON.stringify(changedOnDisk, null, 2)}\n`;
-  const { writeFile } = await import("node:fs/promises");
   await writeFile(f.usersFile, externalBytes, "utf8");
 
   await assert.rejects(() => f.migrate(), /User store changed during migration/);
