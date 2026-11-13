@@ -1,6 +1,7 @@
 :root {
   color-scheme: light;
   background: var(--admin-paper);
+  color: var(--admin-ink);
   --panel: #fffefa;
   --line: rgba(32,33,31,.14);
   --accent: #4659a8;
@@ -45,6 +46,8 @@ body {
   backdrop-filter: none;
 }
 .login-panel, .auth-panel { width: min(480px, 100%); }
+.login-panel { margin: 0 auto; }
+.auth-panel { margin: clamp(20px,3vh,32px) auto; }
 .eyebrow { color: var(--accent); letter-spacing: .09em; }
 h1,h2,h3 { color: var(--admin-ink); letter-spacing: -.035em; }
 p,.muted,label { color: var(--muted); }
