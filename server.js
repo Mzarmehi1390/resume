@@ -234,10 +234,7 @@ const notificationRepository = createFileNotificationRepository({ filePath: noti
 await notificationRepository.load();
 const notificationService = createNotificationService({
   repository: notificationRepository,
-  listStaff: () => userRepository
-    .list({ limit: 200, role: "all", status: "active" })
-    .items
-    .filter((user) => user.role === "admin"),
+  getOwnerId: () => ownerProvisioning.status === "ready" ? ownerProvisioning.owner.id : null,
   log
 });
 
@@ -356,7 +353,7 @@ const handle = createHttpHandler({
       createId: () => crypto.randomUUID(),
       resolveUserId: () => null,
       onMessageCreated: async (message) => {
-        await notificationService.notifyStaff({
+        await notificationService.notifyOwner({
           type: "message.received",
           title: "پیام جدید از فرم تماس",
           body: `${message.name} — ${message.message.slice(0, 160)}`,
