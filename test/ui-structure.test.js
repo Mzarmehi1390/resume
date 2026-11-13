@@ -1,0 +1,72 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const read = (path) => readFile(new URL(path, import.meta.url), "utf8");
+
+test("admin and account CSS never overrides the hidden attribute", async () => {
+  const [admin, editorial, account] = await Promise.all([
+    read("../public/admin.css"),
+    read("../public/styles/admin-editorial.css"),
+    read("../public/account.css")
+  ]);
+  const styles = [admin, editorial, account].join("\n");
+  assert.match(styles, /\[hidden\]\s*\{\s*display:\s*none\s*!important;?\s*\}/i);
+});
+
+test("account login and registration are mutually exclusive accessible tab panels", async () => {
+  const [html, script] = await Promise.all([
+    read("../public/account.html"),
+    read("../public/account.js")
+  ]);
+  assert.match(html, /id="login-tab"[^>]*aria-controls="login-form"[^>]*aria-selected="true"/);
+  assert.match(html, /id="register-tab"[^>]*aria-controls="register-form"[^>]*aria-selected="false"/);
+  assert.match(html, /<form id="login-form"[^>]*role="tabpanel"/);
+  assert.match(html, /<form id="register-form"[^>]*role="tabpanel"[^>]*hidden/);
+  assert.match(script, /function activateTab\(name\)/);
+  assert.match(script, /\$\("#login-form"\)\.hidden = name !== "login"/);
+  assert.match(script, /\$\("#register-form"\)\.hidden = name !== "register"/);
+  assert.doesNotMatch(script, /firstField\?\.focus\(\)/);
+});
+
+test("CMS tab buttons and panels expose matching accessible relationships", async () => {
+  const html = await read("../public/admin.html");
+  const script = await read("../public/admin.js");
+  for (const [tab, panel] of [["editor-tab", "editor"], ["messages-tab-tab", "messages-tab"], ["settings-tab-tab", "settings-tab"], ["users-tab-btn", "users-tab"]]) {
+    assert.match(html, new RegExp(`id="${tab}"[^>]*aria-controls="${panel}"`));
+    assert.match(html, new RegExp(`id="${panel}"[^>]*role="tabpanel"`));
+  }
+  assert.match(html, /id="editor"[^>]*role="tabpanel"/);
+  assert.match(html, /id="messages-tab"[^>]*hidden/);
+  assert.match(html, /id="settings-tab"[^>]*hidden/);
+  assert.match(html, /id="users-tab"[^>]*hidden/);
+  assert.match(script, /item\.hidden = item\.id !== tab\.dataset\.tab/);
+});
+
+test("public header is full bleed while its contents follow the content grid", async () => {
+  const [layout, editorial] = await Promise.all([
+    read("../public/styles/layout.css"),
+    read("../public/styles/editorial.css")
+  ]);
+  const styles = layout + "\n" + editorial;
+  assert.match(styles, /\.site-header\s*\{[^}]*width:\s*100%/s);
+  assert.match(styles, /padding-inline:\s*max\(/);
+  assert.doesNotMatch(styles, /\.site-header\s*\{[^}]*width:\s*min\(var\(--content-width\)/s);
+});
+
+test("public and admin root canvases match the active page surfaces", async () => {
+  const [legacy, tokens, base, admin, editorial] = await Promise.all([
+    read("../public/styles/legacy.css"),
+    read("../public/styles/tokens.css"),
+    read("../public/styles/base.css"),
+    read("../public/admin.css"),
+    read("../public/styles/admin-editorial.css")
+  ]);
+  assert.doesNotMatch(legacy, /:root\s*\{[^}]*background:\s*#0d0d12/s);
+  assert.match(tokens, /:root\s*\{[^}]*background:\s*var\(--color-paper\)/s);
+  assert.match(base, /html\s*\{[^}]*background:\s*var\(--color-paper\)/s);
+  assert.match(editorial, /:root\s*\{[^}]*background:\s*var\(--admin-paper\)/s);
+  assert.match(editorial, /\.admin-shell\s*\{[^}]*padding-block:/s);
+  assert.doesNotMatch(editorial, /\.admin-shell\s*\{[^}]*margin:\s*clamp\(/s);
+  assert.match(admin, /body\s*\{[^}]*margin:\s*0/s);
+});
