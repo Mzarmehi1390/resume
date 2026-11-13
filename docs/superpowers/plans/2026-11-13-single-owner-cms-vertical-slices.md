@@ -50,3 +50,13 @@
 - Preserve existing upload IDs and URLs.
 - Do not change existing content/message schemas in this workstream.
 - Keep the draft PR unmerged and do not deploy.
+
+
+## Implementation progress (2026-11-13)
+
+- Added an owner-only media library panel to the CMS with thumbnail previews, file type/size/date metadata, total byte usage, configured file-count/per-file limits, and incremental rendering of 24 items at a time.
+- Existing media can be selected as the profile avatar without a duplicate upload.
+- Deletion is guarded in the UI against both persisted and unsaved content references; the server independently checks the full profile+site snapshot and returns 409 for referenced media.
+- Upload and deletion now fail closed without an active owner identity. New upload records always carry the persisted owner ID; the legacy `staff` fallback is removed.
+- The upload API exposes `maxFiles` additively. Tests cover API capacity metadata, owner identity, referenced-file deletion, UI controls, pagination, and responsive styles.
+- Full CI for the latest media-library head is still pending; browser QA for real image previews, keyboard interaction, and responsive rendering remains a manual release gate.
