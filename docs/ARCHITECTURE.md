@@ -46,7 +46,7 @@ The container expects `/app/data` to be mounted as a persistent writable volume.
 - `src/infrastructure/persistence/file-message-backup.js`: checksummed message-only snapshots, integrity listing, dry-run previews, and conflict-safe restore guarded by a fingerprint of the current message set.
 - `src/views/render.js`: shared server-rendered public header, navigation, footer, homepage previews, dedicated content pages, and inline SVG icon primitives.
 - `src/http/routes/public-page-routes.js`: injects the shared shell, page content, metadata, saved theme, and pre-paint bootstrap across public routes.
-- `public/site-ui.js`: single client module for theme persistence and accessible responsive navigation, reused by homepage and secondary pages.
+- `public/site-ui.js`: single client module for theme persistence, accessible responsive navigation, and keyboard-operable inline header search, reused by homepage and secondary pages.
 - `public/theme-init.js`: synchronous head bootstrap that applies cookie/localStorage theme before stylesheets and updates browser theme color.
 - `public/app.js`: homepage-only contact/search enhancements; `public/page.js`: secondary-page enhancements.
 - `public/admin.js`: CMS interactions.
@@ -105,7 +105,7 @@ The target structure is a direction, not a claim that every module already exist
 - `src/application/user-service.js`: owner credential verification, safe identity projection, and current-password-verified password change with session revocation before hash persistence.
 - `src/application/auth-service.js` (v2): owner-aware sessions, role snapshots, per-user revocation, and legacy numeric-session compatibility.
 - `src/application/notification-service.js` + `file-notification-repository.js`: owner-only inbox and contact-message delivery to the configured owner with bounded retention.
-- `src/application/search-service.js`: normalized in-memory search with type filters and pagination.
+- `src/application/search-service.js`: locale-aware normalized in-memory search with partial multi-term relevance, stable content anchors, type filters, and pagination.
 - `src/infrastructure/storage/file-upload-store.js`: image allowlist, magic-byte validation, UUID storage, and metadata.
 - `src/i18n/messages.js`: FA/EN UI catalogue, locale metadata, `/en` path helpers, and translators; `src/application/content-localization.js` merges `site.i18n`/`profile.i18n` over canonical content.
 - `src/http/routes/`: owner-only `admin-auth-routes`, `notification-routes`, `upload-routes`, `public-search-routes`, `public-page-routes` (server-rendered metadata + hreflang), `public-module-routes` (shared browser i18n module).
