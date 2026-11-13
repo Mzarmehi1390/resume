@@ -59,7 +59,6 @@ export function renderPublicHeader({ site, profile, locale, currentPath, t, them
   const searchLabel = t("search.label");
   const menuLabel = t("menu.open");
   const homeHref = localePath("/", locale);
-  const searchHref = localePath("/search.html", locale);
   const contactHref = localePath("/contact.html", locale);
   const brand = escapeHtml(site.settings?.siteName || profile.name || "");
   const navigationLabel = locale === "en" ? "Main navigation" : "ناوبری اصلی";
@@ -67,12 +66,20 @@ export function renderPublicHeader({ site, profile, locale, currentPath, t, them
     <a class="brand" href="${escapeHtml(homeHref)}"><span class="brand-mark" aria-hidden="true"></span><span>${brand}</span></a>
     <nav class="desktop-nav" aria-label="${navigationLabel}">${navHtml}</nav>
     <div class="header-actions">
-      <a class="icon-button" id="search-toggle" href="${escapeHtml(searchHref)}" aria-label="${escapeHtml(searchLabel)}">${renderIcon("search")}</a>
+      <button class="icon-button" id="search-toggle" type="button" aria-label="${escapeHtml(searchLabel)}" aria-expanded="false" aria-controls="header-search">${renderIcon("search")}</button>
       <button class="icon-button" id="theme-toggle" type="button" aria-label="${escapeHtml(themeLabel)}">${renderIcon("moon")}${renderIcon("sun")}</button>
       <button class="icon-button menu-toggle" id="menu-toggle" type="button" aria-label="${escapeHtml(menuLabel)}" aria-expanded="false" aria-controls="mobile-nav">${renderIcon("menu")}${renderIcon("close")}</button>
       <a class="icon-button lang-switch" href="${escapeHtml(switchHref || localePath(currentPath, switchLocale))}" hreflang="${switchLocale}" aria-label="${escapeHtml(t("lang.switch"))}">${switchLocale.toUpperCase()}</a>
       <a class="button button-small button-accent desktop-cta" href="${escapeHtml(contactHref)}"><span>${escapeHtml(t("header.cta"))}</span>${renderIcon("arrow")}</a>
     </div>
+    <section class="header-search" id="header-search" aria-label="${escapeHtml(searchLabel)}" hidden>
+      <form id="header-search-form" class="header-search-form" role="search">
+        <label class="visually-hidden" for="header-search-input">${escapeHtml(searchLabel)}</label>
+        <input id="header-search-input" name="q" type="search" maxlength="200" autocomplete="off" placeholder="${escapeHtml(t("search.placeholder"))}" />
+        <button class="button button-accent" type="submit">${escapeHtml(t("search.submit"))}</button>
+      </form>
+      <div class="header-search-results" id="header-search-results" aria-live="polite" aria-relevant="additions text" aria-busy="false"></div>
+    </section>
   </header>
   <nav class="mobile-nav" id="mobile-nav" aria-label="${navigationLabel}" hidden>${navHtml}<a class="mobile-cta" href="${escapeHtml(contactHref)}">${escapeHtml(t("header.cta"))}</a></nav>`;
 }
