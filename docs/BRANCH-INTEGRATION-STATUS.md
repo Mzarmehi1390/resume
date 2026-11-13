@@ -17,7 +17,7 @@ The following refs were inspected during this review:
 | Branch | Head | Relationship |
 | --- | --- | --- |
 | `main` | `4637e7cb93c15a340a65ef5c38bb145bcf8ee186` | 4 commits behind the common base relative to the two work branches |
-| `design/modern-editorial-overhaul` | `cdfd8b46a572dfaf93e85f3dff48dc5d48705851` | 471 commits ahead of the common base |
+| `design/modern-editorial-overhaul` | `d3bbffad54e32ff7b18b9462105f0d411dd3d6f6` | 471 commits ahead of the common base |
 | `codex/stabilize-deploy-defaults-20261110` | `d50a7dceafbdea9a276dedf30d29c46d4740fe9f` | 168 commits ahead of the common base |
 | `content/sample-portfolio-profile` | previously compared equal to `main` | No unique implementation changes identified in the earlier comparison |
 
