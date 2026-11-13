@@ -9,9 +9,9 @@
 - شاخهٔ فعال توسعهٔ محصول: `design/modern-editorial-overhaul`
 - PR مرتبط: [#3 — Site-wide redesign: single-owner CMS, bilingual content, and search](https://github.com/Mzarmehi1390/resume/pull/3)
 - وضعیت PR در زمان تهیهٔ سند: **Open + Draft + Unmerged**. هیچ استقراری در این مرحله انجام نشده است.
-- آخرین HEAD مشاهده‌شدهٔ شاخهٔ فعال: `e50021934ffe2f9c8425793d62ca98e4413495ac` (2026-11-13، اصلاح permission مخزن پیام‌ها).
+- آخرین baseline کد ممیزی‌شده: `2b3f919fd432c5c7422c290bea7a36f7bd88196c` (2026-11-13، merge commit با والد اول شاخهٔ مرجع و والد دوم `main`). درخت فایل‌ها از نسخهٔ canonical حفظ شده و چهار commit مستنداتی `main` در تاریخچه باقی مانده‌اند.n مخزن پیام‌ها).
 - آخرین HEAD مشاهده‌شدهٔ `main`: `4637e7cb93c15a340a65ef5c38bb145bcf8ee186`.
-- مقایسهٔ تازهٔ `main...design/modern-editorial-overhaul`: شاخهٔ مرجع 534 commit جلوتر و 4 commit عقب‌تر است؛ وضعیت `diverged` و PR #3 با `mergeable=false` گزارش شده است. بنابراین پیش از ادغام باید چهار commit جدید main بررسی و تعارض‌ها به‌صورت کنترل‌شده حل شوند؛ force-push یا بازنویسی تاریخچه مجاز نیست.
+- پس از reconcile، مقایسهٔ `main...design/modern-editorial-overhaul` برابر `ahead` با 546 commit جلو و صفر عقب است؛ merge-base اکنون HEAD شاخهٔ `main` یعنی `4637e7cb93c15a340a65ef5c38bb145bcf8ee186` است. PR #3 از نظر GitHub قابل merge گزارش می‌شود، اما تا عبور quality gates ادغام نشود.n بررسی و تعارض‌ها به‌صورت کنترل‌شده حل شوند؛ force-push یا بازنویسی تاریخچه مجاز نیست.
 - شاخه‌های فعلی مشاهده‌شده: `main`، `design/modern-editorial-overhaul`، `codex/stabilize-deploy-defaults-20261110` و `content/sample-portfolio-profile`. دو شاخهٔ آخر صرفاً تاریخی‌اند و نباید منبع کد برای ادغام باشند.
 - هیچ کدی از شاخه‌های تاریخی merge/cherry-pick/port نشود. PR #3 تنها مسیر انتقال شاخهٔ مرجع به main است. مالک هدف نهایی انتقال به main و سپس پاک‌سازی شاخه‌های تاریخی را تأیید کرده است؛ حذف فقط پس از تأیید merge و صحت HEAD شاخهٔ main انجام شود. Deploy همچنان مجوز جداگانه می‌خواهد.
 
@@ -170,7 +170,7 @@
 - این نتیجه برای HEAD فعلی معتبر نیست.
 - گزارش قدیمی run روی HEAD `64704c3eab0657750b3a80d9beea111162cf1961` با runnerهای بدون step/log صرفاً سابقه است و برای HEAD فعلی نتیجه محسوب نمی‌شود.
 - بنابراین وضعیت فعلی CI را **نامشخص/تأییدنشده** تلقی کنید. ادعای سبز بودن HEAD ممنوع است.
-- پس از هر تغییر اجرا کنید: `npm run check`, `npm test`, و در صورت تغییر UI/routeها smoke tests مرورگر و workflow. اگر محیط اجرای محلی ندارید، صریحاً بگویید تست اجرا نشده است.
+- پس از هر تغییر اجرا کنید: `npm run check`, `npm test`, و در صورت تغییر UI/routeها smoke tests مرورگر و workflow. اگر محیط اجرای محلی ندارید، صریحاً بگویید تست اجرا نشده است. در حال حاضر exact-head CI به‌دلیل runner failure بدون logs هنوز gate نشده است.
 - آخرین توضیح PR می‌گوید Playwright/Chromium suite برای 30 render در اندازه‌های 320/768/1440، menu/search، login، CMS، keyboard tab، English override، media و axe وجود دارد؛ فایل workflow و script را برای فرمان و وضعیت دقیق بررسی کنید.
 
 ## 11. اولویت‌های ادامهٔ کار
@@ -205,7 +205,7 @@
 - روی `design/modern-editorial-overhaul` کار کن، مگر آنکه مالک صریحاً شاخهٔ دیگری تعیین کند.
 - PR #3 را تا رفع تعارض و عبور CI/test/browser/Docker روی exact HEAD در حالت Draft و unmerged نگه دار. مالک هدف ادغام به main را تأیید کرده است؛ پس از عبور همهٔ gateها، از PR #3 برای انتقال استفاده کن.
 - پس از تأیید merge موفق و تطابق main با commit مورد انتظار، شاخه‌های تاریخی را با فهرست refهای تازه بررسی و حذف کن؛ هرگز `main` یا `design/modern-editorial-overhaul` را حذف نکن. در صورت نبود ابزار حذف امن یا ابهام در وضعیت ref، حذف را متوقف و دقیق گزارش کن.
-- هیچ deploy، merge، تغییر مخرب داده، reset رمز یا پاک‌سازی backup بدون مجوز صریح انجام نده.
+- هدف merge شاخهٔ canonical به `main` و سپس حذف شاخه‌های تاریخی از طرف مالک تأیید شده است؛ این مجوز فقط پس از عبور تمام gateها قابل اجراست. Deploy، تغییر مخرب داده، reset رمز یا پاک‌سازی backup همچنان مجوز جداگانه می‌خواهد.
 - تغییرات را کوچک، مرتبط و تست‌محور نگه دار؛ از تغییرات گسترده و هم‌زمان در auth، persistence و UI اجتناب کن.
 - قبل از update هر فایل، نسخهٔ همان شاخه را تازه fetch کن و SHA جدید را استفاده کن.
 - داده‌های نمونه را به‌عنوان اطلاعات واقعی جا نزن و اطلاعات هویتی را حدس نزن.
