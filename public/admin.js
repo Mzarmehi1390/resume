@@ -770,7 +770,9 @@ tabs.forEach((tab) => {
     const list = visibleTabs();
     const index = list.indexOf(tab);
     if (index < 0) return;
-    const nextIndex = event.key === "Home" ? 0 : event.key === "End" ? list.length - 1 : (index + (event.key === "ArrowLeft" ? -1 : 1) + list.length) % list.length;
+    const rtl = document.documentElement.dir === "rtl";
+    const delta = rtl ? (event.key === "ArrowLeft" ? 1 : -1) : (event.key === "ArrowRight" ? 1 : -1);
+    const nextIndex = event.key === "Home" ? 0 : event.key === "End" ? list.length - 1 : (index + delta + list.length) % list.length;
     list[nextIndex].focus();
     activateTab(list[nextIndex]);
   });
