@@ -135,3 +135,19 @@ test("owner CMS includes a safe media library with usage and content-reference g
   assert.match(styles, /\.media-library-grid/);
   assert.match(styles, /\.media-card/);
 });
+
+
+test("owner CMS exposes validated English profile and site override editors", async () => {
+  const [html, script] = await Promise.all([
+    read("../public/admin.html"),
+    read("../public/admin.js")
+  ]);
+  assert.match(html, /data-tab="english-tab"/);
+  assert.match(html, /id="english-content-form"/);
+  assert.match(html, /id="english-profile-overrides"/);
+  assert.match(html, /id="english-site-overrides"/);
+  assert.match(html, /id="save-english-content"/);
+  assert.ok(script.includes("fillEnglishOverrides"));
+  assert.ok(script.includes("parseOverrideObject"));
+  assert.ok(script.includes('request("/api/admin/site"'));
+});
