@@ -68,7 +68,7 @@ test("serves the portfolio shell and security headers", async () => {
   assert.match(editorialCss, /@media \(max-width: 840px\)/);
   assert.match(editorialCss, /\.menu-toggle \{ display: inline-grid; \}/);
   assert.match(editorialCss, /@media \(min-width: 841px\)/);
-  assert.match(editorialCss, /\.site-header \{[\s\S]*margin: 0 auto;/);
+  assert.match(editorialCss, /\.site-header \{[\s\S]*width: 100%;/);
   const themeCss = await fetch(`http://127.0.0.1:${port}/theme.css`);
   assert.equal(themeCss.status, 200);
   assert.match(themeCss.headers.get("content-type"), /text\/css/);
