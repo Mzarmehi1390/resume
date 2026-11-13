@@ -154,6 +154,17 @@
               </fieldset>
             </form>
             <output id="settings-status" role="status" aria-live="polite"></output>
+            <fieldset class="collection-fieldset owner-security">
+              <legend>امنیت حساب مالک</legend>
+              <p class="muted">برای تغییر رمز، رمز فعلی را وارد کنید. پس از تغییر، همه نشست‌ها باطل می‌شوند و باید دوباره وارد شوید.</p>
+              <form id="owner-password-form">
+                <label>رمز فعلی<input name="currentPassword" type="password" autocomplete="current-password" minlength="10" maxlength="200" required /></label>
+                <label>رمز جدید<input name="newPassword" type="password" autocomplete="new-password" minlength="10" maxlength="200" required /></label>
+                <label>تکرار رمز جدید<input name="confirmPassword" type="password" autocomplete="new-password" minlength="10" maxlength="200" required /></label>
+                <button type="submit">تغییر رمز مالک</button>
+              </form>
+              <output id="owner-password-status" role="status" aria-live="polite"></output>
+            </fieldset>
           </section>
 
         </div>
