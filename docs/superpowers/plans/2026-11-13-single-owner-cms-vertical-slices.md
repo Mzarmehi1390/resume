@@ -59,4 +59,4 @@
 - Deletion is guarded in the UI against both persisted and unsaved content references; the server independently checks the full profile+site snapshot and returns 409 for referenced media.
 - Upload and deletion now fail closed without an active owner identity. New upload records always carry the persisted owner ID; the legacy `staff` fallback is removed.
 - The upload API exposes `maxFiles` additively. Tests cover API capacity metadata, owner identity, referenced-file deletion, UI controls, pagination, and responsive styles.
-- Full CI for the latest media-library head is still pending; browser QA for real image previews, keyboard interaction, and responsive rendering remains a manual release gate.
+- Full CI for the media-library implementation passed on commit `11598df0a619fcbce2904a268c292cd9869dcaab` (Node.js 22/24 checks and Docker build). Subsequent commits in this section are documentation-only; browser QA for real image previews, keyboard interaction, and responsive rendering remains a manual release gate.
