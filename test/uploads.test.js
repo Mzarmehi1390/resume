@@ -111,6 +111,7 @@ test("exposes authenticated upload routes and public image delivery", async () =
     authorize: (_req, capability) => capability !== "users:manage",
     uploadStore: store,
     actorOf: () => ({ userId: "user-1", role: "admin" }),
+    isReferenced: () => false,
     audit: () => {},
     log: () => {}
   };
@@ -129,15 +130,23 @@ test("exposes authenticated upload routes and public image delivery", async () =
   assert.equal(wrongType, true);
   assert.equal(calls[2].status, 415);
 
+  const referenced = await handleUploadRoutes(
+    { method: "DELETE", headers: {} }, {},
+    new URL(`http://localhost/api/admin/uploads/${UUID}`),
+    { ...base, isReferenced: () => true }
+  );
+  assert.equal(referenced, true);
+  assert.equal(calls[3].status, 409);
+
   const removed = await handleUploadRoutes(
     { method: "DELETE", headers: {} }, {},
     new URL(`http://localhost/api/admin/uploads/${UUID}`),
     base
   );
   assert.equal(removed, true);
-  assert.equal(calls[4].status, 200);
-  assert.equal(calls[4].body.message, "تصویر حذف شد.");
-  assert.equal(calls[3].options.isAdmin, true);
+  assert.equal(calls[5].status, 200);
+  assert.equal(calls[5].body.message, "تصویر حذف شد.");
+  assert.equal(calls[4].options.isAdmin, true);
 
   const image = response();
   await handleUploadRoutes({ method: "GET", headers: {} }, image, new URL(`http://localhost/uploads/${UUID}.png`), base);
@@ -166,4 +175,22 @@ test("refuses uploads without permission and maps size errors", async () => {
   const allowed = { ...base, authorize: () => true };
   await handleUploadRoutes({ method: "POST", headers: { "content-type": "image/png" } }, {}, new URL("http://localhost/api/admin/uploads"), allowed);
   assert.equal(calls[1].status, 413);
+});
+
+
+test("fails closed when an authorized upload request has no active owner identity", async () => {
+  const calls = [];
+  let saved = false;
+  const base = {
+    sendJson(_res, status, body) { calls.push({ status, body }); },
+    readBinaryBody: async () => PNG,
+    authorize: () => true,
+    uploadStore: { save: async () => { saved = true; return {}; } },
+    actorOf: () => null,
+    audit: () => {},
+    log: () => {}
+  };
+  await handleUploadRoutes({ method: "POST", headers: { "content-type": "image/png" } }, {}, new URL("http://localhost/api/admin/uploads"), base);
+  assert.equal(calls[0].status, 401);
+  assert.equal(saved, false);
 });
