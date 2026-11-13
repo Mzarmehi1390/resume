@@ -121,10 +121,13 @@ test("owner CMS includes a safe media library with usage and content-reference g
   assert.match(html, /id="media-library-items"/);
   assert.match(html, /id="media-usage"/);
   assert.match(html, /id="refresh-media"/);
+  assert.match(html, /id="load-more-media"/);
   assert.match(html, /id="media-library-status"/);
   assert.ok(script.includes('request("/api/admin/uploads")'));
   assert.ok(script.includes("mediaUrlIsReferenced"));
   assert.ok(script.includes("data-media-select"));
   assert.ok(script.includes("data-media-delete"));
   assert.ok(script.includes("maxFiles"));
+  assert.ok(script.includes("mediaVisibleCount"));
+  assert.ok(script.includes("slice(0, mediaVisibleCount)"));
 });
