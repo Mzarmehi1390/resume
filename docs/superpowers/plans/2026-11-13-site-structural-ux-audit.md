@@ -1,5 +1,7 @@
 # Site Structural UX and Layout Audit Implementation Plan
 
+> **Architecture update (2026-11-13):** The account registration/login surface described in the original plan is superseded by the approved single-owner model. Do not recreate `public/account.html`, account registration, member login, or collaborator flows. Retain only the still-relevant shared layout, navigation, hidden-state, RTL/LTR, accessibility, and owner-CMS requirements. The canonical implementation and current acceptance criteria are documented in `docs/superpowers/plans/2026-11-13-single-owner-cms-vertical-slices.md` and `docs/ENGINEERING-ROADMAP.md`.
+
 > For agentic workers: use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox syntax for tracking.
 
 **Goal:** Correct the account/CMS interaction model, full-bleed public header, top-edge/root background artifacts, and cross-site layout contracts with regression tests.
