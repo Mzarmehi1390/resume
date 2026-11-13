@@ -41,6 +41,19 @@ test("rejects invalid content type and origin before reading the body", async ()
   assert.equal(read, false);
 });
 
+test("rejects null, array, and non-string JSON payloads with a client error", async () => {
+  for (const payload of [null, [], "hello", 42,
+    { name: ["A"], email: "user@example.com", message: "Hello" },
+    { name: "A", email: { address: "user@example.com" }, message: "Hello" },
+    { name: "A", email: "user@example.com", message: { text: "Hello" } },
+    { website: 42, name: "A", email: "user@example.com", message: "Hello" }]) {
+    const h = harness({ readBody: async () => payload });
+    await handleContactRoute(request, response, url, h.dependencies);
+    assert.equal(h.calls[0].status, 400, "payload should be rejected: " + JSON.stringify(payload));
+    assert.equal(h.saved.length, 0);
+  }
+});
+
 test("persists a validated message with a stable identifier", async () => {
   const h = harness();
   assert.equal(await handleContactRoute(request, response, url, h.dependencies), true);
