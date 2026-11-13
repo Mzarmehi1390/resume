@@ -72,7 +72,8 @@ export function createFileContentBackupManager({ directory, contentRepository })
       };
       const backup = { ...payload, checksum: checksum(payload) };
       await mkdir(directory, { recursive: true, mode: 0o700 });
-      await chmod(directory, 0o700).catch(() => {});
+      // Backups contain private profile data; do not create them with uncertain directory permissions.
+      await chmod(directory, 0o700);
       const id = `content-backup-${Date.now()}-${randomUUID()}.json`;
       const target = join(directory, id);
       const temporary = `${target}.tmp`;
