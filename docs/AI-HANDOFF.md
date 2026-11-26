@@ -1,6 +1,8 @@
 # AI Development Handoff
 
 > Canonical handoff for the next AI/developer. Read this file and `PROJECT-STATUS.md` before editing code.
+>
+> **Hourly autonomous runs must also follow `docs/AUTONOMOUS-DEV.md` as the operational protocol.**
 
 ## Repository identity
 
@@ -15,15 +17,16 @@ This is a bilingual Persian/English portfolio and content-management platform. T
 
 ## Mandatory reading order
 
-1. `README.md` — user-facing overview, routes, API summary, commands.
-2. `docs/PROJECT-STATUS.md` — verified baseline, branch inventory, gaps and priorities.
-3. `docs/ARCHITECTURE.md` — module responsibilities and boundaries.
-4. `docs/DATA-MODEL.md` — file persistence, revision semantics and SQL migration sketch.
-5. `docs/SECURITY.md` — threat model and security controls.
-6. `docs/TESTING.md` — test commands, coverage and manual QA.
-7. `docs/DEPLOYMENT.md` and `.env.example` — runtime configuration and deployment.
-8. `docs/DEVELOPMENT-HANDOFF.md` — supplementary developer setup notes.
-9. Relevant dated plans/specs under `docs/superpowers/` are proposals/decision records, not proof that every planned item is implemented.
+1. `docs/AUTONOMOUS-DEV.md` — operational protocol, backlog, and run rules for autonomous agents.
+2. `README.md` — user-facing overview, routes, API summary, commands.
+3. `docs/PROJECT-STATUS.md` — verified baseline, branch inventory, gaps and priorities.
+4. `docs/ARCHITECTURE.md` — module responsibilities and boundaries.
+5. `docs/DATA-MODEL.md` — file persistence, revision semantics and SQL migration sketch.
+6. `docs/SECURITY.md` — threat model and security controls.
+7. `docs/TESTING.md` — test commands, coverage and manual QA.
+8. `docs/DEPLOYMENT.md` and `.env.example` — runtime configuration and deployment.
+9. `docs/DEVELOPMENT-HANDOFF.md` — supplementary developer setup notes.
+10. Relevant dated plans/specs under `docs/superpowers/` are proposals/decision records, not proof that every planned item is implemented.
 
 ## Start here
 
@@ -138,7 +141,7 @@ Before merging or cherry-picking:
 
 ## Known limitations / unfinished work
 
-See `docs/PROJECT-STATUS.md` for the prioritized list. The current documentation identifies, among other items:
+See `docs/PROJECT-STATUS.md` and the live backlog in `docs/AUTONOMOUS-DEV.md`. The current documentation identifies, among other items:
 - Browser E2E, accessibility automation and Lighthouse are not part of the standard test suite.
 - No machine-readable OpenAPI contract is documented.
 - Structured CMS editing is still a follow-up to JSON-oriented editing in the current baseline.
@@ -163,3 +166,4 @@ See `docs/PROJECT-STATUS.md` for the prioritized list. The current documentation
 - Do not invent a production deployment or claim the site is release-ready.
 - Do not replace sample profile content with invented personal facts.
 - When branch/product direction is ambiguous, preserve existing behavior and document the decision needed instead of making an irreversible assumption.
+- Autonomous hourly runs must maximize useful work, never ask questions, keep the tree shippable, and always update `docs/AUTONOMOUS-DEV.md` at the end of the run.
