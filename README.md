@@ -1,156 +1,192 @@
-# Liquid Glass Portfolio
+# Portfolio — Liquid Glass, full stack
 
-رزومه/پورتفولیوی فول‌استک و ماژولار با رابط کاربری Liquid Glass. محتوای فعلی یک نمونه کاملاً ساختگی برای نمایش قابلیت‌های سایت است.
+A bilingual (فارسی / English) portfolio and résumé platform: a Liquid Glass
+frontend built with React Server Components, a CMS that edits the site's content,
+a contact inbox with an admin panel, session-based authentication, search, and a
+journal — all of it running on zero database dependencies.
 
-## نسخه ۱.۲ — یک پلتفرم کامل
+This branch replaces the previous v1.2 implementation. The content, the API
+surface and the security rules were carried over; the frontend and the whole
+source structure were rebuilt on Next.js and TypeScript. The previous code is
+still in `main`'s history and on the archived branches.
 
-- **حساب کاربری و نقش‌ها**: `admin`, `editor`, `member` با ماتریس دسترسی، ثبت‌نام عمومی، پنل کاربر (`/account.html`) و مدیریت کاربران در پنل ادمین.
-- **دوزبانه**: فارسی و انگلیسی با مسیرهای `/en/…`، محتوای ترجمه‌شده در `site.i18n.en`/`profile.i18n.en`، hreflang و sitemap چندزبانه.
-- **جستجو**: جستجوی فارسی/انگلیسی در پروژه‌ها، یادداشت‌ها، خدمات و تجربه‌ها با فیلتر و صفحه‌بندی.
-- **اعلان‌ها**: پیام جدید، ثبت‌نام کاربر و تغییر وضعیت پیام در پنل ادمین و پنل کاربر.
-- **رسانه**: آپلود تصویر پروفایل با اعتبارسنجی magic bytes و سرو امن.
-- **سخت‌سازی**: scrypt، نشست‌های مالک‌دار، ETag/304، gzip، CSP سخت، محدودیت نرخ، لاگ چرخشی و audit.
-- **رندر سمت سرور (SSR)**: بدنه‌ی همه صفحات عمومی با قالب مشترک سرور رندر می‌شود؛ بدون JS هم ناوبری، محتوا، فوتر و صفحات حقوقی انگلیسی قابل مشاهده‌اند.
+---
 
-راهنمای اصلی هوش مصنوعی بعدی: [AI Handoff](./docs/AI-HANDOFF.md) · [وضعیت پروژه و شاخه‌ها](./docs/PROJECT-STATUS.md)\n\nمستندات کلیدی: [تحلیل و ممیزی](./docs/AUDIT.md) · [وضعیت ۱.۲](./docs/AUDIT-1.2.md) · [مدل داده](./docs/DATA-MODEL.md) · [استقرار](./docs/DEPLOYMENT.md) · [امنیت](./docs/SECURITY.md) · [تست](./docs/TESTING.md) · [معماری](./docs/ARCHITECTURE.md)
+## What it does
 
-## اجرا
+**Public**
 
-```bash
-npm run dev
-```
-
-سایت در `http://localhost:3000` در دسترس است. محتوای جاری در snapshot نسخه‌دار `data/content-state.json` نگهداری می‌شود؛ فایل‌های `data/profile.json` و `data/site.json` فقط برای واردکردن داده‌های قدیمی در اولین راه‌اندازی استفاده می‌شوند. APIهای عمومی از مسیرهای `GET /api/profile` و `GET /api/site` در دسترس‌اند و پیام‌های فرم تماس در `data/messages.ndjson` ذخیره می‌شوند. برای اجرای مستقیم سرور نیز می‌توانید از `npm start` استفاده کنید.
-
-## وضعیت و ادامه توسعه
-
-این شاخه برای تحویل یک نقطه شروع مرتب و قابل توسعه نگهداری می‌شود؛ تکمیل محصول یا انتشار عمومی در محدوده این مرحله نیست. محتوای رزومه و پروژه‌ها نمونه است و باید با اطلاعات واقعی جایگزین شود. راهنمای شروع، ساختار پوشه‌ها، فرمان‌های توسعه، محدودیت‌ها و مسیر پیشنهادی کار در [راهنمای تحویل و ادامه توسعه](./docs/DEVELOPMENT-HANDOFF.md) آمده است.
-
-نمونه تنظیمات محیطی در [.env.example](./.env.example) قرار دارد. چک‌لیست انتشار در [docs/RELEASE-CHECKLIST.md](./docs/RELEASE-CHECKLIST.md) صرفاً مرجع اختیاری برای زمانی است که بعداً تصمیم به انتشار گرفته شود.
-
-
-### پنل مدیریت و CMS
-
-پنل مدیریت در `/admin.html` قرار دارد. مقدار `ADMIN_PASSWORD` در production **الزامی** است و اگر تنظیم نشده باشد ورود عمداً غیرفعال می‌شود؛ مقدار پیش‌فرض فقط برای توسعه محلی است. در production کوکی نشست با پیشوند `__Host-`، ویژگی‌های `Secure`، `HttpOnly`، `SameSite=Strict` و `Path=/` تنظیم می‌شود؛ در توسعه محلی از نام کوکی بدون پیشوند استفاده می‌شود. پنل امکان ویرایش مشخصات، مهارت‌ها، پروژه‌ها و تجربه‌ها را دارد و پیام‌های تماس را نمایش می‌دهد. داده‌ی پروفایل در `data/profile.json`، sessionهای ادمین در `data/sessions.json` با permission خصوصی `0600` و پیام‌ها در `data/messages.ndjson` ذخیره می‌شوند؛ پوشه `data/` باید روی volume پایدار باشد. برای چند replica، session store مشترک یا دیتابیس مرکزی توصیه می‌شود.
-
-### حساب‌های کاربری و نقش‌ها
-
-سایت یک سیستم حساب کاربری کامل با سه نقش دارد:
-
-| نقش | دسترسی |
-| --- | --- |
-| `admin` | همه‌چیز: محتوا، پیام‌ها، پشتیبان‌گیری، تنظیمات، مدیریت کاربران |
-| `editor` | محتوا و پیام‌ها و آمار؛ بدون تنظیمات سایت، پشتیبان‌گیری و مدیریت کاربران |
-| `member` | پنل کاربری شخصی: ویرایش مشخصات، تغییر رمز، نشست‌های فعال |
-
-- مدیر اولیه در اولین راه‌اندازی از `ADMIN_EMAIL` + `ADMIN_PASSWORD` ساخته می‌شود. رمز با `scrypt` هش می‌شود و فقط `data/users.json` (mode `0600`) نگهداری می‌شود؛ `ADMIN_PASSWORD` بعد از bootstrap فقط برای ورود همان حساب اولیه استفاده می‌شود.
-- ثبت‌نام عمومی در `/account.html` انجام می‌شود و با `ALLOW_REGISTRATION=false` قابل بستن است. هر ثبت‌نام با محدودیت نرخ و honeypot محافظت می‌شود.
-- نشست‌ها مالک (`userId`) و نقش را نگه می‌دارند؛ تغییر نقش، غیرفعال‌سازی، بازنشانی رمز و حذف حساب، همه نشست‌های آن کاربر را باطل می‌کند.
-- آخرین مدیر فعال قابل حذف، غیرفعال‌سازی یا تنزل نقش نیست و هر مدیر فقط می‌تواند حساب خودش را نگه دارد.
-- تب «کاربران» در پنل مدیریت (فقط برای `admin`) امکان ساخت کاربر با نقش دلخواه، تغییر نقش، فعال/غیرفعال‌کردن، بازنشانی رمز و حذف را می‌دهد.
-
-صفحات مستقل سایت:
-
-- `/` صفحه اصلی
-- `/work.html` پروژه‌ها
-- `/about.html` درباره و خدمات
-- `/journal.html` یادداشت‌ها (با صفحه‌بندی)
-- `/post.html?slug=…` مطلب
-- `/contact.html` تماس
-- `/search.html` جستجو
-- `/account.html` پنل کاربر
-- `/privacy.html` حریم خصوصی
-- `/terms.html` شرایط استفاده
-- `/en/…` نسخه انگلیسی همه صفحات بالا
-
-سایت به‌صورت progressive web app قابل نصب است و Service Worker برای shell عمومی و داده‌های عمومی API، fallback آفلاین دارد. صفحات عمومی شناخته‌شده در حالت آفلاین به نسخه cache‌شده خودشان برمی‌گردند و مسیرهای ناشناخته به صفحه 404 آفلاین می‌روند. مسیرهای `/admin.html` و تمام APIهای مدیریتی عمداً cache نمی‌شوند.
-
-مدل CMS شامل تنظیمات برند و تم، منوی قابل ویرایش، خدمات، پروژه‌ها، تجربه‌ها، مطالب وبلاگ، testimonials و پیام‌های تماس است. از بخش تنظیمات پنل می‌توان ساختار محتوایی را بدون تغییر کد بازطراحی کرد.
-
-### API
-
-| مسیر | دسترسی | توضیح |
+| Page | Path | Notes |
 | --- | --- | --- |
-| `GET /api/profile`, `GET /api/site` | عمومی | محتوای pubblic؛ `?lang=en` نسخه انگلیسی |
-| `GET /api/v1/profile`, `GET /api/v1/site` | عمومی | alias نسخه‌دار |
-| `GET /api/search?q=&type=&page=&limit=` | عمومی | جستجو و صفحه‌بندی |
-| `POST /api/contact` | عمومی | فرم تماس (نرخ‌محدود + honeypot) |
-| `POST /api/auth/register` | عمومی (قابل بستن) | ثبت‌نام عضو |
-| `POST /api/auth/login`, `POST /api/auth/logout` | عمومی | ورود/خروج عضو و کارکنان |
-| `GET/PATCH /api/auth/me`, `POST /api/auth/password` | عضو | حساب شخصی و تغییر رمز |
-| `GET /api/auth/sessions`, `DELETE /api/auth/sessions/:id` | عضو | نشست‌های خود |
-| `GET /api/notifications`, `PATCH /:id`, `POST /read-all` | عضو | صندوق اعلان |
-| `GET /uploads/:uuid.ext` | عمومی | تصویر بارگذاری‌شده |
-| `POST /api/admin/login`, `/me`, `/sessions` | کارکنان | ورود و نشست‌های مدیریتی |
-| `GET/PUT /api/admin/profile`, `/site` | content | ویرایش محتوا با `If-Match`/revision |
-| `GET/PATCH /api/admin/messages`, `/stats`, `/export` | messages | پیام‌ها، آمار و خروجی |
-| `GET/POST/DELETE /api/admin/uploads` | content | کتابخانه رسانه |
-| `GET/POST/PATCH/DELETE /api/admin/users` | `admin` | مدیریت کاربران و نقش‌ها |
-| `GET/POST /api/admin/backups`, `…/restore` | `admin` | پشتیبان/بازیابی محتوا |
-| `GET /healthz`, `/readyz` | عمومی | سلامت و آمادگی |
-| `GET /metrics` | `stats:read` | متریک‌های عملیاتی |
+| Home | `/` | Hero, about, services, skills, experience, projects, testimonials, contact |
+| Home (EN) | `/en` | Same content from the `i18n.en` overlay, `lang="en"`, LTR |
+| Journal | `/journal`, `/en/journal` | Posts from the content file, `BlogPosting` JSON-LD |
+| Post | `/journal/[slug]` | Static params generated from the CMS content |
+| Search | `/search` | Server-rendered, type filters, pagination, Persian-aware normalisation |
+| Sign in | `/login`, `/en/login` | Plain form + server action, no client JS required |
 
-### عملیات و مانیتورینگ
+**Platform**
 
-- `GET /healthz`: زنده بودن پردازش
-- `GET /readyz`: آماده بودن سرویس برای دریافت ترافیک؛ writable بودن پوشه `data/` و در دسترس بودن configuration بارگذاری‌شده را بررسی می‌کند
-- لاگ ساختاریافته‌ی درخواست‌ها در stdout و در production در `data/application.ndjson`
-- audit log عملیات مدیریتی در `data/audit.ndjson`؛ ورود موفق، رمز نادرست، محدودشدن تلاش ورود، خروج و تغییرات مدیریتی بدون ثبت رمز یا توکن
-- داشبورد پنل شامل uptime، تعداد پیام‌ها و پیام‌های خوانده‌نشده است
-- خروجی backup از پروفایل، تنظیمات، محتوای سایت و پیام‌ها از داخل پنل قابل دریافت است
-- هر پیام از پنل قابل حذف است؛ با `MESSAGE_RETENTION_DAYS` (پیش‌فرض ۰/غیرفعال) پیام‌های قدیمی‌تر در startup و روزانه حذف می‌شوند.
+- **Contact inbox** — the form validates on both sides, is rate limited, and the
+  message is stored in `data/runtime/messages.ndjson` before any mail is sent.
+  Optional Resend delivery: a mail failure never loses the message. Admins can
+  export CSV and create checksummed message snapshots with a guarded, two-step restore.
+- **Admin panel** (`/admin`) — inbox with read/archive/delete, content editor for
+  both JSON files with revision-guarded saves, account creation and role changes,
+  and an audit trail.
+- **Auth** — scrypt password hashes, opaque 256-bit session tokens stored as
+  SHA-256 digests, eight-hour `HttpOnly` `SameSite=Strict` cookie, capability
+  checks on every mutation, and a login rate limit.
+- **Roles** — `admin`, `editor`, `member` with an explicit capability matrix.
+- **Audit** — append-only NDJSON of sign-ins, failed and rate-limited attempts,
+  contact submissions, message changes and content saves. Never a password, never
+  a token.
+- **Health** — `/api/health` reports status, uptime and store counts.
+- **SEO** — per-locale metadata, hreflang alternates, `sitemap.xml` with
+  language alternates, `robots.txt` that keeps `/admin`, `/login` and `/api` out,
+  a web manifest, a build-time social card, and `Person` / `WebSite` /
+  `ProfilePage` / `BlogPosting` JSON-LD built from the same content.
 
-### Docker
+---
 
-```bash
-docker build -t liquid-glass-portfolio .
-docker run --rm -p 3000:3000 -v portfolio-data:/app/data liquid-glass-portfolio
+## Stack, and why
+
+| Layer | Choice | Reason |
+| --- | --- | --- |
+| Framework | **Next.js 14, App Router** | Server rendering for every page (first paint + SEO), route handlers for the API, server actions for the panel |
+| Language | **TypeScript, strict** | `strict` + `noUncheckedIndexedAccess`: content, sessions and messages are typed end to end |
+| UI | **React Server Components** | Only the header, filters/dialog, contact form, theme toggle, reveal and print button are client islands |
+| Styling | **Tailwind CSS + CSS custom properties** | Utilities for layout, tokens for the material — one glass recipe, re-tuned from one file |
+| Motion | **CSS + one IntersectionObserver** | No motion library: compositor-only transforms, `prefers-reduced-motion` honoured in CSS |
+| Forms | **React Hook Form + Zod** | One schema validates in the browser *and* in the route; no copy in the schema, only keys |
+| Persistence | **File-backed store** | `data/*.json` for content, NDJSON for messages and audit; atomic writes, per-key locks, zero dependencies |
+| Passwords | **`node:crypto` scrypt** | No native module, no external service; timing-safe verification |
+| Fonts | **Vazirmatn + Inter, self-hosted** | Persian and Latin metrics, preloaded, no third-party request, no layout shift |
+| Deployment | **Docker → Cloud Run / Render** | `output: 'standalone'`, non-root user, `$PORT`, `data/` mounted as a volume |
+
+Deliberately not used: a database server (the store is files — see the roadmap),
+Framer Motion, a UI kit, and a mail SDK (Resend is one `fetch`).
+
+---
+
+## Architecture
+
+```
+data/
+├─ profile.json          content: name, bio, skills, projects, experience, socials
+├─ site.json             content: settings, navigation, services, posts, testimonials
+└─ runtime/              gitignored: messages, message backups, users, sessions, audit, content-meta
+src/
+├─ app/
+│  ├─ layout.tsx         root shell: fonts, metadata, JSON-LD, theme bootstrap
+│  ├─ page.tsx           fa home          en/page.tsx       en home
+│  ├─ journal/…          fa journal       en/journal/…      en journal
+│  ├─ search/…           fa search        en/search/…       en search
+│  ├─ login/…            sign in          en/login/…        sign in (EN)
+│  ├─ admin/page.tsx     the panel (capability-checked)
+│  ├─ api/contact        public contact endpoint
+│  ├─ api/health         liveness + store counts
+│  └─ sitemap, robots, manifest, opengraph-image
+├─ components/
+│  ├─ layout/            header (scroll, active section, mobile sheet), footer
+│  ├─ sections/          hero, about, skills, experience, projects, contact…
+│  ├─ ui/                glass material, button, section, heading, icon, reveal…
+│  └─ views/             one server view per page, shared by both locales
+├─ lib/
+│  ├─ content.ts         read + localise the content, derive the view models
+│  ├─ i18n.ts            FA/EN dictionaries, locale paths, direction
+│  ├─ search.ts          Persian-aware index, filters, pagination
+│  ├─ seo.ts             JSON-LD built from content
+│  ├─ actions/           server actions (auth, admin mutations)
+│  └─ server/            store, auth, rate limit, audit
+└─ types/                the content model, roles and capabilities
 ```
 
-آدرس health check سرویس `GET /healthz` است و برای تنظیم readiness/liveness در پلتفرم‌های ابری قابل استفاده است.
+Rules the code follows: server by default; one direction of dependency
+(`types → lib → components → app`); content never hard-coded in a component;
+every admin mutation re-checks its capability on the server.
 
-## ساختار
+### Content model
 
-- `server.js`: نقطه ورود HTTP، مسیریابی API و هماهنگی سرویس‌ها
-- `src/domain/validation.js`: قوانین اعتبارسنجی داده‌های دامنه
-- `src/infrastructure/persistence/file-message-repository.js`: ذخیره‌سازی سریال‌شده پیام‌ها در NDJSON
-- `public/index.html`: ساختار ماژول‌های صفحه
-- `public/styles.css`: سیستم طراحی Liquid Glass و responsive layout
-- `public/app.js`: دریافت داده‌ها، تم، و ارسال فرم تماس
-- `public/sw.js`: cache نسخه‌گذاری‌شده و fallback آفلاین برای محتوای عمومی
+`profile.json` and `site.json` keep the v1.2 shape: the Persian content is
+canonical and every locale lives in an `i18n` overlay beside it. A locale merge
+is a shallow overlay, so a missing translation falls back to Persian instead of
+rendering an empty page. Skills are a flat list and project highlights/links may
+be empty — the interface renders what exists rather than inventing numbers.
 
-## تست و اعتبارسنجی
+### Concurrency and safety
+
+`withLock` serialises read-modify-write per key inside the process. Content saves
+carry the revision the editor read, so two tabs cannot overwrite each other.
+Writes go to a temporary file and are renamed into place: a reader never sees a
+half-written file.
+
+---
+
+## Running it
 
 ```bash
-npm ci
-npm run check
-npm test
+npm install
+npm run dev          # http://localhost:3000
+npm run typecheck    # strict TypeScript, no emit
+npm run build
+npm start
 ```
 
-`npm run check` همه فایل‌های JavaScript را از نظر syntax بررسی می‌کند؛ `npm test` مجموعه تست‌های واحد و یکپارچه (۲۹۳ تست) را اجرا می‌کند. گردش‌کار GitHub Actions هر دو دستور را پس از نصب قفل‌شده وابستگی‌ها روی Node.js 22 و 24 اجرا می‌کند.
+Docker (what the preview and production run):
 
-فایل `package-lock.json` عمداً در repository نگهداری می‌شود تا CI و Docker با `npm ci` نسخه‌های وابستگی را دقیقاً یکسان نصب کنند.
+```bash
+docker build -t portfolio .
+docker run -p 8080:3000 -e PORT=3000 \
+  -e ADMIN_EMAIL=you@example.com -e ADMIN_PASSWORD='a-long-password' \
+  -v "$PWD/data:/app/data" portfolio
+```
 
-### ذخیره‌سازی محتوای سایت
+### Environment
 
-پروفایل و تنظیمات سایت در یک snapshot معتبر و اتمیک به نام `content-state.json` نگهداری می‌شوند. فایل‌های `profile.json` و `site.json` فقط برای واردکردن داده‌های قدیمی در اولین راه‌اندازی استفاده می‌شوند.
+| Key | Purpose |
+| --- | --- |
+| `NEXT_PUBLIC_SITE_URL` | Canonical origin for metadata, sitemap, robots, JSON-LD |
+| `ADMIN_EMAIL`, `ADMIN_PASSWORD` | The first administrator, created on the first sign-in attempt |
+| `DATA_DIR` | Where the store lives (default `./data`) |
+| `RESEND_API_KEY`, `CONTACT_TO_EMAIL`, `CONTACT_FROM_EMAIL` | Optional mail delivery |
 
-### امنیت نشست مدیریت
+**Change the default credentials before the site is public.** Without
+`ADMIN_EMAIL`/`ADMIN_PASSWORD` the panel boots with `admin@portfolio.local` /
+`portfolio-admin`.
 
-توکن نشست خام در فایل نشست ذخیره نمی‌شود؛ فقط هش SHA-256 آن نگهداری می‌شود. نشست‌های قدیمی دارای توکن خام هنگام راه‌اندازی به قالب هش‌شده مهاجرت می‌کنند.
+**The store is a volume, not a database.** Mount `data/` or a restart takes the
+inbox, sessions and audit trail with it. The Content and runtime files are
+written with atomic renames, but one server process is the supported topology —
+in-memory rate limits and locks are not a multi-replica solution.
 
-### جلوگیری از تداخل ویرایش محتوا
+---
 
-هر بار دریافت محتوای مدیریتی، شمارهٔ نسخهٔ آن نیز برگردانده می‌شود. ذخیره‌سازی فقط با همان نسخهٔ خوانده‌شده پذیرفته می‌شود؛ اگر نشست دیگری زودتر تغییر داده باشد، API پاسخ تعارض `409` می‌دهد و دادهٔ جدید را بی‌صدا بازنویسی نمی‌کند. فایل‌های وضعیت قدیمی نیز در صورت نداشتن شمارهٔ نسخه به نسخهٔ اولیه مهاجرت می‌کنند.
+## Design system
 
-### پشتیبان‌گیری و بازیابی محتوا
+The material is four layers — tint and vertical sheen, backdrop frost
+(`blur(26px) saturate(190%)`), a lit rim, and a masked bevel that re-filters the
+backdrop at the edge. Two glass types (`regular`, `clear`), squircle corners,
+concentric radii, a spring press, and a pointer-driven specular highlight from a
+single document listener. `prefers-reduced-transparency` makes it opaque,
+`prefers-contrast: more` sharpens the rim, and `prefers-reduced-motion` removes
+the spring. It follows iOS 26 and [`0kzh/glisse`](https://github.com/0kzh/glisse)
+without taking on a component library.
 
-پنل مدیریت امکان ساخت نسخه‌های پشتیبان تغییرناپذیر از پروفایل و محتوای سایت را دارد. هر نسخه با SHA-256 بررسی یکپارچگی می‌شود و پیش از بازیابی باید پیش‌نمایش معتبر آن اجرا شود. بازیابی نهایی با شمارهٔ نسخهٔ فعلی محافظت می‌شود تا تغییرات جدیدتر نشست دیگر بازنویسی نشود. فایل‌های نسخهٔ پشتیبان در پوشهٔ `data/backups` نگهداری می‌شوند؛ این پوشه نیز باید همراه `data` روی فضای ذخیره‌سازی پایدار قرار گیرد. پشتیبان محتوای سایت و پشتیبان پیام‌ها جداگانه نگهداری می‌شوند. پشتیبان پیام‌ها فقط داده‌های پیام را شامل می‌شود و با SHA-256، پیش‌نمایش بازیابی و بررسی تغییرنکردن مجموعهٔ پیام‌ها از زمان پیش‌نمایش محافظت می‌شود. نشست‌های ورود و فایل‌های لاگ در هیچ‌یک از این پشتیبان‌ها قرار نمی‌گیرند. نسخه‌های پیام در پوشهٔ `data/message-backups` ذخیره می‌شوند.
+---
 
-### خروج از همه نشست‌های ادمین
+## Carried over, and not yet carried over
 
-درخواست `POST /api/admin/logout-all` فقط با نشست معتبر و Origin مجاز پذیرفته می‌شود. این عملیات تمام نشست‌های فعال ادمین را به‌صورت اتمیک باطل می‌کند و کوکی مرورگر فعلی را نیز منقضی می‌سازد. اگر ذخیره‌سازی تغییرات شکست بخورد، نشست‌ها حفظ می‌شوند و سرور پاسخ خطا می‌دهد؛ بنابراین موفقیت خروج پیش از ثبت پایدار اعلام نمی‌شود.
+Carried over from v1.2: the content files and their overlay model, the contact
+inbox and its states, session-based authentication and roles, capability checks,
+rate limiting, multilingual content, server-rendered pages, the audit trail,
+health output, the sitemap and crawler policy, and the Docker deployment.
 
-### مدیریت نشست‌های فعال
+Not yet carried over, and the order I would do it in:
 
-در پنل مدیریت، نشست‌های فعال همراه با زمان ایجاد و نشانگر مرورگر فعلی نمایش داده می‌شوند. هر نشست را می‌توان جداگانه باطل کرد یا با خروج از همه نشست‌ها، تمام نشست‌ها را یک‌جا بست. شناسه‌های قابل‌نمایش نشست تصادفی و موقت هستند و توکن یا هش توکن در API فهرست نشست‌ها افشا نمی‌شود. نشست فعلی با ابطال خودش نیز کوکی مرورگر را منقضی می‌کند.
+1. **Uploads** — an image store with magic-byte validation for project covers.
+2. **A real database** — move `runtime/` to Postgres behind the same repository
+   interface when the site needs more than one process.
+3. **Tests** — port the v1.2 suites to TypeScript (Vitest) and run them in CI.
+4. **Analytics** — cookieless page views, and measuring the contact form rather
+   than vanity metrics.

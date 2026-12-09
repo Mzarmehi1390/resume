@@ -3,20 +3,12 @@
   "role": "توسعه‌دهنده وب و طراح محصول",
   "location": "تهران، ایران · آماده همکاری دورکاری",
   "availability": "پروفایل نمونه — آماده نمایش و شخصی‌سازی",
+  "headline": "از ایده تا تجربه‌ای ساده و ماندگار.",
   "bio": "من یک توسعه‌دهنده وب و طراح محصول هستم که به ساخت تجربه‌های دیجیتال ساده، سریع و کاربردی علاقه دارم. از شناخت مسئله و طراحی رابط تا پیاده‌سازی فرانت‌اند و بک‌اند، تلاش می‌کنم هر ایده را به محصولی قابل استفاده و قابل اعتماد تبدیل کنم. این رزومه یک محتوای نمایشی است و اطلاعات آن برای نمونه‌سازی نوشته شده است.",
   "stats": [
-    {
-      "value": "۵+",
-      "label": "سال تجربه نمونه"
-    },
-    {
-      "value": "۱۸",
-      "label": "پروژه نمایشی"
-    },
-    {
-      "value": "۶",
-      "label": "تیم همکار"
-    }
+    { "value": "۵+", "label": "سال تجربه نمونه" },
+    { "value": "۱۸", "label": "پروژه نمایشی" },
+    { "value": "۶", "label": "تیم همکار" }
   ],
   "skills": [
     "JavaScript",
@@ -30,25 +22,37 @@
   ],
   "projects": [
     {
+      "slug": "nova-store",
       "title": "فروشگاه آنلاین نُوا",
       "type": "تجارت الکترونیک · ۲۰۲۵",
       "description": "طراحی و پیاده‌سازی فروشگاه اینترنتی نمونه با جست‌وجوی محصولات، سبد خرید و فرایند ثبت سفارش ساده.",
       "tag": "Full-stack",
-      "accent": "violet"
+      "accent": "violet",
+      "stack": ["Next.js", "TypeScript", "Node.js"],
+      "highlights": [],
+      "links": {}
     },
     {
+      "slug": "didar-dashboard",
       "title": "داشبورد دیدار",
       "type": "مدیریت و تحلیل داده · ۲۰۲۴",
       "description": "ساخت داشبورد مدیریتی واکنش‌گرا برای مشاهده شاخص‌ها، گزارش‌ها و وضعیت فعالیت‌های یک تیم فرضی.",
       "tag": "Frontend",
-      "accent": "cyan"
+      "accent": "cyan",
+      "stack": ["React", "REST API"],
+      "highlights": [],
+      "links": {}
     },
     {
+      "slug": "reservino",
       "title": "سامانه رزروینو",
       "type": "رزرو آنلاین · ۲۰۲۳",
       "description": "طراحی تجربه رزرو خدمات با تقویم تعاملی، فرم‌های ساده و پنل مدیریت زمان‌بندی.",
       "tag": "Product design",
-      "accent": "peach"
+      "accent": "peach",
+      "stack": ["UI/UX Design", "React"],
+      "highlights": [],
+      "links": {}
     }
   ],
   "experience": [
@@ -56,34 +60,34 @@
       "period": "۱۴۰۳ — اکنون",
       "company": "استودیو سپهر (نمونه)",
       "role": "توسعه‌دهنده ارشد وب",
-      "description": "توسعه رابط‌های واکنش‌گرا، طراحی API و همکاری با تیم طراحی برای بهبود تجربه محصولات دیجیتال."
+      "description": "توسعه رابط‌های واکنش‌گرا، طراحی API و همکاری با تیم طراحی برای بهبود تجربه محصولات دیجیتال.",
+      "achievements": [],
+      "stack": ["TypeScript", "React", "Node.js"],
+      "current": true
     },
     {
       "period": "۱۴۰۱ — ۱۴۰۳",
       "company": "راهکار داده‌نگار (نمونه)",
       "role": "توسعه‌دهنده فرانت‌اند",
-      "description": "پیاده‌سازی کامپوننت‌های قابل استفاده مجدد، اتصال به سرویس‌های بک‌اند و بهینه‌سازی عملکرد صفحات."
+      "description": "پیاده‌سازی کامپوننت‌های قابل استفاده مجدد، اتصال به سرویس‌های بک‌اند و بهینه‌سازی عملکرد صفحات.",
+      "achievements": [],
+      "stack": ["React", "HTML & CSS"],
+      "current": false
     },
     {
       "period": "۱۳۹۹ — ۱۴۰۱",
       "company": "پروژه‌های مستقل (نمونه)",
       "role": "طراح رابط کاربری و توسعه‌دهنده",
-      "description": "طراحی و ساخت وب‌سایت‌های معرفی، صفحات فرود و نمونه‌های اولیه برای کسب‌وکارهای فرضی."
+      "description": "طراحی و ساخت وب‌سایت‌های معرفی، صفحات فرود و نمونه‌های اولیه برای کسب‌وکارهای فرضی.",
+      "achievements": [],
+      "stack": ["UI/UX Design", "JavaScript"],
+      "current": false
     }
   ],
   "socials": [
-    {
-      "label": "LinkedIn",
-      "href": "#"
-    },
-    {
-      "label": "GitHub",
-      "href": "#"
-    },
-    {
-      "label": "Dribbble",
-      "href": "#"
-    }
+    { "label": "LinkedIn", "href": "#", "icon": "linkedin" },
+    { "label": "GitHub", "href": "#", "icon": "github" },
+    { "label": "Dribbble", "href": "#", "icon": "dribbble" }
   ],
   "i18n": {
     "en": {
@@ -91,20 +95,12 @@
       "role": "Web Developer & Product Designer",
       "location": "Tehran, Iran · Open to remote work",
       "availability": "Sample profile — ready to personalize",
+      "headline": "From an idea to a simple, lasting experience.",
       "bio": "I am a web developer and product designer who enjoys building simple, fast, and useful digital experiences. From understanding the problem and designing the interface to implementing the front end and back end, I try to turn every idea into a usable and dependable product. This résumé is demonstration content and its details are written for sample purposes.",
       "stats": [
-        {
-          "value": "5+",
-          "label": "years of sample experience"
-        },
-        {
-          "value": "18",
-          "label": "sample projects"
-        },
-        {
-          "value": "6",
-          "label": "teammates"
-        }
+        { "value": "5+", "label": "years of sample experience" },
+        { "value": "18", "label": "sample projects" },
+        { "value": "6", "label": "teammates" }
       ],
       "skills": [
         "JavaScript",
@@ -118,25 +114,37 @@
       ],
       "projects": [
         {
+          "slug": "nova-store",
           "title": "Nova Online Store",
           "type": "E-commerce · 2025",
           "description": "Designed and built a sample online store with product search, a shopping cart, and a simple checkout flow.",
           "tag": "Full-stack",
-          "accent": "violet"
+          "accent": "violet",
+          "stack": ["Next.js", "TypeScript", "Node.js"],
+          "highlights": [],
+          "links": {}
         },
         {
+          "slug": "didar-dashboard",
           "title": "Didar Dashboard",
           "type": "Data management & analytics · 2024",
           "description": "Built a responsive admin dashboard for metrics, reports, and the activity status of a fictional team.",
           "tag": "Frontend",
-          "accent": "cyan"
+          "accent": "cyan",
+          "stack": ["React", "REST API"],
+          "highlights": [],
+          "links": {}
         },
         {
+          "slug": "reservino",
           "title": "Reservino Booking",
           "type": "Online booking · 2023",
           "description": "Designed a service booking experience with an interactive calendar, simple forms, and a scheduling admin panel.",
           "tag": "Product design",
-          "accent": "peach"
+          "accent": "peach",
+          "stack": ["UI/UX Design", "React"],
+          "highlights": [],
+          "links": {}
         }
       ],
       "experience": [
@@ -144,20 +152,34 @@
           "period": "2024 — present",
           "company": "Sepehr Studio (sample)",
           "role": "Senior Web Developer",
-          "description": "Built responsive interfaces, designed APIs, and worked with the design team to improve digital product experiences."
+          "description": "Built responsive interfaces, designed APIs, and worked with the design team to improve digital product experiences.",
+          "achievements": [],
+          "stack": ["TypeScript", "React", "Node.js"],
+          "current": true
         },
         {
           "period": "2022 — 2024",
           "company": "Dadehnegar Solutions (sample)",
           "role": "Front-end Developer",
-          "description": "Implemented reusable components, integrated back-end services, and optimized page performance."
+          "description": "Implemented reusable components, integrated back-end services, and optimized page performance.",
+          "achievements": [],
+          "stack": ["React", "HTML & CSS"],
+          "current": false
         },
         {
           "period": "2020 — 2022",
           "company": "Independent projects (sample)",
           "role": "UI Designer & Developer",
-          "description": "Designed and built marketing sites, landing pages, and prototypes for fictional businesses."
+          "description": "Designed and built marketing sites, landing pages, and prototypes for fictional businesses.",
+          "achievements": [],
+          "stack": ["UI/UX Design", "JavaScript"],
+          "current": false
         }
+      ],
+      "socials": [
+        { "label": "LinkedIn", "href": "#", "icon": "linkedin" },
+        { "label": "GitHub", "href": "#", "icon": "github" },
+        { "label": "Dribbble", "href": "#", "icon": "dribbble" }
       ]
     }
   }

@@ -8,26 +8,12 @@
     "showAvailability": true
   },
   "navigation": [
-    {
-      "label": "خانه",
-      "href": "/"
-    },
-    {
-      "label": "پروژه‌ها",
-      "href": "/work.html"
-    },
-    {
-      "label": "درباره من",
-      "href": "/about.html"
-    },
-    {
-      "label": "یادداشت‌ها",
-      "href": "/journal.html"
-    },
-    {
-      "label": "ارتباط",
-      "href": "/contact.html"
-    }
+    { "label": "خانه", "href": "/" },
+    { "label": "درباره من", "href": "/#about" },
+    { "label": "پروژه‌ها", "href": "/#projects" },
+    { "label": "یادداشت‌ها", "href": "/journal" },
+    { "label": "جست‌وجو", "href": "/search" },
+    { "label": "ارتباط", "href": "/#contact" }
   ],
   "services": [
     "طراحی و توسعه وب‌سایت واکنش‌گرا",
@@ -65,29 +51,18 @@
       "settings": {
         "siteName": "Aria Naderi",
         "tagline": "From an idea to a simple, lasting experience.",
-        "description": "A demonstration résumé and portfolio for Aria Naderi, web developer and product designer. All information on this site is fictional and editable."
+        "description": "A demonstration résumé and portfolio for Aria Naderi, web developer and product designer. All information on this site is fictional and editable.",
+        "accent": "#c5b7ff",
+        "defaultTheme": "dark",
+        "showAvailability": true
       },
       "navigation": [
-        {
-          "label": "Home",
-          "href": "/"
-        },
-        {
-          "label": "Work",
-          "href": "/work.html"
-        },
-        {
-          "label": "About",
-          "href": "/about.html"
-        },
-        {
-          "label": "Journal",
-          "href": "/journal.html"
-        },
-        {
-          "label": "Contact",
-          "href": "/contact.html"
-        }
+        { "label": "Home", "href": "/" },
+        { "label": "About", "href": "/#about" },
+        { "label": "Work", "href": "/#projects" },
+        { "label": "Journal", "href": "/journal" },
+        { "label": "Search", "href": "/search" },
+        { "label": "Contact", "href": "/#contact" }
       ],
       "services": [
         "Responsive website design and development",
