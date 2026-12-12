@@ -1,77 +1,59 @@
 'use server';
-
-import { cookies, headers } from 'next/headers';
 import { redirect } from 'next/navigation';
+import { z } from 'zod';
+import { createSession, destroySession, DUMMY_HASH, hashPassword, ipHash, verifyPassword, currentUser } from '../auth';
+import { adoptOrphans, countUsers, createUser, getUserWithHash, touchLogin } from '../repo/users';
+import { audit } from '../repo/audit';
+import { rateLimit } from '../rate-limit';
 
-import { clientFingerprint, audit } from '@/lib/server/audit';
-import {
-  SESSION_COOKIE,
-  SESSION_LIFETIME_MS,
-  authenticate,
-  bootstrapAdmin,
-  createSession,
-  currentUser,
-  destroySession,
-} from '@/lib/server/auth';
-import { loginLimit, rateLimit, resetRateLimit } from '@/lib/server/rate-limit';
-
-/**
- * Sign in and out.
- *
- * Plain server actions driven by a form, so signing in needs no client
- * JavaScript at all. Failures redirect back with a short reason; the page turns
- * that into a sentence in the visitor's language.
- */
-export async function loginAction(formData: FormData): Promise<void> {
-  await bootstrapAdmin();
-
-  const email = String(formData.get('email') ?? '').trim().toLowerCase();
-  const password = String(formData.get('password') ?? '');
-  const locale = String(formData.get('locale') ?? 'fa') === 'en' ? 'en' : 'fa';
-  const loginPath = locale === 'en' ? '/en/login' : '/login';
-  const fingerprint = clientFingerprint(headers());
-
-  const limit = rateLimit('login', fingerprint, loginLimit);
-  if (!limit.allowed) {
-    await audit('auth.login.rate-limited', fingerprint);
-    redirect(`${loginPath}?error=rate`);
-  }
-
-  if (!email || !password) {
-    redirect(`${loginPath}?error=credentials`);
-  }
-
-  const user = await authenticate(email, password);
-  if (!user) {
-    await audit('auth.login.failed', fingerprint, email);
-    redirect(`${loginPath}?error=credentials`);
-  }
-
-  const { token, expiresAt } = await createSession(user);
-  resetRateLimit('login', fingerprint);
-  await audit('auth.login', user.email, user.role);
-
-  cookies().set({
-    name: SESSION_COOKIE,
-    value: token,
-    httpOnly: true,
-    sameSite: 'strict',
-    secure: process.env.NODE_ENV === 'production',
-    path: '/',
-    expires: expiresAt,
-    maxAge: Math.floor(SESSION_LIFETIME_MS / 1000),
-  });
-
-  redirect('/admin');
+export interface AuthState {
+  error?: string;
 }
 
-export async function logoutAction(): Promise<void> {
-  const user = await currentUser();
-  const token = cookies().get(SESSION_COOKIE)?.value;
+function safeNext(next: unknown) {
+  return typeof next === 'string' && next.startsWith('/admin') && !next.startsWith('//') ? next : '/admin';
+}
 
-  if (token) await destroySession(token);
-  if (user) await audit('auth.logout', user.email);
+export async function login(_: AuthState, form: FormData): Promise<AuthState> {
+  const email = String(form.get('email') || '').trim().toLowerCase();
+  const password = String(form.get('password') || '');
+  const ip = await ipHash();
+  if (!rateLimit(`login:${ip}`, 8, 15 * 60_000) || !rateLimit(`login:${email}`, 8, 15 * 60_000)) {
+    audit(null, 'auth.rate_limited', email, '', ip);
+    return { error: 'تلاش‌های ناموفق زیاد بود. ۱۵ دقیقه دیگر دوباره امتحان کنید.' };
+  }
+  const user = email ? getUserWithHash(email) : undefined;
+  const ok = verifyPassword(password, user?.password_hash ?? DUMMY_HASH) && !!user;
+  if (!ok || !user) {
+    audit(null, 'auth.failed', email, '', ip);
+    return { error: 'ایمیل یا گذرواژه درست نیست.' };
+  }
+  await createSession(user.id, form.get('remember') === 'on');
+  touchLogin(user.id);
+  audit(user.id, 'auth.login', `user:${user.id}`, '', ip);
+  redirect(safeNext(form.get('next')));
+}
 
-  cookies().delete(SESSION_COOKIE);
-  redirect('/login');
+export async function logout() {
+  const u = await currentUser();
+  if (u) audit(u.id, 'auth.logout', `user:${u.id}`);
+  await destroySession();
+  redirect('/admin/login');
+}
+
+const setupSchema = z.object({
+  name: z.string().trim().min(2).max(80),
+  email: z.string().trim().email().max(160),
+  password: z.string().min(8).max(200),
+});
+
+export async function setup(_: AuthState, form: FormData): Promise<AuthState> {
+  if (countUsers() > 0) redirect('/admin/login');
+  const parsed = setupSchema.safeParse(Object.fromEntries(form));
+  if (!parsed.success) return { error: 'نام، ایمیل معتبر و گذرواژه حداقل ۸ نویسه‌ای لازم است.' };
+  const id = createUser({ ...parsed.data, role: 'admin', passwordHash: hashPassword(parsed.data.password) });
+  adoptOrphans(id);
+  audit(id, 'auth.setup', `user:${id}`);
+  await createSession(id, false);
+  redirect('/admin?notice=created');
 }

@@ -1,70 +1,22 @@
 import type { MetadataRoute } from 'next';
+import { allLivePosts, livePages } from '@/lib/repo/posts';
+import { listProjects } from '@/lib/repo/portfolio';
+import { href } from '@/lib/i18n';
+import { siteUrl } from '@/lib/utils';
+import type { Locale } from '@/lib/types';
 
-import { getContent } from '@/lib/content';
-import { localePath } from '@/lib/i18n';
-import { siteUrl } from '@/lib/site';
+export const dynamic = 'force-dynamic';
 
-/** Every public page, in both languages, with hreflang alternates. */
-export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const [fa, en] = await Promise.all([getContent('fa'), getContent('en')]);
-  const now = new Date();
+export default function sitemap(): MetadataRoute.Sitemap {
   const base = siteUrl();
-
-  const alternates = (path: string) => ({
-    languages: {
-      fa: `${base}${localePath('fa', path)}`,
-      en: `${base}${localePath('en', path)}`,
-    },
-  });
-
-  const pages: MetadataRoute.Sitemap = [
-    {
-      url: `${base}/`,
-      lastModified: now,
-      changeFrequency: 'monthly',
-      priority: 1,
-      alternates: alternates('/'),
-    },
-    {
-      url: `${base}/en`,
-      lastModified: now,
-      changeFrequency: 'monthly',
-      priority: 0.9,
-      alternates: alternates('/'),
-    },
-    {
-      url: `${base}/journal`,
-      lastModified: now,
-      changeFrequency: 'weekly',
-      priority: 0.8,
-      alternates: alternates('/journal'),
-    },
-    {
-      url: `${base}/search`,
-      lastModified: now,
-      changeFrequency: 'monthly',
-      priority: 0.5,
-      alternates: alternates('/search'),
-    },
-  ];
-
-  const posts: MetadataRoute.Sitemap = fa.site.posts.map((post) => ({
-    url: `${base}/journal/${post.slug}`,
-    lastModified: now,
-    changeFrequency: 'yearly',
-    priority: 0.7,
-    alternates: alternates(`/journal/${post.slug}`),
-  }));
-
-  // English posts share the Persian slugs, so only add the ones that exist.
-  const englishPosts: MetadataRoute.Sitemap = en.site.posts
-    .filter((post) => !fa.site.posts.some((candidate) => candidate.slug === post.slug))
-    .map((post) => ({
-      url: `${base}/en/journal/${post.slug}`,
-      lastModified: now,
-      changeFrequency: 'yearly',
-      priority: 0.6,
-    }));
-
-  return [...pages, ...posts, ...englishPosts];
+  const out: MetadataRoute.Sitemap = [];
+  for (const l of ['fa', 'en'] as Locale[]) {
+    const u = (p: string) => `${base}${href(l, p)}`;
+    out.push({ url: u('/'), changeFrequency: 'weekly', priority: 1 });
+    for (const p of ['/blog', '/projects', '/resume']) out.push({ url: u(p), changeFrequency: 'weekly', priority: 0.8 });
+    for (const p of allLivePosts(l)) out.push({ url: u(`/blog/${p.slug}`), lastModified: p.updated_at, priority: 0.7 });
+    for (const p of livePages(l)) out.push({ url: u(`/${p.slug}`), lastModified: p.updated_at, priority: 0.6 });
+    for (const p of listProjects(l, true)) out.push({ url: u(`/projects/${p.slug}`), lastModified: p.updated_at, priority: 0.7 });
+  }
+  return out;
 }

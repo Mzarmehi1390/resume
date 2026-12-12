@@ -1,23 +1,12 @@
-import { NextResponse } from 'next/server';
+import { db } from '@/db';
 
-import { readMessages, readUsers } from '@/lib/server/store';
-
-export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-/** Liveness, readiness and a small operational summary. */
-export async function GET() {
-  const [messages, users] = await Promise.all([readMessages(), readUsers()]);
-
-  return NextResponse.json({
-    ok: true,
-    status: 'healthy',
-    version: '2.0.0',
-    startedAt: process.uptime(),
-    storage: {
-      messages: messages.length,
-      users: users.length,
-    },
-    timestamp: new Date().toISOString(),
-  });
+export function GET() {
+  try {
+    const n = (k: string) => (db().prepare(`SELECT COUNT(*) n FROM ${k}`).get() as { n: number }).n;
+    return Response.json({ status: 'ok', uptime: Math.round(process.uptime()), posts: n('posts'), projects: n('projects'), media: n('media') });
+  } catch {
+    return Response.json({ status: 'error' }, { status: 500 });
+  }
 }

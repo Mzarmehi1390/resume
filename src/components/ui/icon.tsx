@@ -1,54 +1,39 @@
 import {
-  ArrowRight, ArrowUpRight, Briefcase, Check, Cloud, Code2, Database, Dribbble, Gauge,
-  Github, Globe, GraduationCap, Layers, Linkedin, Mail, MapPin, Palette, Printer,
-  Quote, Rocket, Search, Send, Server, Sparkles, Star, Terminal, Zap,
+  Code2, Smartphone, Palette, Cpu, Github, Linkedin, Send, Twitter, Instagram, Dribbble, Youtube, Globe, Mail,
+  Layers, Database, Server, PenTool, Rocket, Shield, BarChart3, Sparkles, Camera, MessageCircle, Briefcase, type LucideIcon,
 } from 'lucide-react';
-import type { LucideIcon } from 'lucide-react';
 
-import type { IconName } from '@/types';
-
-/**
- * Explicit registry instead of dynamic imports: tree-shakes to the icons that
- * are used, and an unknown name from content falls back instead of crashing.
- */
-const iconMap: Record<IconName, LucideIcon> = {
-  'arrow-right': ArrowRight,
-  'arrow-up-right': ArrowUpRight,
-  briefcase: Briefcase,
-  check: Check,
-  cloud: Cloud,
+export const ICONS: Record<string, LucideIcon> = {
   code: Code2,
-  database: Database,
-  dribbble: Dribbble,
-  gauge: Gauge,
-  github: Github,
-  globe: Globe,
-  graduation: GraduationCap,
-  layers: Layers,
-  linkedin: Linkedin,
-  mail: Mail,
-  'map-pin': MapPin,
+  smartphone: Smartphone,
   palette: Palette,
-  printer: Printer,
-  quote: Quote,
-  rocket: Rocket,
-  search: Search,
+  cpu: Cpu,
+  github: Github,
+  linkedin: Linkedin,
   send: Send,
+  telegram: Send,
+  twitter: Twitter,
+  x: Twitter,
+  instagram: Instagram,
+  dribbble: Dribbble,
+  youtube: Youtube,
+  globe: Globe,
+  mail: Mail,
+  layers: Layers,
+  database: Database,
   server: Server,
+  pen: PenTool,
+  rocket: Rocket,
+  shield: Shield,
+  chart: BarChart3,
   sparkles: Sparkles,
-  star: Star,
-  terminal: Terminal,
-  zap: Zap,
+  camera: Camera,
+  message: MessageCircle,
+  briefcase: Briefcase,
 };
+export const ICON_NAMES = Object.keys(ICONS);
 
-interface IconProps {
-  readonly name: IconName | string;
-  readonly className?: string;
-  readonly strokeWidth?: number;
-}
-
-/** Decorative icon: always aria-hidden, always labelled by its context. */
-export function Icon({ name, className, strokeWidth = 1.75 }: IconProps) {
-  const Glyph = iconMap[name as IconName] ?? Sparkles;
-  return <Glyph aria-hidden className={className} strokeWidth={strokeWidth} focusable="false" />;
+export function Icon({ name, className, size = 20 }: { name: string; className?: string; size?: number }) {
+  const C = ICONS[name] ?? Sparkles;
+  return <C className={className} size={size} strokeWidth={1.9} aria-hidden />;
 }

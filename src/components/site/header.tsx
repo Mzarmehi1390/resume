@@ -1,0 +1,157 @@
+'use client';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import { useEffect, useState } from 'react';
+import { Menu, X, Search, Languages } from 'lucide-react';
+import { ThemeToggle } from '@/components/ui/theme-toggle';
+import { cn } from '@/lib/utils';
+import type { Locale } from '@/lib/types';
+
+interface Props {
+  locale: Locale;
+  siteName: string;
+  role: string;
+  avatarUrl: string | null;
+  items: { label: string; href: string; newTab: boolean }[];
+  labels: { menu: string; close: string; language: string; light: string; dark: string; cta: string; search: string };
+  homeHref: string;
+  searchHref: string;
+  contactHref: string;
+}
+
+function switchLocale(path: string, to: Locale) {
+  const bare = path.replace(/^\/en(?=\/|$)/, '') || '/';
+  return to === 'en' ? (bare === '/' ? '/en' : `/en${bare}`) : bare;
+}
+
+export function Header(p: Props) {
+  const path = usePathname();
+  const [open, setOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const on = () => setScrolled(window.scrollY > 12);
+    on();
+    window.addEventListener('scroll', on, { passive: true });
+    return () => window.removeEventListener('scroll', on);
+  }, []);
+  useEffect(() => setOpen(false), [path]);
+  useEffect(() => {
+    document.body.style.overflow = open ? 'hidden' : '';
+  }, [open]);
+
+  const isActive = (h: string) => !h.includes('#') && h !== p.homeHref && (path === h || path.startsWith(`${h}/`));
+  const initials = p.siteName.trim().split(/\s+/).map((w) => w[0]).slice(0, 2).join('');
+
+  return (
+    <header data-site-header className="sticky top-0 z-50 px-3 pt-3 sm:px-5 sm:pt-4">
+      <div
+        className={cn(
+          'container-site flex h-[4.25rem] items-center gap-3 rounded-[1.5rem] transition-all duration-500',
+          scrolled ? 'neu !px-3 sm:!px-4' : 'bg-transparent',
+        )}
+      >
+        <Link href={p.homeHref} className="group flex min-w-0 items-center gap-3" aria-label={p.siteName}>
+          <span className="neu-icon h-11 w-11 overflow-hidden rounded-2xl text-sm font-black">
+            {p.avatarUrl ? <img src={p.avatarUrl} alt="" className="h-full w-full object-cover" /> : initials}
+          </span>
+          <span className="hidden min-w-0 flex-col leading-tight sm:flex">
+            <span className="truncate text-[15px] font-extrabold">{p.siteName}</span>
+            <span className="truncate text-xs text-muted">{p.role}</span>
+          </span>
+        </Link>
+
+        <nav className="ms-auto hidden lg:block" aria-label="Main">
+          <ul className="flex items-center gap-1 rounded-2xl p-1.5 neu-inset">
+            {p.items.map((it) => (
+              <li key={it.href + it.label}>
+                <Link
+                  href={it.href}
+                  target={it.newTab ? '_blank' : undefined}
+                  aria-current={isActive(it.href) ? 'page' : undefined}
+                  className={cn(
+                    'block rounded-xl px-3.5 py-2 text-sm font-bold text-muted transition-all hover:text-ink',
+                    isActive(it.href) && 'neu-sm text-accent-ink',
+                  )}
+                >
+                  {it.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+
+        <div className="ms-auto flex items-center gap-2.5 lg:ms-3">
+          <Link href={p.searchHref} className="neu-btn neu-btn-icon hidden sm:inline-flex" aria-label={p.labels.search} title={p.labels.search}>
+            <Search size={18} />
+          </Link>
+          <Link
+            href={switchLocale(path, p.locale === 'fa' ? 'en' : 'fa')}
+            hrefLang={p.locale === 'fa' ? 'en' : 'fa'}
+            className="neu-btn neu-btn-icon text-xs font-black"
+            aria-label={p.labels.language}
+            title={p.labels.language}
+          >
+            <Languages size={18} />
+          </Link>
+          <ThemeToggle labels={{ light: p.labels.light, dark: p.labels.dark }} />
+          <Link href={p.contactHref} className="neu-btn-primary hidden md:inline-flex">
+            {p.labels.cta}
+          </Link>
+          <button
+            type="button"
+            className="neu-btn neu-btn-icon lg:hidden"
+            onClick={() => setOpen(true)}
+            aria-label={p.labels.menu}
+            aria-expanded={open}
+            aria-controls="mobile-nav"
+          >
+            <Menu size={19} />
+          </button>
+        </div>
+      </div>
+
+      {/* mobile drawer */}
+      <div
+        className={cn('fixed inset-0 z-50 lg:hidden', open ? 'pointer-events-auto' : 'pointer-events-none')}
+        aria-hidden={!open}
+      >
+        <div
+          className={cn('absolute inset-0 bg-canvas/60 backdrop-blur-sm transition-opacity', open ? 'opacity-100' : 'opacity-0')}
+          onClick={() => setOpen(false)}
+        />
+        <div
+          id="mobile-nav"
+          role="dialog"
+          aria-modal="true"
+          className={cn(
+            'neu-lg absolute inset-x-3 top-3 p-5 transition-all duration-500',
+            open ? 'translate-y-0 opacity-100' : '-translate-y-6 opacity-0',
+          )}
+        >
+          <div className="mb-4 flex items-center justify-between">
+            <span className="font-extrabold">{p.siteName}</span>
+            <button type="button" className="neu-btn neu-btn-icon" onClick={() => setOpen(false)} aria-label={p.labels.close}>
+              <X size={19} />
+            </button>
+          </div>
+          <ul className="grid gap-2.5">
+            {[...p.items, { label: p.labels.search, href: p.searchHref, newTab: false }].map((it) => (
+              <li key={it.href + it.label}>
+                <Link
+                  href={it.href}
+                  onClick={() => setOpen(false)}
+                  className={cn('neu-btn w-full justify-start', isActive(it.href) && 'is-active')}
+                >
+                  {it.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+          <Link href={p.contactHref} onClick={() => setOpen(false)} className="neu-btn-primary mt-4 w-full">
+            {p.labels.cta}
+          </Link>
+        </div>
+      </div>
+    </header>
+  );
+}

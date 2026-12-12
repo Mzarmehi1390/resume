@@ -1,0 +1,78 @@
+import type { Metadata, Viewport } from 'next';
+import { notFound } from 'next/navigation';
+import '../globals.css';
+import { inter, vazirmatn } from '@/lib/fonts';
+import { dict, dir, href, isLocale } from '@/lib/i18n';
+import { getSite, pageMeta } from '@/lib/site';
+import { ThemeScript } from '@/components/ui/theme-script';
+import { Header } from '@/components/site/header';
+import { Footer } from '@/components/site/footer';
+import { RevealObserver } from '@/components/ui/reveal';
+import { Tracker } from '@/components/site/tracker';
+import { safeHref, siteUrl } from '@/lib/utils';
+
+export const dynamic = 'force-dynamic';
+
+export const viewport: Viewport = {
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: '#e4e9f2' },
+    { media: '(prefers-color-scheme: dark)', color: '#232731' },
+  ],
+  width: 'device-width',
+  initialScale: 1,
+};
+
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
+  const { locale } = await params;
+  if (!isLocale(locale)) return {};
+  return { metadataBase: new URL(siteUrl()), icons: { icon: '/icon.svg' }, ...pageMeta(locale, '/') };
+}
+
+export default async function LocaleLayout({ children, params }: { children: React.ReactNode; params: Promise<{ locale: string }> }) {
+  const { locale } = await params;
+  if (!isLocale(locale)) notFound();
+  const site = getSite(locale);
+  const t = dict(locale);
+  return (
+    <html
+      lang={locale}
+      dir={dir(locale)}
+      data-accent={site.global.accent}
+      suppressHydrationWarning
+      className={`${inter.variable} ${vazirmatn.variable}`}
+      style={{ ['--font-sans' as string]: locale === 'fa' ? 'var(--font-vazir), var(--font-inter)' : 'var(--font-inter), var(--font-vazir)' }}
+    >
+      <head>
+        <ThemeScript fallback={site.global.defaultTheme} />
+      </head>
+      <body id="top">
+        <a href="#main" className="neu-btn sr-only fixed start-4 top-4 z-[100] focus:not-sr-only">
+          {t.skip}
+        </a>
+        <Header
+          locale={locale}
+          siteName={site.general.siteName}
+          role={site.profile.role}
+          avatarUrl={site.avatarUrl}
+          items={site.header.map((m) => ({ label: m.label, href: href(locale, safeHref(m.href)), newTab: !!m.new_tab }))}
+          homeHref={href(locale, '/')}
+          searchHref={href(locale, '/search')}
+          contactHref={href(locale, '/#contact')}
+          labels={{
+            menu: t.menu,
+            close: t.closeMenu,
+            language: t.language,
+            light: t.themeLight,
+            dark: t.themeDark,
+            cta: t.hireMe,
+            search: t.searchTitle,
+          }}
+        />
+        <main id="main">{children}</main>
+        <Footer site={site} />
+        <RevealObserver />
+        {site.global.analytics && <Tracker />}
+      </body>
+    </html>
+  );
+}
