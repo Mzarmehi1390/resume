@@ -28,7 +28,7 @@ export default async function Archive({ params, searchParams }: P) {
     <BlogList
       locale={locale}
       eyebrow={t.archiveTag}
-      title={`#${term.name}`}
+      title={`\u2068#${term.name}\u2069`}
       intro={term.description || undefined}
       posts={r.rows}
       page={r.page}

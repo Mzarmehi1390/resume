@@ -58,7 +58,9 @@ export function Hero({ site, skills }: { site: SiteContext; skills: Skill[] }) {
         <div className="reveal relative mx-auto aspect-square w-full max-w-[26rem]" aria-hidden>
           <div className="absolute inset-0 rounded-full neu-lg" />
           <div className="absolute inset-[9%] rounded-full neu-inset" />
-          <div className="absolute inset-[4%] animate-spin-slow rounded-full border-2 border-dashed border-subtle/30" />
+          <div className="absolute inset-[4%] overflow-hidden rounded-full">
+            <div className="absolute inset-0 animate-spin-slow rounded-full border-2 border-dashed border-subtle/30" />
+          </div>
           <div className="absolute inset-[17%] grid place-items-center overflow-hidden rounded-full neu-convex">
             {site.avatarUrl ? (
               <img src={site.avatarUrl} alt="" className="h-full w-full object-cover" />
@@ -67,7 +69,7 @@ export function Hero({ site, skills }: { site: SiteContext; skills: Skill[] }) {
             )}
           </div>
           {orbit.map((s, i) => {
-            const pos = ['top-[6%] start-[-2%]', 'top-[18%] end-[-6%]', 'bottom-[14%] start-[-6%]', 'bottom-[4%] end-[4%]'][i];
+            const pos = ['top-[6%] start-0 sm:start-[-2%]', 'top-[18%] end-0 sm:end-[-6%]', 'bottom-[14%] start-0 sm:start-[-6%]', 'bottom-[4%] end-[4%]'][i];
             return (
               <span key={s.id} className={`neu-chip animate-float absolute ${pos} !px-4 !py-2 !text-[13px] !text-ink`} style={{ animationDelay: `${i * 1.3}s` }} dir="ltr">
                 <span className="h-2 w-2 rounded-full bg-accent" /> {s.name}

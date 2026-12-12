@@ -15,7 +15,7 @@ export function seed(db: Database.Database) {
       tagline: 'از ایده تا تجربه‌ای ساده و ماندگار.',
       description:
         'رزومه و پورتفولیوی آریا نادری؛ توسعه‌دهنده نرم‌افزار و طراح محصول. پروژه‌ها، تجربه‌ها و یادداشت‌ها.',
-      footerNote: 'طراحی‌شده با رابط نرم (Neumorphism) و ساخته‌شده با Next.js و SQLite.',
+      footerNote: 'طراحی‌شده با رابط نرم (نئومورفیسم)، ساخته‌شده با Next.js و SQLite',
     },
     en: {
       siteName: 'Aria Naderi',

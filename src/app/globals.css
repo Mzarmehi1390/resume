@@ -64,7 +64,8 @@
 
 @layer base {
   * { -webkit-tap-highlight-color: transparent; }
-  html { scroll-behavior: smooth; scroll-padding-top: 6rem; }
+  html { scroll-behavior: smooth; scroll-padding-top: 6rem; overflow-x: clip; }
+  body { overflow-x: clip; }
   body {
     @apply bg-canvas text-ink font-sans antialiased;
     font-feature-settings: 'ss01', 'kern';

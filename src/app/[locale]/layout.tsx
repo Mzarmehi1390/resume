@@ -38,6 +38,7 @@ export default async function LocaleLayout({ children, params }: { children: Rea
       lang={locale}
       dir={dir(locale)}
       data-accent={site.global.accent}
+      data-default-theme={site.global.defaultTheme}
       suppressHydrationWarning
       className={`${inter.variable} ${vazirmatn.variable}`}
       style={{ ['--font-sans' as string]: locale === 'fa' ? 'var(--font-vazir), var(--font-inter)' : 'var(--font-inter), var(--font-vazir)' }}

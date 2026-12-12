@@ -13,8 +13,8 @@ export function ProjectCover({ project, className = '' }: { project: Project; cl
   if (url) return <img src={url} alt="" className={`h-full w-full object-cover ${className}`} loading="lazy" />;
   return (
     <div className={`relative grid h-full w-full place-items-center overflow-hidden ${className}`} aria-hidden>
-      <div className="absolute -end-10 -top-10 h-40 w-40 rounded-full neu-convex opacity-80" />
-      <div className="absolute -bottom-12 -start-8 h-32 w-32 rounded-full neu-inset" />
+      <div className="absolute -end-10 -top-10 h-40 w-40 rounded-full neu-convex opacity-50" />
+      <div className="absolute -bottom-12 -start-8 h-32 w-32 rounded-full neu-inset opacity-60" />
       <span className="neu-icon relative h-24 w-24 rounded-[2rem] text-4xl font-black">{project.title.slice(0, 1)}</span>
     </div>
   );

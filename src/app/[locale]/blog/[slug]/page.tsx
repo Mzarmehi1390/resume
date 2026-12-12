@@ -93,7 +93,7 @@ export default async function PostPage({ params, searchParams }: P) {
           <span className="neu-chip-inset"><User size={14} /> {post.author_name || site.profile.name}</span>
           <span className="neu-chip-inset"><Calendar size={14} /> {formatDate(post.published_at ?? post.created_at, locale)}</span>
           <span className="neu-chip-inset"><Clock size={14} /> {toDigits(readingMinutes(post.content_text), locale)} {t.minRead}</span>
-          <span className="neu-chip-inset"><Eye size={14} /> {toDigits(post.views, locale)} {t.views}</span>
+          <span className="neu-chip-inset"><Eye size={14} /> {toDigits(post.views, locale)} {locale === 'en' && post.views === 1 ? 'view' : t.views}</span>
         </div>
       </header>
 
