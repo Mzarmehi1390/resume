@@ -34,7 +34,7 @@ export default async function ActivityPage({ searchParams }: { searchParams: Pro
       {rows.length === 0 ? (
         <Empty title="فعالیتی ثبت نشده" />
       ) : (
-        <div className="neu-card overflow-x-auto p-2">
+        <div className="neu-card overflow-x-auto p-2" tabIndex={0} role="region" aria-label="جدول">
           <table className="neu-table min-w-[620px]">
             <thead><tr><th>زمان</th><th>کاربر</th><th>رویداد</th><th>هدف</th></tr></thead>
             <tbody>

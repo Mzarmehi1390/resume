@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import { Calendar, Clock, Eye, Folder, Hash, User } from 'lucide-react';
 import { Comments } from '@/components/site/comments';
 import { Share } from '@/components/site/share';
@@ -42,7 +42,11 @@ export async function generateMetadata({ params, searchParams }: P) {
 export default async function PostPage({ params, searchParams }: P) {
   const { locale, slug } = await params;
   const r = await load(locale, slug, (await searchParams).preview);
-  if (!r) notFound();
+  // Switching language on an untranslated post lands on that language's blog instead of a 404.
+  if (!r) {
+    if (getLiveBySlug('post', (locale === 'fa' ? 'en' : 'fa'), decodeURIComponent(slug))) redirect(href(locale, '/blog'));
+    notFound();
+  }
   const { post, isPreview } = r;
   if (!isPreview) bumpViews(post.id);
   const t = dict(locale);

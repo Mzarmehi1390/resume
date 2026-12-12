@@ -17,7 +17,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
     <>
       <PageHeader title="کاربران" description="افرادی که به پیشخوان دسترسی دارند." icon={<Users size={20} />} actions={<Link href="/admin/users/new" className="neu-btn-primary"><UserPlus size={17} /> کاربر تازه</Link>} />
       <Notice notice={sp.notice} error={sp.error} />
-      <div className="neu-card overflow-x-auto p-2">
+      <div className="neu-card overflow-x-auto p-2" tabIndex={0} role="region" aria-label="جدول">
         <table className="neu-table min-w-[640px]">
           <thead><tr><th>نام</th><th>نقش</th><th className="text-center">نوشته‌ها</th><th>آخرین ورود</th><th /></tr></thead>
           <tbody>

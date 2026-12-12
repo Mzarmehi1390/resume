@@ -45,7 +45,7 @@ export default async function Terms({ searchParams }: { searchParams: Promise<Re
         {terms.length === 0 ? (
           <Empty title={`${label}ای وجود ندارد`} />
         ) : (
-          <div className="neu-card overflow-x-auto p-2">
+          <div className="neu-card overflow-x-auto p-2" tabIndex={0} role="region" aria-label="جدول">
             <table className="neu-table min-w-[560px]">
               <thead>
                 <tr><th>نام</th><th>نامک</th><th className="text-center">تعداد</th><th className="w-40" /></tr>

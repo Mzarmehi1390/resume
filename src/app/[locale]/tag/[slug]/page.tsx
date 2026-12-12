@@ -1,4 +1,4 @@
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import { BlogList } from '@/components/site/blog-list';
 import { dict, href } from '@/lib/i18n';
 import { publicListPosts } from '@/lib/repo/posts';
@@ -18,7 +18,10 @@ export default async function Archive({ params, searchParams }: P) {
   const { locale, slug } = await params;
   const { page } = await searchParams;
   const term = getTermBySlug('tag', locale, decodeURIComponent(slug));
-  if (!term) notFound();
+  if (!term) {
+    if (getTermBySlug('tag', (locale === 'fa' ? 'en' : 'fa'), decodeURIComponent(slug))) redirect(href(locale, '/blog'));
+    notFound();
+  }
   const t = dict(locale);
   const r = publicListPosts(locale, { page: Number(page) || 1, perPage: getSite(locale).global.postsPerPage, termId: term.id });
   return (

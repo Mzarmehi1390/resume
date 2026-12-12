@@ -118,7 +118,7 @@ export async function PostListScreen({ type, searchParams }: { type: PostType; s
             <SubmitButton variant="default">اجرا</SubmitButton>
             <span className="ms-auto text-sm text-muted">{toDigits(res.total, 'fa')} مورد</span>
           </div>
-          <div className="neu-card overflow-x-auto p-2">
+          <div className="neu-card overflow-x-auto p-2" tabIndex={0} role="region" aria-label="جدول">
             <table className="neu-table min-w-[720px]">
               <thead>
                 <tr>

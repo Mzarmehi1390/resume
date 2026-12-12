@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { FileText, ImageIcon, Search, X } from 'lucide-react';
-import { requireUser } from '@/lib/auth';
+import { can, requireUser } from '@/lib/auth';
 import { deleteMediaAction, updateMediaAction } from '@/lib/actions/admin/content';
 import { getMedia, listMedia, mediaStats } from '@/lib/repo/media';
 import { cn, formatBytes, formatDateTime, mediaUrl, toDigits } from '@/lib/utils';
@@ -11,11 +11,12 @@ import { AdminPagination, Empty, Field, Notice, PageHeader, Tabs } from '@/compo
 export const metadata = { title: 'رسانه' };
 
 export default async function MediaPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
-  await requireUser('media');
+  const user = await requireUser('media');
   const sp = await searchParams;
   const type = sp.type === 'image' || sp.type === 'document' ? sp.type : 'all';
   const res = listMedia({ q: sp.q, type, page: Number(sp.page) || 1, perPage: 36 });
   const item = sp.item ? getMedia(Number(sp.item)) : undefined;
+  const mayManage = !!item && (can(user, 'posts:all') || item.uploaded_by === user.id);
   const stats = mediaStats();
   const qs = (patch: Record<string, string | number | undefined>) => {
     const p = new URLSearchParams();
@@ -73,19 +74,19 @@ export default async function MediaPage({ searchParams }: { searchParams: Promis
               {item.width && <><dt className="text-muted">ابعاد</dt><dd dir="ltr" className="text-end">{item.width} × {item.height}</dd></>}
               <dt className="text-muted">بارگذاری</dt><dd>{formatDateTime(item.created_at, 'fa')}</dd>
             </dl>
-            <form action={updateMediaAction} className="grid gap-4" key={item.id}>
+            {mayManage && <form action={updateMediaAction} className="grid gap-4" key={item.id}>
               <input type="hidden" name="id" value={item.id} />
               <Field label="متن جایگزین (alt)" htmlFor="alt" help="برای دسترس‌پذیری و سئو، تصویر را توصیف کنید."><input id="alt" name="alt" defaultValue={item.alt} className="neu-input" /></Field>
               <Field label="عنوان" htmlFor="mtitle"><input id="mtitle" name="title" defaultValue={item.title} className="neu-input" /></Field>
               <SubmitButton>ذخیره</SubmitButton>
-            </form>
+            </form>}
             <div className="mt-4 flex flex-wrap gap-2">
               <CopyButton text={mediaUrl(item.filename) ?? ''} />
               <a href={mediaUrl(item.filename) ?? '#'} target="_blank" className="neu-btn-sm">باز کردن</a>
-              <form action={deleteMediaAction} className="ms-auto">
+              {mayManage && <form action={deleteMediaAction} className="ms-auto">
                 <input type="hidden" name="id" value={item.id} />
                 <SubmitButton variant="default" className="neu-btn-sm text-danger" confirm="این فایل برای همیشه حذف شود؟ هر جا استفاده شده باشد، از کار می‌افتد.">حذف همیشگی</SubmitButton>
-              </form>
+              </form>}
             </div>
           </aside>
         )}

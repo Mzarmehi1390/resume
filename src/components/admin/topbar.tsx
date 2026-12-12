@@ -17,7 +17,7 @@ export function Topbar({ user, avatar }: { user: User; avatar: string | null }) 
         </form>
         <div className="ms-auto flex items-center gap-2.5">
           <Link href="/admin/posts/new" className="neu-btn-primary neu-btn-sm !py-2.5">
-            <Plus size={15} /> <span className="hidden sm:inline">نوشته تازه</span>
+            <Plus size={15} aria-hidden /> <span className="hidden sm:inline">نوشته تازه</span><span className="sr-only sm:hidden">نوشته تازه</span>
           </Link>
           <a href="/" target="_blank" className="neu-btn neu-btn-icon" aria-label="مشاهده سایت" title="مشاهده سایت">
             <ExternalLink size={17} />

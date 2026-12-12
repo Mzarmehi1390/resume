@@ -12,7 +12,6 @@ const securityHeaders = [
 const nextConfig = {
   output: 'standalone',
   // Pin the tracing root so standalone output is laid out relative to this app.
-  outputFileTracingExcludes: { '*': ['./data/**'] },
   outputFileTracingRoot: fileURLToPath(new URL('.', import.meta.url)),
   poweredByHeader: false,
   reactStrictMode: true,

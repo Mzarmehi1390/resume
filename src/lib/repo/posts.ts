@@ -284,6 +284,19 @@ export function setStatus(ids: number[], status: PostStatus) {
   tx();
 }
 
+export function trashPosts(ids: number[]) {
+  const s = db().prepare("UPDATE posts SET trashed_from = status, status = 'trash', updated_at = ? WHERE id = ? AND status != 'trash'");
+  db().transaction(() => ids.forEach((id) => s.run(now(), id)))();
+}
+
+/** Back to the status it had before the trash (draft if unknown). */
+export function restorePosts(ids: number[]) {
+  const s = db().prepare(
+    "UPDATE posts SET status = COALESCE(NULLIF(trashed_from, 'trash'), 'draft'), trashed_from = NULL, updated_at = ? WHERE id = ? AND status = 'trash'",
+  );
+  db().transaction(() => ids.forEach((id) => s.run(now(), id)))();
+}
+
 export function deletePosts(ids: number[]) {
   const s = db().prepare("DELETE FROM posts WHERE id = ? AND status = 'trash'");
   const tx = db().transaction(() => ids.forEach((id) => s.run(id)));

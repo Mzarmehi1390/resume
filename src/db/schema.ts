@@ -223,4 +223,6 @@ export const migrations: readonly string[] = [
     PRIMARY KEY (day, path)
   );
   `,
+  // 2: remember the status a post had before it was trashed, so restoring puts it back.
+  `ALTER TABLE posts ADD COLUMN trashed_from TEXT;`,
 ];

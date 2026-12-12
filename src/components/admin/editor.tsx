@@ -120,7 +120,7 @@ export function RichEditor({ name = 'content', initial = '', placeholder = 'نو
       CharacterCount,
     ],
     content: initial,
-    editorProps: { attributes: { class: cn('prose-neu max-w-none px-6 py-6 sm:px-8', minimal && '!min-h-[220px]'), dir } },
+    editorProps: { attributes: { class: cn('prose-neu max-w-none px-6 py-6 sm:px-8', minimal && '!min-h-[220px]'), dir, role: 'textbox', 'aria-multiline': 'true', 'aria-label': 'متن' } },
     onUpdate: ({ editor: e }) => setValue(e.isEmpty ? '' : e.getHTML()),
   });
   const words = editor?.storage.characterCount?.words?.() ?? 0;

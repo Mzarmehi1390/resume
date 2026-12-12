@@ -110,7 +110,7 @@ export function Comments({ postId, comments, open, t, signedInAs }: { postId: nu
             {err('content') && <p className="neu-error">{err('content')}</p>}
           </div>
           <div className="flex flex-wrap items-center gap-4 sm:col-span-2">
-            <button className="neu-btn-primary" disabled={pending}>
+            <button type="submit" className="neu-btn-primary" disabled={pending}>
               {pending && <Loader2 size={16} className="animate-spin" />} {t.commentSubmit}
             </button>
             <p role="status" aria-live="polite" className="text-sm font-bold">

@@ -27,7 +27,7 @@ export default async function Tools({ searchParams }: { searchParams: Promise<Re
         <Card title={<span className="flex items-center gap-2"><Upload size={18} /> درون‌ریزی محتوا</span>}>
           <p className="mb-5 text-sm leading-7 text-muted">فایلی که از همین بخش برون‌بری شده را بارگذاری کنید. <b className="text-danger">محتوای فعلی جایگزین می‌شود</b>؛ پیش از آن یک نسخه پشتیبان بگیرید.</p>
           <form action={importAction} className="flex flex-wrap items-center gap-3">
-            <input type="file" name="file" accept="application/json,.json" required className="neu-input !w-auto flex-1 text-sm file:me-3 file:rounded-xl file:border-0 file:bg-accent/15 file:px-3 file:py-1.5 file:font-bold file:text-accent-ink" />
+            <input type="file" name="file" accept="application/json,.json" required aria-label="فایل JSON برای درون‌ریزی" className="neu-input !w-auto flex-1 text-sm file:me-3 file:rounded-xl file:border-0 file:bg-accent/15 file:px-3 file:py-1.5 file:font-bold file:text-accent-ink" />
             <SubmitButton confirm="محتوای فعلی سایت با فایل جایگزین شود؟">درون‌ریزی</SubmitButton>
           </form>
         </Card>

@@ -50,8 +50,9 @@ export function Header(p: Props) {
           scrolled ? 'neu !px-3 sm:!px-4' : 'bg-transparent',
         )}
       >
-        <Link href={p.homeHref} className="group flex min-w-0 items-center gap-3" aria-label={p.siteName}>
-          <span className="neu-icon h-11 w-11 overflow-hidden rounded-2xl text-sm font-black">
+        <Link href={p.homeHref} className="group flex min-w-0 items-center gap-3" title={p.siteName}>
+          <span className="sr-only sm:hidden">{p.siteName}</span>
+          <span className="neu-icon h-11 w-11 overflow-hidden rounded-2xl text-sm font-black" aria-hidden>
             {p.avatarUrl ? <img src={p.avatarUrl} alt="" className="h-full w-full object-cover" /> : initials}
           </span>
           <span className="hidden min-w-0 flex-col leading-tight sm:flex">
@@ -114,6 +115,7 @@ export function Header(p: Props) {
       <div
         className={cn('fixed inset-0 z-50 lg:hidden', open ? 'pointer-events-auto' : 'pointer-events-none')}
         aria-hidden={!open}
+        inert={!open}
       >
         <div
           className={cn('absolute inset-0 bg-canvas/60 backdrop-blur-sm transition-opacity', open ? 'opacity-100' : 'opacity-0')}

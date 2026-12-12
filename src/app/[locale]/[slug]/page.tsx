@@ -1,6 +1,6 @@
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import { PageHero } from '@/components/site/cards';
-import { dict } from '@/lib/i18n';
+import { dict, href } from '@/lib/i18n';
 import { getAnyBySlug, getLiveBySlug } from '@/lib/repo/posts';
 import { currentUser } from '@/lib/auth';
 import { pageMeta } from '@/lib/site';
@@ -36,7 +36,10 @@ export async function generateMetadata({ params, searchParams }: P) {
 export default async function CmsPage({ params, searchParams }: P) {
   const { locale, slug } = await params;
   const r = await load(locale, slug, (await searchParams).preview);
-  if (!r) notFound();
+  if (!r) {
+    if (getLiveBySlug('page', (locale === 'fa' ? 'en' : 'fa'), decodeURIComponent(slug))) redirect(href(locale, '/'));
+    notFound();
+  }
   const { page, isPreview } = r;
   const img = mediaUrl(page.featured_filename);
   const wide = page.template === 'full-width';

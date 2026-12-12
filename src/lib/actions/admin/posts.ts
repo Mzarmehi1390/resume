@@ -1,7 +1,7 @@
 'use server';
 import { can, ipHash, requireUser } from '@/lib/auth';
 import { audit } from '@/lib/repo/audit';
-import { deletePosts, duplicatePost, getPost, getRevision, postTermIds, savePost, setStatus, slugTaken, uniqueSlug } from '@/lib/repo/posts';
+import { deletePosts, duplicatePost, getPost, getRevision, postTermIds, restorePosts, savePost, setStatus, slugTaken, trashPosts, uniqueSlug } from '@/lib/repo/posts';
 import { ensureTags } from '@/lib/repo/terms';
 import { sanitizeRich } from '@/lib/sanitize';
 import type { Post, PostStatus, PostType, User } from '@/lib/types';
@@ -91,8 +91,10 @@ export async function bulkPostsAction(form: FormData) {
     .map((p) => p.id);
   const back = str(form, 'back') || listPath(type);
   if (!targets.length) go(back);
-  if (action === 'trash') setStatus(targets, 'trash');
-  else if (action === 'restore') setStatus(targets, 'draft');
+  // Publishing is reserved for editors and admins, even when the request is crafted by hand.
+  if (action === 'publish' && !can(user, 'posts:all')) go(back, { error: 'forbidden' });
+  if (action === 'trash') trashPosts(targets);
+  else if (action === 'restore') restorePosts(targets);
   else if (action === 'publish') setStatus(targets, 'published');
   else if (action === 'draft') setStatus(targets, 'draft');
   else if (action === 'delete') deletePosts(targets);

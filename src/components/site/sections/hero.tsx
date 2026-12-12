@@ -81,9 +81,8 @@ export function Hero({ site, skills }: { site: SiteContext; skills: Skill[] }) {
         <dl className="reveal mt-16 grid gap-5 sm:grid-cols-3">
           {profile.stats.map((s) => (
             <div key={s.label} className="neu flex items-center gap-5 px-6 py-5">
-              <dt className="sr-only">{s.label}</dt>
-              <dd className="text-gradient text-4xl font-black">{s.value}</dd>
-              <span className="text-sm font-bold leading-6 text-muted">{s.label}</span>
+              <dt className="order-2 text-sm font-bold leading-6 text-muted">{s.label}</dt>
+              <dd className="order-1 text-gradient text-4xl font-black">{s.value}</dd>
             </div>
           ))}
         </dl>

@@ -1,8 +1,15 @@
 'use server';
-import { ipHash, requireUser } from '@/lib/auth';
+import { can, ipHash, requireUser } from '@/lib/auth';
+import type { User } from '@/lib/types';
 import { audit } from '@/lib/repo/audit';
 import { deleteTerm, saveTerm } from '@/lib/repo/terms';
-import { deleteMedia, updateMedia } from '@/lib/repo/media';
+import { deleteMedia, getMedia, updateMedia } from '@/lib/repo/media';
+
+/** Authors manage only their own uploads; editors and admins manage all. */
+const mayManageMedia = (user: User, id: number) => {
+  const m = getMedia(id);
+  return !!m && (can(user, 'posts:all') || m.uploaded_by === user.id);
+};
 import { deleteComments, getComment, setCommentStatus, addComment, updateCommentContent } from '@/lib/repo/comments';
 import { deleteMessages, setMessageStatus, toggleStar } from '@/lib/repo/messages';
 import { sanitizePlain } from '@/lib/sanitize';
@@ -39,6 +46,7 @@ export async function deleteTermAction(form: FormData) {
 export async function updateMediaAction(form: FormData) {
   const user = await requireUser('media');
   const id = num(form, 'id');
+  if (!mayManageMedia(user, id)) go('/admin/media', { error: 'forbidden' });
   updateMedia(id, str(form, 'alt', 300), str(form, 'title', 200));
   audit(user.id, 'media.update', `media:${id}`);
   go('/admin/media', { item: id, notice: 'saved' });
@@ -46,7 +54,8 @@ export async function updateMediaAction(form: FormData) {
 
 export async function deleteMediaAction(form: FormData) {
   const user = await requireUser('media');
-  const targets = ids(form).length ? ids(form) : [num(form, 'id')];
+  const targets = (ids(form).length ? ids(form) : [num(form, 'id')]).filter((id) => mayManageMedia(user, id));
+  if (!targets.length) go('/admin/media', { error: 'forbidden' });
   for (const id of targets) await deleteMedia(id);
   audit(user.id, 'media.delete', targets.join(','), '', await ipHash());
   refreshSite();
