@@ -9,11 +9,11 @@ import { adjacentPosts, bumpViews, getAnyBySlug, getLiveBySlug, postTerms, relat
 import { approvedComments } from '@/lib/repo/comments';
 import { currentUser, can } from '@/lib/auth';
 import { getSite, pageMeta } from '@/lib/site';
-import { abs, breadcrumbNode, graph, langTag, ogImageUrl, webPageNode, websiteId } from '@/lib/seo';
+import { abs, breadcrumbNode, graph, langTag, webPageNode, websiteId } from '@/lib/seo';
 import { sanitizeRich } from '@/lib/sanitize';
 import { JsonLd } from '@/components/site/json-ld';
 import type { Locale } from '@/lib/types';
-import { decodeSlug, formatDate, mediaUrl, readingMinutes, toDigits } from '@/lib/utils';
+import { decodeSlug, formatDate, mediaUrl, ogImageUrl, readingMinutes, toDigits } from '@/lib/utils';
 
 type P = { params: Promise<{ locale: Locale; slug: string }>; searchParams: Promise<{ preview?: string }> };
 

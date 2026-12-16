@@ -7,10 +7,10 @@ import { dict, href } from '@/lib/i18n';
 import { getProjectBySlug, listProjects } from '@/lib/repo/portfolio';
 import { can, currentUser } from '@/lib/auth';
 import { getSite, pageMeta } from '@/lib/site';
-import { abs, breadcrumbNode, graph, langTag, ogImageUrl, webPageNode, websiteId } from '@/lib/seo';
+import { abs, breadcrumbNode, graph, langTag, webPageNode, websiteId } from '@/lib/seo';
 import { sanitizeRich } from '@/lib/sanitize';
 import type { Locale } from '@/lib/types';
-import { decodeSlug, mediaUrl, safeHref } from '@/lib/utils';
+import { decodeSlug, mediaUrl, ogImageUrl, safeHref } from '@/lib/utils';
 
 type P = { params: Promise<{ locale: Locale; slug: string }> };
 
