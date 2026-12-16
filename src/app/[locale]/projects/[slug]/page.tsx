@@ -4,17 +4,17 @@ import { ArrowLeft, ArrowRight, ExternalLink, Github } from 'lucide-react';
 import { ProjectCard, ProjectCover } from '@/components/site/cards';
 import { dict, href } from '@/lib/i18n';
 import { getProjectBySlug, listProjects } from '@/lib/repo/portfolio';
-import { currentUser } from '@/lib/auth';
+import { can, currentUser } from '@/lib/auth';
 import { pageMeta } from '@/lib/site';
 import { sanitizeRich } from '@/lib/sanitize';
 import type { Locale } from '@/lib/types';
-import { mediaUrl } from '@/lib/utils';
+import { decodeSlug, mediaUrl, safeHref } from '@/lib/utils';
 
 type P = { params: Promise<{ locale: Locale; slug: string }> };
 
 async function load(locale: Locale, slug: string) {
-  const s = decodeURIComponent(slug);
-  return getProjectBySlug(locale, s, true) ?? ((await currentUser()) ? getProjectBySlug(locale, s, false) : undefined);
+  const s = decodeSlug(slug);
+  return getProjectBySlug(locale, s, true) ?? (can(await currentUser(), 'portfolio') ? getProjectBySlug(locale, s, false) : undefined);
 }
 
 export async function generateMetadata({ params }: P) {
@@ -30,6 +30,9 @@ export default async function ProjectPage({ params }: P) {
   const t = dict(locale);
   const others = listProjects(locale, true).filter((x) => x.id !== p.id).slice(0, 3);
   const Back = locale === 'fa' ? ArrowRight : ArrowLeft;
+  // Imported content can carry any URL; only http(s) links are rendered.
+  const liveUrl = safeHref(p.live_url);
+  const sourceUrl = safeHref(p.source_url);
   return (
     <article className="container-site pt-12 sm:pt-16">
       <Link href={href(locale, '/projects')} className="neu-btn neu-btn-sm">
@@ -41,13 +44,13 @@ export default async function ProjectPage({ params }: P) {
           <h1 className="mt-5 text-4xl sm:text-5xl">{p.title}</h1>
           <p className="mt-6 text-lg leading-9 text-muted">{p.summary}</p>
           <div className="mt-8 flex flex-wrap gap-4">
-            {p.live_url && (
-              <a href={p.live_url} target="_blank" rel="noopener noreferrer" className="neu-btn-primary">
+            {liveUrl !== '#' && (
+              <a href={liveUrl} target="_blank" rel="noopener noreferrer" className="neu-btn-primary">
                 <ExternalLink size={16} /> {t.liveSite}
               </a>
             )}
-            {p.source_url && (
-              <a href={p.source_url} target="_blank" rel="noopener noreferrer" className="neu-btn">
+            {sourceUrl !== '#' && (
+              <a href={sourceUrl} target="_blank" rel="noopener noreferrer" className="neu-btn">
                 <Github size={16} /> {t.source}
               </a>
             )}

@@ -1,6 +1,7 @@
 import 'server-only';
 import { db } from '@/db';
 import type { Locale, Message, MessageStatus } from '../types';
+import { pageNumber } from '../utils';
 
 export function addMessage(m: { name: string; email: string; subject: string; body: string; locale: Locale; ip_hash: string }) {
   return Number(
@@ -24,11 +25,13 @@ export function listMessages(filter: MessageStatus | 'all' | 'starred', q = '', 
     args.push(`%${q}%`, `%${q}%`, `%${q}%`, `%${q}%`);
   }
   const w = where.join(' AND ');
+  const per = Math.min(100, Math.max(1, Math.floor(perPage) || 25));
+  const p = pageNumber(page);
   const rows = db()
     .prepare(`SELECT * FROM messages WHERE ${w} ORDER BY id DESC LIMIT ? OFFSET ?`)
-    .all(...args, perPage, (page - 1) * perPage) as Message[];
+    .all(...args, per, (p - 1) * per) as Message[];
   const total = (db().prepare(`SELECT COUNT(*) n FROM messages WHERE ${w}`).get(...args) as { n: number }).n;
-  return { rows, total, page, pages: Math.max(1, Math.ceil(total / perPage)) };
+  return { rows, total, page: p, pages: Math.max(1, Math.ceil(total / per)) };
 }
 
 export const getMessage = (id: number) => db().prepare('SELECT * FROM messages WHERE id = ?').get(id) as Message | undefined;

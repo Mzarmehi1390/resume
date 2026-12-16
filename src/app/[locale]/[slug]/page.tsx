@@ -2,19 +2,19 @@ import { notFound, redirect } from 'next/navigation';
 import { PageHero } from '@/components/site/cards';
 import { dict, href } from '@/lib/i18n';
 import { getAnyBySlug, getLiveBySlug } from '@/lib/repo/posts';
-import { currentUser } from '@/lib/auth';
+import { can, currentUser } from '@/lib/auth';
 import { pageMeta } from '@/lib/site';
 import { sanitizeRich } from '@/lib/sanitize';
 import type { Locale } from '@/lib/types';
-import { cn, mediaUrl } from '@/lib/utils';
+import { cn, decodeSlug, mediaUrl } from '@/lib/utils';
 
 type P = { params: Promise<{ locale: Locale; slug: string }>; searchParams: Promise<{ preview?: string }> };
 
 async function load(locale: Locale, slug: string, preview?: string) {
-  const s = decodeURIComponent(slug);
+  const s = decodeSlug(slug);
   const live = getLiveBySlug('page', locale, s);
   if (live) return { page: live, isPreview: false };
-  if (preview && (await currentUser())) {
+  if (preview && can(await currentUser(), 'pages')) {
     const any = getAnyBySlug('page', locale, s);
     if (any) return { page: any, isPreview: true };
   }
@@ -37,7 +37,7 @@ export default async function CmsPage({ params, searchParams }: P) {
   const { locale, slug } = await params;
   const r = await load(locale, slug, (await searchParams).preview);
   if (!r) {
-    if (getLiveBySlug('page', (locale === 'fa' ? 'en' : 'fa'), decodeURIComponent(slug))) redirect(href(locale, '/'));
+    if (getLiveBySlug('page', (locale === 'fa' ? 'en' : 'fa'), decodeSlug(slug))) redirect(href(locale, '/'));
     notFound();
   }
   const { page, isPreview } = r;

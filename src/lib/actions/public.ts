@@ -2,7 +2,7 @@
 import { z } from 'zod';
 import { revalidatePath } from 'next/cache';
 import { addMessage, recentMessageFrom } from '../repo/messages';
-import { addComment, recentFrom } from '../repo/comments';
+import { addComment, getComment, recentFrom } from '../repo/comments';
 import { getPost } from '../repo/posts';
 import { getGlobal } from '../repo/settings';
 import { currentUser, ipHash } from '../auth';
@@ -98,12 +98,18 @@ export async function submitComment(_: FormState, form: FormData): Promise<FormS
   const post = getPost(parsed.data.postId);
   const g = getGlobal();
   if (!post || post.status !== 'published' || !post.comments_open || !g.commentsEnabled) return { status: 'error' };
+  // A reply may only point at a live comment on the same post.
+  let parentId: number | null = null;
+  if (parsed.data.parentId) {
+    const parent = getComment(parsed.data.parentId);
+    if (parent && parent.post_id === post.id && parent.status !== 'trash' && parent.status !== 'spam') parentId = parent.id;
+  }
   const content = sanitizePlain(parsed.data.content);
   const links = (content.match(/https?:\/\//g) || []).length;
   const status = user ? 'approved' : links > 2 ? 'spam' : g.commentModeration ? 'pending' : 'approved';
   addComment({
     post_id: post.id,
-    parent_id: parsed.data.parentId ?? null,
+    parent_id: parentId,
     user_id: user?.id ?? null,
     author_name: sanitizePlain(parsed.data.name),
     author_email: parsed.data.email.toLowerCase(),

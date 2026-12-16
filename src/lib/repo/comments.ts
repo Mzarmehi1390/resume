@@ -1,6 +1,7 @@
 import 'server-only';
 import { db } from '@/db';
 import type { Comment, CommentStatus } from '../types';
+import { pageNumber } from '../utils';
 
 export function approvedComments(postId: number) {
   return db()
@@ -35,14 +36,16 @@ export function adminListComments(status: CommentStatus | 'all', q = '', page = 
     args.push(`%${q}%`, `%${q}%`, `%${q}%`);
   }
   const w = where.join(' AND ');
+  const per = Math.min(100, Math.max(1, Math.floor(perPage) || 20));
+  const p = pageNumber(page);
   const rows = db()
     .prepare(
       `SELECT c.*, p.title AS post_title, p.slug AS post_slug, p.locale AS post_locale FROM comments c
        JOIN posts p ON p.id = c.post_id WHERE ${w} ORDER BY c.id DESC LIMIT ? OFFSET ?`,
     )
-    .all(...args, perPage, (page - 1) * perPage) as Comment[];
+    .all(...args, per, (p - 1) * per) as Comment[];
   const total = (db().prepare(`SELECT COUNT(*) n FROM comments c WHERE ${w}`).get(...args) as { n: number }).n;
-  return { rows, total, page, pages: Math.max(1, Math.ceil(total / perPage)) };
+  return { rows, total, page: p, pages: Math.max(1, Math.ceil(total / per)) };
 }
 
 export function commentCounts() {

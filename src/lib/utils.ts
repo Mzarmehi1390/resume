@@ -96,8 +96,28 @@ export function siteUrl(): string {
 }
 
 /** Only same-site paths, http(s) links, mailto and tel are allowed in menus and socials. */
-export function safeHref(href: string): string {
+export function isSafeHref(href: string): boolean {
   const h = href.trim();
-  if (/^(https?:|mailto:|tel:)/i.test(h) || h.startsWith('/') || h.startsWith('#')) return h;
-  return '#';
+  if (/^(https?:|mailto:|tel:)/i.test(h)) return true;
+  if (h.startsWith('//') || h.includes('\\')) return false;
+  return h.startsWith('/') || h.startsWith('#');
+}
+
+export function safeHref(href: string): string {
+  return isSafeHref(href) ? href.trim() : '#';
+}
+
+/** Route params are already decoded by Next; decode again without ever throwing on malformed input. */
+export function decodeSlug(slug: string): string {
+  try {
+    return decodeURIComponent(slug);
+  } catch {
+    return slug;
+  }
+}
+
+/** A positive, finite page number from untrusted input (query strings, form fields). */
+export function pageNumber(value: unknown, max = 100000): number {
+  const n = Math.floor(Number(value));
+  return Number.isFinite(n) && n > 1 ? Math.min(n, max) : 1;
 }

@@ -7,6 +7,8 @@ import { mediaUrl } from '@/lib/utils';
 export async function POST(req: Request) {
   const user = await currentUser();
   if (!user || !can(user, 'media')) return NextResponse.json({ error: 'forbidden' }, { status: 403 });
+  // Refuse oversized bodies before buffering the whole form in memory.
+  if (Number(req.headers.get('content-length') || 0) > 12 * 1024 * 1024) return NextResponse.json({ error: 'too_large' }, { status: 413 });
   const form = await req.formData().catch(() => null);
   const file = form?.get('file');
   if (!(file instanceof File)) return NextResponse.json({ error: 'missing' }, { status: 400 });

@@ -1,7 +1,7 @@
 import 'server-only';
 import { db, now } from '@/db';
 import type { Locale, Post, PostListItem, PostStatus, PostType, Revision, Term } from '../types';
-import { normalize } from '../utils';
+import { normalize, pageNumber } from '../utils';
 
 const LIVE = `p.status = 'published' AND p.published_at <= strftime('%Y-%m-%dT%H:%M:%fZ','now')`;
 
@@ -61,8 +61,8 @@ export function adminListPosts(query: AdminPostQuery) {
           : query.type === 'page'
             ? 'p.menu_order ASC, p.title ASC'
             : 'COALESCE(p.published_at, p.created_at) DESC';
-  const perPage = query.perPage ?? 20;
-  const page = Math.max(1, query.page ?? 1);
+  const perPage = Math.min(100, Math.max(1, Math.floor(query.perPage ?? 20) || 20));
+  const page = pageNumber(query.page);
   const w = where.join(' AND ');
   const rows = db()
     .prepare(`${listSelect} WHERE ${w} ORDER BY ${order} LIMIT ? OFFSET ?`)
@@ -98,8 +98,8 @@ export function statusCounts(type: PostType, locale?: Locale | 'all') {
 /* ------------------------------------------------------------------ public */
 
 export function publicListPosts(locale: Locale, opts: { page?: number; perPage?: number; termId?: number } = {}) {
-  const perPage = opts.perPage ?? 6;
-  const page = Math.max(1, opts.page ?? 1);
+  const perPage = Math.min(100, Math.max(1, Math.floor(opts.perPage ?? 6) || 6));
+  const page = pageNumber(opts.page);
   const where = [`p.type = 'post'`, 'p.locale = ?', LIVE];
   const args: unknown[] = [locale];
   if (opts.termId) {

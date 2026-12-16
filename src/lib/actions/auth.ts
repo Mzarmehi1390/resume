@@ -2,7 +2,7 @@
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { createSession, destroySession, DUMMY_HASH, hashPassword, ipHash, verifyPassword, currentUser } from '../auth';
-import { adoptOrphans, countUsers, createUser, getUserWithHash, touchLogin } from '../repo/users';
+import { adoptOrphans, countUsers, createFirstAdmin, getUserWithHash, touchLogin } from '../repo/users';
 import { audit } from '../repo/audit';
 import { rateLimit } from '../rate-limit';
 
@@ -11,12 +11,14 @@ export interface AuthState {
 }
 
 function safeNext(next: unknown) {
-  return typeof next === 'string' && next.startsWith('/admin') && !next.startsWith('//') ? next : '/admin';
+  return typeof next === 'string' && /^\/admin(?:\/|$|\?|#)/.test(next) && !next.includes('\\') && !/[\u0000-\u001f]/.test(next)
+    ? next
+    : '/admin';
 }
 
 export async function login(_: AuthState, form: FormData): Promise<AuthState> {
-  const email = String(form.get('email') || '').trim().toLowerCase();
-  const password = String(form.get('password') || '');
+  const email = String(form.get('email') || '').trim().toLowerCase().slice(0, 160);
+  const password = String(form.get('password') || '').slice(0, 500);
   const ip = await ipHash();
   if (!rateLimit(`login:${ip}`, 8, 15 * 60_000) || !rateLimit(`login:${email}`, 8, 15 * 60_000)) {
     audit(null, 'auth.rate_limited', email, '', ip);
@@ -51,7 +53,13 @@ export async function setup(_: AuthState, form: FormData): Promise<AuthState> {
   if (countUsers() > 0) redirect('/admin/login');
   const parsed = setupSchema.safeParse(Object.fromEntries(form));
   if (!parsed.success) return { error: 'نام، ایمیل معتبر و گذرواژه حداقل ۸ نویسه‌ای لازم است.' };
-  const id = createUser({ ...parsed.data, role: 'admin', passwordHash: hashPassword(parsed.data.password) });
+  // The count check runs inside the insert transaction, so two parallel installs cannot both win.
+  const id = createFirstAdmin({
+    email: parsed.data.email.toLowerCase(),
+    name: parsed.data.name,
+    passwordHash: hashPassword(parsed.data.password),
+  });
+  if (id === null) redirect('/admin/login');
   adoptOrphans(id);
   audit(id, 'auth.setup', `user:${id}`);
   await createSession(id, false);

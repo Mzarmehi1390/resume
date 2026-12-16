@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { ArrowUpLeft, ArrowUpRight, Calendar, Clock, Github, MessageCircle, Pin } from 'lucide-react';
 import { dict, href } from '@/lib/i18n';
 import type { Locale, PostListItem, Project } from '@/lib/types';
-import { formatDate, mediaUrl, readingMinutes, toDigits } from '@/lib/utils';
+import { formatDate, mediaUrl, readingMinutes, safeHref, toDigits } from '@/lib/utils';
 
 export function Arrow({ locale, size = 18 }: { locale: Locale; size?: number }) {
   return locale === 'fa' ? <ArrowUpLeft size={size} /> : <ArrowUpRight size={size} />;
@@ -49,8 +49,8 @@ export function ProjectCard({ project, locale }: { project: Project; locale: Loc
           <Link href={href(locale, `/projects/${project.slug}`)} className="neu-btn neu-btn-sm">
             {t.details} <Arrow locale={locale} size={15} />
           </Link>
-          {project.source_url && (
-            <a href={project.source_url} target="_blank" rel="noopener noreferrer" className="neu-btn neu-btn-icon neu-btn-sm" aria-label={t.source} title={t.source}>
+          {project.source_url && safeHref(project.source_url) !== '#' && (
+            <a href={safeHref(project.source_url)} target="_blank" rel="noopener noreferrer" className="neu-btn neu-btn-icon neu-btn-sm" aria-label={t.source} title={t.source}>
               <Github size={15} />
             </a>
           )}

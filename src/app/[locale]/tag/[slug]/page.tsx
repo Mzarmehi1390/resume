@@ -4,22 +4,23 @@ import { dict, href } from '@/lib/i18n';
 import { publicListPosts } from '@/lib/repo/posts';
 import { getTermBySlug, listTerms } from '@/lib/repo/terms';
 import { getSite, pageMeta } from '@/lib/site';
+import { decodeSlug } from '@/lib/utils';
 import type { Locale } from '@/lib/types';
 
 type P = { params: Promise<{ locale: Locale; slug: string }>; searchParams: Promise<{ page?: string }> };
 
 export async function generateMetadata({ params }: P) {
   const { locale, slug } = await params;
-  const term = getTermBySlug('tag', locale, decodeURIComponent(slug));
+  const term = getTermBySlug('tag', locale, decodeSlug(slug));
   return term ? pageMeta(locale, `/tag/${term.slug}`, { title: term.name, description: term.description }) : {};
 }
 
 export default async function Archive({ params, searchParams }: P) {
   const { locale, slug } = await params;
   const { page } = await searchParams;
-  const term = getTermBySlug('tag', locale, decodeURIComponent(slug));
+  const term = getTermBySlug('tag', locale, decodeSlug(slug));
   if (!term) {
-    if (getTermBySlug('tag', (locale === 'fa' ? 'en' : 'fa'), decodeURIComponent(slug))) redirect(href(locale, '/blog'));
+    if (getTermBySlug('tag', (locale === 'fa' ? 'en' : 'fa'), decodeSlug(slug))) redirect(href(locale, '/blog'));
     notFound();
   }
   const t = dict(locale);

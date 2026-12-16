@@ -3,7 +3,9 @@ import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 
 export function go(path: string, params: Record<string, string | number | undefined> = {}): never {
-  const [base, existing] = path.split('?');
+  const [raw, existing] = path.split('?');
+  // Only internal admin paths: blocks //host, backslashes and control characters in redirects.
+  const base = /^\/admin(?:\/|$|\?|#)/.test(raw ?? '') && !/[\\\u0000-\u001f]/.test(raw ?? '') ? raw! : '/admin';
   const sp = new URLSearchParams(existing);
   for (const [k, v] of Object.entries(params)) if (v !== undefined) sp.set(k, String(v));
   const q = sp.toString();

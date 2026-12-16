@@ -5,6 +5,7 @@ import { replaceMenu } from '@/lib/repo/menus';
 import { getGlobal, saveGeneral, saveGlobal } from '@/lib/repo/settings';
 import { ACCENTS, SECTION_KEYS, type AccentName, type SectionKey } from '@/lib/types';
 import { bool, go, locale, num, refreshSite, str } from './_util';
+import { isSafeHref } from '@/lib/utils';
 
 export async function saveAppearanceAction(form: FormData) {
   const user = await requireUser('appearance');
@@ -30,7 +31,7 @@ export async function saveMenuAction(form: FormData) {
   const tabs = form.getAll('new_tab').map(String);
   const items = labels
     .map((l, i) => ({ label: l.trim().slice(0, 60), href: (hrefs[i] ?? '').trim().slice(0, 300), new_tab: tabs[i] === '1' }))
-    .filter((it) => it.label && it.href && !/^\s*javascript:/i.test(it.href))
+    .filter((it) => it.label && it.href && isSafeHref(it.href))
     .slice(0, 20);
   replaceMenu(loc, location, items);
   audit(user.id, 'menu.update', `${loc}:${location}`, { count: items.length });

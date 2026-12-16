@@ -4,6 +4,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { imageSize } from 'image-size';
 import { db, UPLOAD_DIR } from '@/db';
+import { pageNumber } from '../utils';
 import type { Media } from '../types';
 
 export const ALLOWED_MIME: Record<string, string> = {
@@ -78,8 +79,8 @@ export function listMedia(opts: { q?: string; type?: 'image' | 'document' | 'all
   }
   if (opts.type === 'image') where.push("mime LIKE 'image/%'");
   if (opts.type === 'document') where.push("mime NOT LIKE 'image/%'");
-  const perPage = opts.perPage ?? 40;
-  const page = Math.max(1, opts.page ?? 1);
+  const perPage = Math.min(100, Math.max(1, Math.floor(opts.perPage ?? 40) || 40));
+  const page = pageNumber(opts.page);
   const w = where.join(' AND ');
   const rows = db()
     .prepare(`SELECT * FROM media WHERE ${w} ORDER BY id DESC LIMIT ? OFFSET ?`)
@@ -96,7 +97,7 @@ export async function deleteMedia(id: number) {
   if (!m) return;
   db().prepare('DELETE FROM media WHERE id = ?').run(id);
   const file = path.join(UPLOAD_DIR, m.filename);
-  if (file.startsWith(UPLOAD_DIR)) await fs.rm(file, { force: true });
+  if (file.startsWith(UPLOAD_DIR + path.sep)) await fs.rm(file, { force: true });
 }
 
 export const mediaStats = () =>

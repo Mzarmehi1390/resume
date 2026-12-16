@@ -23,6 +23,7 @@ export function verifyPassword(password: string, stored: string): boolean {
   const [scheme, saltB64, keyB64] = stored.split('$');
   if (scheme !== 'scrypt' || !saltB64 || !keyB64) return false;
   const expected = Buffer.from(keyB64, 'base64');
+  if (expected.length < 16) return false;
   const actual = crypto.scryptSync(password, Buffer.from(saltB64, 'base64'), expected.length, { N: 16384, r: 8, p: 1 });
   return crypto.timingSafeEqual(actual, expected);
 }
@@ -41,9 +42,19 @@ function secret(): string {
   return s;
 }
 
+/** Trust the hop the proxy added, never the first entry a client can forge. */
+const ipLike = (v: string) => /^[0-9a-fA-F:.]{2,45}$/.test(v);
+
 export async function clientIp(): Promise<string> {
   const h = await headers();
-  return (h.get('x-forwarded-for')?.split(',')[0] || h.get('x-real-ip') || 'local').trim();
+  // Headers the edge/proxy sets itself; the first X-Forwarded-For entry is client-controlled.
+  for (const key of ['cf-connecting-ip', 'true-client-ip', 'x-real-ip']) {
+    const v = h.get(key)?.trim();
+    if (v && ipLike(v)) return v;
+  }
+  const chain = (h.get('x-forwarded-for') || '').split(',').map((s) => s.trim()).filter(Boolean);
+  for (let i = chain.length - 1; i >= 0; i--) if (ipLike(chain[i]!)) return chain[i]!;
+  return 'local';
 }
 
 export async function ipHash(): Promise<string> {

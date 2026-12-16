@@ -22,7 +22,8 @@ export async function PostListScreen({ type, searchParams }: { type: PostType; s
   const base = type === 'page' ? '/admin/pages' : '/admin/posts';
   const status = (sp.status ?? 'all') as PostStatus | 'all' | 'scheduled';
   const locale = (sp.locale === 'fa' || sp.locale === 'en' ? sp.locale : 'all') as Locale | 'all';
-  const termId = Number(sp.cat) || undefined;
+  const catId = Number(sp.cat);
+  const termId = Number.isInteger(catId) && catId > 0 ? catId : undefined;
   const onlyMine = type === 'post' && !can(user, 'posts:all');
   const res = adminListPosts({ type, status, locale, q: sp.q, termId, authorId: onlyMine ? user.id : undefined, page: Number(sp.page) || 1, sort: sp.sort as 'date' });
   const counts = statusCounts(type, locale);

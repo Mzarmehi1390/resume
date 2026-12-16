@@ -13,12 +13,14 @@ export function audit(userId: number | null, action: string, target = '', meta: 
 }
 
 export function listAudit(limit = 50, offset = 0): { rows: AuditEntry[]; total: number } {
+  const lim = Math.min(200, Math.max(1, Math.floor(limit) || 50));
+  const off = Number.isFinite(offset) ? Math.max(0, Math.min(10_000_000, Math.floor(offset))) : 0;
   const rows = db()
     .prepare(
       `SELECT a.*, u.name AS user_name FROM audit_log a LEFT JOIN users u ON u.id = a.user_id
        ORDER BY a.id DESC LIMIT ? OFFSET ?`,
     )
-    .all(limit, offset) as AuditEntry[];
+    .all(lim, off) as AuditEntry[];
   const total = (db().prepare('SELECT COUNT(*) n FROM audit_log').get() as { n: number }).n;
   return { rows, total };
 }

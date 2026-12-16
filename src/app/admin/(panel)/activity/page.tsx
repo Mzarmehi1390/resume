@@ -1,7 +1,7 @@
 import { Activity } from 'lucide-react';
 import { requireUser } from '@/lib/auth';
 import { listAudit } from '@/lib/repo/audit';
-import { formatDateTime } from '@/lib/utils';
+import { formatDateTime, pageNumber } from '@/lib/utils';
 import { AdminPagination, Empty, PageHeader } from '@/components/admin/ui';
 
 export const metadata = { title: 'گزارش فعالیت' };
@@ -25,7 +25,7 @@ function describe(action: string) {
 export default async function ActivityPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   await requireUser('users');
   const sp = await searchParams;
-  const page = Math.max(1, Number(sp.page) || 1);
+  const page = pageNumber(sp.page);
   const per = 40;
   const { rows, total } = listAudit(per, (page - 1) * per);
   return (

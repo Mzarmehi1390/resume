@@ -26,6 +26,15 @@ export const adoptOrphans = (userId: number) => {
   db().prepare('UPDATE revisions SET author_id = ? WHERE author_id IS NULL').run(userId);
 };
 
+/** Create the very first account as admin, atomically, or return null if any user exists. */
+export function createFirstAdmin(u: { email: string; name: string; passwordHash: string }): number | null {
+  const d = db();
+  return d.transaction(() => {
+    if ((d.prepare('SELECT COUNT(*) n FROM users').get() as { n: number }).n > 0) return null;
+    return createUser({ ...u, role: 'admin' });
+  })();
+}
+
 export function createUser(u: { email: string; name: string; role: Role; passwordHash: string; bio?: string }) {
   return Number(
     db()

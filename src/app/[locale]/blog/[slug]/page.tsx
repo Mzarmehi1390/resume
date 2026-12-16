@@ -7,21 +7,25 @@ import { PostCard } from '@/components/site/cards';
 import { dict, href } from '@/lib/i18n';
 import { adjacentPosts, bumpViews, getAnyBySlug, getLiveBySlug, postTerms, relatedPosts } from '@/lib/repo/posts';
 import { approvedComments } from '@/lib/repo/comments';
-import { currentUser } from '@/lib/auth';
+import { currentUser, can } from '@/lib/auth';
 import { getSite, pageMeta } from '@/lib/site';
 import { sanitizeRich } from '@/lib/sanitize';
 import type { Locale } from '@/lib/types';
-import { formatDate, mediaUrl, readingMinutes, siteUrl, toDigits } from '@/lib/utils';
+import { decodeSlug, formatDate, mediaUrl, readingMinutes, siteUrl, toDigits } from '@/lib/utils';
 
 type P = { params: Promise<{ locale: Locale; slug: string }>; searchParams: Promise<{ preview?: string }> };
 
 async function load(locale: Locale, slug: string, preview?: string) {
-  const s = decodeURIComponent(slug);
+  const s = decodeSlug(slug);
   const live = getLiveBySlug('post', locale, s);
   if (live) return { post: live, isPreview: false };
-  if (preview && (await currentUser())) {
-    const any = getAnyBySlug('post', locale, s);
-    if (any) return { post: any, isPreview: true };
+  if (preview) {
+    const user = await currentUser();
+    if (user) {
+      const any = getAnyBySlug('post', locale, s);
+      // Unpublished posts are for editors and the post's own author only.
+      if (any && (can(user, 'posts:all') || any.author_id === user.id)) return { post: any, isPreview: true };
+    }
   }
   return null;
 }
@@ -44,7 +48,7 @@ export default async function PostPage({ params, searchParams }: P) {
   const r = await load(locale, slug, (await searchParams).preview);
   // Switching language on an untranslated post lands on that language's blog instead of a 404.
   if (!r) {
-    if (getLiveBySlug('post', (locale === 'fa' ? 'en' : 'fa'), decodeURIComponent(slug))) redirect(href(locale, '/blog'));
+    if (getLiveBySlug('post', (locale === 'fa' ? 'en' : 'fa'), decodeSlug(slug))) redirect(href(locale, '/blog'));
     notFound();
   }
   const { post, isPreview } = r;
