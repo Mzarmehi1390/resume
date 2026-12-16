@@ -18,7 +18,7 @@ function safeNext(next: unknown) {
 
 export async function login(_: AuthState, form: FormData): Promise<AuthState> {
   const email = String(form.get('email') || '').trim().toLowerCase().slice(0, 160);
-  const password = String(form.get('password') || '').slice(0, 500);
+  const password = String(form.get('password') || '');
   const ip = await ipHash();
   if (!rateLimit(`login:${ip}`, 8, 15 * 60_000) || !rateLimit(`login:${email}`, 8, 15 * 60_000)) {
     audit(null, 'auth.rate_limited', email, '', ip);
