@@ -11,7 +11,9 @@ export function RevealObserver() {
   useEffect(() => {
     let io: IntersectionObserver | null = null;
     const supported = 'IntersectionObserver' in window;
-    const show = (els: Iterable<HTMLElement>) => els.forEach((e) => e.classList.add('is-visible'));
+    const show = (els: Iterable<HTMLElement>) => {
+      for (const e of els) e.classList.add('is-visible');
+    };
     if (supported) {
       io = new IntersectionObserver(
         (entries) =>
