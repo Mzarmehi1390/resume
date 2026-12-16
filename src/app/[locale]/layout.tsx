@@ -25,7 +25,17 @@ export const viewport: Viewport = {
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
   if (!isLocale(locale)) return {};
-  return { metadataBase: new URL(siteUrl()), icons: { icon: '/icon.svg' }, ...pageMeta(locale, '/') };
+  const site = getSite(locale);
+  return {
+    metadataBase: new URL(siteUrl()),
+    applicationName: site.general.siteName,
+    authors: [{ name: site.profile.name, url: siteUrl() }],
+    creator: site.profile.name,
+    publisher: site.profile.name,
+    icons: { icon: { url: '/icon.svg', type: 'image/svg+xml', sizes: 'any' } },
+    manifest: '/manifest.webmanifest',
+    ...pageMeta(locale, '/'),
+  };
 }
 
 export default async function LocaleLayout({ children, params }: { children: React.ReactNode; params: Promise<{ locale: string }> }) {

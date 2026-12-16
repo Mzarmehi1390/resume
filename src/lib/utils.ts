@@ -91,8 +91,24 @@ export function mediaUrl(filename: string | null | undefined): string | null {
   return filename ? `/uploads/${filename}` : null;
 }
 
+/** Canonical origin for metadata, sitemap, RSS and structured data. SITE_URL works at runtime too. */
 export function siteUrl(): string {
-  return (process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000').replace(/\/$/, '');
+  const raw = (process.env.SITE_URL || process.env.NEXT_PUBLIC_SITE_URL || '').trim() || 'http://localhost:3000';
+  try {
+    const u = new URL(/^https?:\/\//i.test(raw) ? raw : `https://${raw}`);
+    return `${u.origin}${u.pathname.replace(/\/+$/, '')}`;
+  } catch {
+    return 'http://localhost:3000';
+  }
+}
+
+/** Generated default social card route. */
+export const OG_IMAGE_PATH = '/api/og';
+
+/** Absolute Open Graph image URL: the item's own image, or the generated default card. */
+export function ogImageUrl(locale: Locale, image?: string | null): string {
+  if (image) return /^https?:\/\//i.test(image) ? image : `${siteUrl()}${image.startsWith('/') ? image : `/${image}`}`;
+  return `${siteUrl()}${OG_IMAGE_PATH}?locale=${locale}`;
 }
 
 /** Only same-site paths, http(s) links, mailto and tel are allowed in menus and socials. */

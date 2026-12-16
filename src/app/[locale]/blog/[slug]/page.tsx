@@ -9,9 +9,11 @@ import { adjacentPosts, bumpViews, getAnyBySlug, getLiveBySlug, postTerms, relat
 import { approvedComments } from '@/lib/repo/comments';
 import { currentUser, can } from '@/lib/auth';
 import { getSite, pageMeta } from '@/lib/site';
+import { abs, breadcrumbNode, graph, langTag, ogImageUrl, webPageNode, websiteId } from '@/lib/seo';
 import { sanitizeRich } from '@/lib/sanitize';
+import { JsonLd } from '@/components/site/json-ld';
 import type { Locale } from '@/lib/types';
-import { decodeSlug, formatDate, mediaUrl, readingMinutes, siteUrl, toDigits } from '@/lib/utils';
+import { decodeSlug, formatDate, mediaUrl, readingMinutes, toDigits } from '@/lib/utils';
 
 type P = { params: Promise<{ locale: Locale; slug: string }>; searchParams: Promise<{ preview?: string }> };
 
@@ -34,12 +36,23 @@ export async function generateMetadata({ params, searchParams }: P) {
   const { locale, slug } = await params;
   const r = await load(locale, slug, (await searchParams).preview);
   if (!r) return {};
+  const terms = postTerms(r.post.id);
+  const tags = terms.filter((x) => x.taxonomy === 'tag').map((x) => x.name);
+  const section = terms.find((x) => x.taxonomy === 'category')?.name;
   return pageMeta(locale, `/blog/${r.post.slug}`, {
     title: r.post.meta_title || r.post.title,
     description: r.post.meta_description || r.post.excerpt,
     image: mediaUrl(r.post.featured_filename),
+    imageWidth: r.post.featured_width ?? undefined,
+    imageHeight: r.post.featured_height ?? undefined,
     type: 'article',
     noindex: r.isPreview,
+    hasAlternate: !!getLiveBySlug('post', locale === 'fa' ? 'en' : 'fa', r.post.slug),
+    keywords: tags.length ? tags : undefined,
+    publishedTime: r.post.published_at,
+    modifiedTime: r.post.updated_at,
+    section,
+    tags,
   });
 }
 
@@ -65,23 +78,49 @@ export default async function PostPage({ params, searchParams }: P) {
     id: c.id, parent_id: c.parent_id, author_name: c.author_name, content: c.content, date: formatDate(c.created_at, locale),
   }));
   const img = mediaUrl(post.featured_filename);
-  const url = `${siteUrl()}${href(locale, `/blog/${post.slug}`)}`;
-  const jsonLd = {
-    '@context': 'https://schema.org',
-    '@type': 'BlogPosting',
-    headline: post.title,
-    description: post.excerpt,
-    datePublished: post.published_at,
-    dateModified: post.updated_at,
-    author: { '@type': 'Person', name: post.author_name || site.profile.name },
-    image: img ? `${siteUrl()}${img}` : undefined,
-    mainEntityOfPage: url,
-    inLanguage: locale,
-  };
+  const path = `/blog/${post.slug}`;
+  const url = abs(locale, path);
+  const words = post.content_text.trim().split(/\s+/).filter(Boolean).length;
+  const author = { '@type': 'Person', name: post.author_name || site.profile.name, url: abs(locale, '/') };
+  const jsonLd = graph(
+    breadcrumbNode(locale, [
+      { name: site.general.siteName, path: '/' },
+      { name: t.blogEyebrow, path: '/blog' },
+      { name: post.title, path },
+    ]),
+    {
+      '@type': 'BlogPosting',
+      '@id': `${url}#article`,
+      headline: post.title,
+      description: post.excerpt || post.meta_description,
+      url,
+      image: [ogImageUrl(locale, img)],
+      datePublished: post.published_at ?? post.created_at,
+      dateModified: post.updated_at,
+      wordCount: words,
+      genre: cats[0]?.name || undefined,
+      articleSection: cats[0]?.name || undefined,
+      keywords: tags.length ? tags.map((x) => x.name) : undefined,
+      inLanguage: langTag(locale),
+      author,
+      publisher: author,
+      mainEntityOfPage: { '@type': 'WebPage', '@id': `${url}#webpage` },
+      isPartOf: { '@id': websiteId() },
+    },
+    webPageNode(site, {
+      path,
+      name: post.title,
+      description: post.excerpt,
+      image: img,
+      dateModified: post.updated_at,
+      hasBreadcrumb: true,
+      mainEntity: `${url}#article`,
+    }),
+  );
 
   return (
     <article className="container-site pt-12 sm:pt-16">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }} />
+      <JsonLd data={jsonLd} />
       {isPreview && <p className="neu-inset mx-auto mb-8 max-w-3xl rounded-2xl p-4 text-center text-sm font-bold text-warning">{t.draftPreview}</p>}
       <header className="mx-auto max-w-3xl text-center">
         <div className="flex flex-wrap justify-center gap-2">

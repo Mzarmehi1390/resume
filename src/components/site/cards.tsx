@@ -113,7 +113,7 @@ export function PostCard({ post, locale, compact = false }: { post: PostListItem
 export function Pagination({ page, pages, base, locale }: { page: number; pages: number; base: string; locale: Locale }) {
   if (pages <= 1) return null;
   const t = dict(locale);
-  const url = (p: number) => `${base}${base.includes('?') ? '&' : '?'}page=${p}`;
+  const url = (p: number) => (p <= 1 ? base : `${base}${base.includes('?') ? '&' : '?'}page=${p}`);
   return (
     <nav className="mt-14 flex flex-wrap items-center justify-center gap-3" aria-label={t.page}>
       {page > 1 && (

@@ -23,10 +23,20 @@ jobs:
         run: |
           cp -r public .next/standalone/ && cp -r .next/static .next/standalone/.next/
           (cd .next/standalone && DATA_DIR=$RUNNER_TEMP/data PORT=3000 node server.js &) && sleep 5
-          for u in / /en /blog /projects /resume /admin/setup /api/health /sitemap.xml /feed.xml; do
+          for u in "/" "/en" "/blog" "/projects" "/resume" "/admin/setup" "/api/health" "/sitemap.xml" "/feed.xml" "/robots.txt" "/manifest.webmanifest" "/api/og?locale=fa"; do
             code=$(curl -s -o /dev/null -w '%{http_code}' "http://localhost:3000$u"); echo "$u $code"
             [ "$code" = 200 ] || exit 1
           done
+          home=$(curl -sf http://localhost:3000/)
+          for needle in 'canonical' 'x-default' 'og:image' 'summary_large_image' 'application/ld+json' 'manifest.webmanifest'; do
+            echo "$home" | grep -q "$needle" || { echo "missing $needle"; exit 1; }
+          done
+          curl -sf http://localhost:3000/robots.txt | grep -q 'Sitemap:' || { echo "robots.txt has no sitemap"; exit 1; }
+          curl -sf http://localhost:3000/manifest.webmanifest | grep -q '"start_url"' || { echo "bad manifest"; exit 1; }
+          curl -sf http://localhost:3000/sitemap.xml | grep -q 'x-default' || { echo "sitemap has no hreflang"; exit 1; }
+          curl -sf http://localhost:3000/feed.xml | grep -q 'fa-IR' || { echo "feed has no language"; exit 1; }
+          bytes=$(curl -sf "http://localhost:3000/api/og?locale=fa" | wc -c); echo "og image bytes: $bytes"
+          [ "$bytes" -gt 5000 ]
 
   docker:
     runs-on: ubuntu-latest

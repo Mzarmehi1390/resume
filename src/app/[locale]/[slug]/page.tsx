@@ -1,9 +1,11 @@
 import { notFound, redirect } from 'next/navigation';
 import { PageHero } from '@/components/site/cards';
+import { JsonLd } from '@/components/site/json-ld';
 import { dict, href } from '@/lib/i18n';
 import { getAnyBySlug, getLiveBySlug } from '@/lib/repo/posts';
 import { can, currentUser } from '@/lib/auth';
-import { pageMeta } from '@/lib/site';
+import { getSite, pageMeta } from '@/lib/site';
+import { breadcrumbNode, graph, webPageNode } from '@/lib/seo';
 import { sanitizeRich } from '@/lib/sanitize';
 import type { Locale } from '@/lib/types';
 import { cn, decodeSlug, mediaUrl } from '@/lib/utils';
@@ -29,7 +31,11 @@ export async function generateMetadata({ params, searchParams }: P) {
     title: r.page.meta_title || r.page.title,
     description: r.page.meta_description || r.page.excerpt,
     image: mediaUrl(r.page.featured_filename),
+    imageWidth: r.page.featured_width ?? undefined,
+    imageHeight: r.page.featured_height ?? undefined,
     noindex: r.isPreview,
+    hasAlternate: !!getLiveBySlug('page', locale === 'fa' ? 'en' : 'fa', r.page.slug),
+    modifiedTime: r.page.updated_at,
   });
 }
 
@@ -43,8 +49,22 @@ export default async function CmsPage({ params, searchParams }: P) {
   const { page, isPreview } = r;
   const img = mediaUrl(page.featured_filename);
   const wide = page.template === 'full-width';
+  const site = getSite(locale);
+  const path = `/${page.slug}`;
+  const jsonLd = graph(
+    breadcrumbNode(locale, [{ name: site.general.siteName, path: '/' }, { name: page.title, path }]),
+    webPageNode(site, {
+      path,
+      name: page.title,
+      description: page.excerpt || page.meta_description,
+      image: img,
+      dateModified: page.updated_at,
+      hasBreadcrumb: true,
+    }),
+  );
   return (
     <>
+      <JsonLd data={jsonLd} />
       {isPreview && <p className="neu-inset container-site mt-8 max-w-3xl rounded-2xl p-4 text-center text-sm font-bold text-warning">{dict(locale).draftPreview}</p>}
       <PageHero title={page.title} intro={page.excerpt} />
       <div className={cn('container-site pt-14', !wide && 'max-w-4xl')}>

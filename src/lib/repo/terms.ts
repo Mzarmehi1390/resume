@@ -13,7 +13,9 @@ export function listTerms(taxonomy: Term['taxonomy'], locale?: Locale | 'all', l
   return db()
     .prepare(
       `SELECT t.*, (SELECT COUNT(*) FROM post_terms pt JOIN posts p ON p.id = pt.post_id
-        WHERE pt.term_id = t.id ${live}) AS count
+        WHERE pt.term_id = t.id ${live}) AS count,
+        (SELECT MAX(p.updated_at) FROM post_terms pt JOIN posts p ON p.id = pt.post_id
+        WHERE pt.term_id = t.id ${live}) AS last_updated
        FROM terms t WHERE t.taxonomy = ? ${loc} ORDER BY t.name COLLATE NOCASE`,
     )
     .all(...args) as Term[];

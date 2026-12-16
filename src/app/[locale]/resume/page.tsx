@@ -1,9 +1,11 @@
 import { Download, Mail, MapPin, Phone } from 'lucide-react';
 import { PrintButton } from '@/components/site/print-button';
+import { JsonLd } from '@/components/site/json-ld';
 import { Timeline } from '@/components/site/sections/experience';
 import { dict, skillGroupLabel } from '@/lib/i18n';
 import { listExperience, listProjects, listSkills } from '@/lib/repo/portfolio';
 import { getSite, pageMeta } from '@/lib/site';
+import { breadcrumbNode, graph, personId, personNode, webPageNode } from '@/lib/seo';
 import type { Locale } from '@/lib/types';
 import { SKILL_GROUPS } from '@/lib/types';
 
@@ -11,7 +13,13 @@ type P = { params: Promise<{ locale: Locale }> };
 
 export async function generateMetadata({ params }: P) {
   const { locale } = await params;
-  return pageMeta(locale, '/resume', { title: dict(locale).resumeTitle });
+  const site = getSite(locale);
+  const skills = listSkills();
+  return pageMeta(locale, '/resume', {
+    title: dict(locale).resumeTitle,
+    description: site.profile.headline || site.general.description,
+    keywords: [site.profile.name, site.profile.role, ...skills.map((s) => s.name)].filter(Boolean).slice(0, 24),
+  });
 }
 
 export default async function Resume({ params }: P) {
@@ -21,8 +29,21 @@ export default async function Resume({ params }: P) {
   const exp = listExperience(locale);
   const skills = listSkills();
   const projects = listProjects(locale, true).filter((p) => p.featured);
+  const jsonLd = graph(
+    breadcrumbNode(locale, [{ name: site.general.siteName, path: '/' }, { name: t.resumeTitle, path: '/resume' }]),
+    webPageNode(site, {
+      path: '/resume',
+      name: `${site.profile.name} — ${t.resumeTitle}`,
+      description: site.profile.headline || site.profile.bio,
+      type: 'ProfilePage',
+      hasBreadcrumb: true,
+      mainEntity: personId(),
+    }),
+    personNode(site, skills.map((s) => s.name)),
+  );
   return (
     <div className="container-site max-w-5xl pt-12">
+      <JsonLd data={jsonLd} />
       <div className="no-print mb-8 flex flex-wrap justify-end gap-3">
         {site.resumeUrl && (
           <a href={site.resumeUrl} download className="neu-btn">

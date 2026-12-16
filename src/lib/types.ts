@@ -129,6 +129,8 @@ export interface PostListItem extends Post {
   author_name: string | null;
   featured_filename: string | null;
   featured_alt: string | null;
+  featured_width?: number | null;
+  featured_height?: number | null;
   comment_count: number;
 }
 
@@ -140,6 +142,7 @@ export interface Term {
   slug: string;
   description: string;
   count?: number;
+  last_updated?: string | null;
 }
 
 export interface Revision {
@@ -181,6 +184,8 @@ export interface Project {
   stack: string[];
   cover_media_id: number | null;
   cover_filename?: string | null;
+  cover_width?: number | null;
+  cover_height?: number | null;
   live_url: string;
   source_url: string;
   featured: number;

@@ -6,7 +6,7 @@ import type { Experience, Locale, Project, Service, Skill, Testimonial } from '.
 
 type ProjectRow = Omit<Project, 'stack'> & { stack: string };
 const hydrate = (r: ProjectRow): Project => ({ ...r, stack: json<string[]>(r.stack, []) });
-const projectSelect = 'SELECT p.*, m.filename AS cover_filename FROM projects p LEFT JOIN media m ON m.id = p.cover_media_id';
+const projectSelect = 'SELECT p.*, m.filename AS cover_filename, m.width AS cover_width, m.height AS cover_height FROM projects p LEFT JOIN media m ON m.id = p.cover_media_id';
 
 export function listProjects(locale: Locale | 'all', publishedOnly = false) {
   const where: string[] = [];

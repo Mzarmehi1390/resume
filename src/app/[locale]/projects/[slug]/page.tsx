@@ -2,15 +2,19 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ArrowLeft, ArrowRight, ExternalLink, Github } from 'lucide-react';
 import { ProjectCard, ProjectCover } from '@/components/site/cards';
+import { JsonLd } from '@/components/site/json-ld';
 import { dict, href } from '@/lib/i18n';
 import { getProjectBySlug, listProjects } from '@/lib/repo/portfolio';
 import { can, currentUser } from '@/lib/auth';
-import { pageMeta } from '@/lib/site';
+import { getSite, pageMeta } from '@/lib/site';
+import { abs, breadcrumbNode, graph, langTag, ogImageUrl, webPageNode, websiteId } from '@/lib/seo';
 import { sanitizeRich } from '@/lib/sanitize';
 import type { Locale } from '@/lib/types';
 import { decodeSlug, mediaUrl, safeHref } from '@/lib/utils';
 
 type P = { params: Promise<{ locale: Locale; slug: string }> };
+
+const otherLocale = (l: Locale): Locale => (l === 'fa' ? 'en' : 'fa');
 
 async function load(locale: Locale, slug: string) {
   const s = decodeSlug(slug);
@@ -20,7 +24,20 @@ async function load(locale: Locale, slug: string) {
 export async function generateMetadata({ params }: P) {
   const { locale, slug } = await params;
   const p = await load(locale, slug);
-  return p ? pageMeta(locale, `/projects/${p.slug}`, { title: p.title, description: p.summary, image: mediaUrl(p.cover_filename) }) : {};
+  if (!p) return {};
+  return pageMeta(locale, `/projects/${p.slug}`, {
+    title: p.title,
+    description: p.summary,
+    image: mediaUrl(p.cover_filename),
+    imageWidth: p.cover_width ?? undefined,
+    imageHeight: p.cover_height ?? undefined,
+    type: 'article',
+    noindex: p.status !== 'published',
+    hasAlternate: !!getProjectBySlug(otherLocale(locale), p.slug, true),
+    keywords: p.stack.length ? p.stack : undefined,
+    modifiedTime: p.updated_at,
+    section: p.category || undefined,
+  });
 }
 
 export default async function ProjectPage({ params }: P) {
@@ -28,13 +45,55 @@ export default async function ProjectPage({ params }: P) {
   const p = await load(locale, slug);
   if (!p) notFound();
   const t = dict(locale);
+  const site = getSite(locale);
   const others = listProjects(locale, true).filter((x) => x.id !== p.id).slice(0, 3);
   const Back = locale === 'fa' ? ArrowRight : ArrowLeft;
   // Imported content can carry any URL; only http(s) links are rendered.
   const liveUrl = safeHref(p.live_url);
   const sourceUrl = safeHref(p.source_url);
+  const cover = mediaUrl(p.cover_filename);
+  const path = `/projects/${p.slug}`;
+  const url = abs(locale, path);
+  const links = [p.live_url, p.source_url].filter((u) => /^https?:\/\//i.test(u));
+  const person = { '@type': 'Person', name: site.profile.name, url: abs(locale, '/') };
+  const jsonLd = graph(
+    breadcrumbNode(locale, [
+      { name: site.general.siteName, path: '/' },
+      { name: t.projectsTitle, path: '/projects' },
+      { name: p.title, path },
+    ]),
+    {
+      '@type': 'CreativeWork',
+      '@id': `${url}#work`,
+      name: p.title,
+      headline: p.title,
+      description: p.summary,
+      url,
+      mainEntityOfPage: { '@type': 'WebPage', '@id': `${url}#webpage` },
+      image: [ogImageUrl(locale, cover)],
+      dateCreated: p.created_at,
+      dateModified: p.updated_at,
+      genre: p.category || undefined,
+      keywords: p.stack.length ? p.stack : undefined,
+      inLanguage: langTag(locale),
+      author: person,
+      creator: person,
+      isPartOf: { '@id': websiteId() },
+      sameAs: links.length ? links : undefined,
+    },
+    webPageNode(site, {
+      path,
+      name: p.title,
+      description: p.summary,
+      image: cover,
+      dateModified: p.updated_at,
+      hasBreadcrumb: true,
+      mainEntity: `${url}#work`,
+    }),
+  );
   return (
     <article className="container-site pt-12 sm:pt-16">
+      <JsonLd data={jsonLd} />
       <Link href={href(locale, '/projects')} className="neu-btn neu-btn-sm">
         <Back size={15} /> {t.backToProjects}
       </Link>

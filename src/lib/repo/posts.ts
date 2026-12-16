@@ -7,6 +7,7 @@ const LIVE = `p.status = 'published' AND p.published_at <= strftime('%Y-%m-%dT%H
 
 const listSelect = `
   SELECT p.*, u.name AS author_name, m.filename AS featured_filename, m.alt AS featured_alt,
+    m.width AS featured_width, m.height AS featured_height,
     (SELECT COUNT(*) FROM comments c WHERE c.post_id = p.id AND c.status = 'approved') AS comment_count
   FROM posts p
   LEFT JOIN users u ON u.id = p.author_id
