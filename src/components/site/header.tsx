@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Menu, X, Search, Languages } from 'lucide-react';
 import { ThemeToggle } from '@/components/ui/theme-toggle';
 import { cn } from '@/lib/utils';
@@ -24,10 +24,28 @@ function switchLocale(path: string, to: Locale) {
   return to === 'en' ? (bare === '/' ? '/en' : `/en${bare}`) : bare;
 }
 
+const hashOf = (h: string) => {
+  const i = h.indexOf('#');
+  return i >= 0 ? h.slice(i) : '';
+};
+const baseOf = (h: string) => {
+  const i = h.indexOf('#');
+  return i >= 0 ? h.slice(0, i) : h;
+};
+const readHash = () => {
+  try {
+    return decodeURIComponent(window.location.hash.slice(1));
+  } catch {
+    return window.location.hash.slice(1);
+  }
+};
+
 export function Header(p: Props) {
   const path = usePathname();
+  const current = path || '/';
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const [section, setSection] = useState('');
   useEffect(() => {
     const on = () => setScrolled(window.scrollY > 12);
     on();
@@ -39,7 +57,62 @@ export function Header(p: Props) {
     document.body.style.overflow = open ? 'hidden' : '';
   }, [open]);
 
-  const isActive = (h: string) => !h.includes('#') && h !== p.homeHref && (path === h || path.startsWith(`${h}/`));
+  // Section links that point at the page we are on: highlight the visible section,
+  // and highlight immediately when one of them is clicked.
+  const hashIds = useMemo(
+    () =>
+      p.items
+        .filter((it) => it.href.includes('#') && (baseOf(it.href) === '' || baseOf(it.href) === current))
+        .map((it) => it.href.slice(it.href.indexOf('#') + 1))
+        .filter(Boolean),
+    [p.items, current],
+  );
+  useEffect(() => {
+    if (!hashIds.length) {
+      setSection('');
+      return;
+    }
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const compute = () => {
+      const atBottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4;
+      let on = '';
+      for (const id of hashIds) {
+        const el = document.getElementById(id);
+        if (el && el.getBoundingClientRect().top <= 160) on = id;
+      }
+      if (atBottom) on = hashIds[hashIds.length - 1] ?? on;
+      setSection(on);
+    };
+    const onScroll = () => {
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(compute, 140);
+    };
+    const onHash = () => {
+      const h = readHash();
+      if (hashIds.includes(h)) setSection(h);
+      onScroll();
+    };
+    onHash();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    window.addEventListener('hashchange', onHash);
+    return () => {
+      if (timer) clearTimeout(timer);
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+      window.removeEventListener('hashchange', onHash);
+    };
+  }, [hashIds]);
+
+  const isActive = (h: string) => {
+    const hash = hashOf(h);
+    if (hash) return (baseOf(h) === '' || baseOf(h) === current) && section === hash.slice(1);
+    return h !== p.homeHref && (current === h || current.startsWith(`${h}/`));
+  };
+  const pick = (h: string) => {
+    const hash = hashOf(h);
+    if (hash && (baseOf(h) === '' || baseOf(h) === current)) setSection(hash.slice(1));
+  };
   const initials = p.siteName.trim().split(/\s+/).map((w) => w[0]).slice(0, 2).join('');
 
   return (
@@ -69,6 +142,7 @@ export function Header(p: Props) {
                   href={it.href}
                   target={it.newTab ? '_blank' : undefined}
                   aria-current={isActive(it.href) ? 'page' : undefined}
+                  onClick={() => pick(it.href)}
                   className={cn(
                     'block rounded-xl px-3.5 py-2 text-sm font-bold text-muted transition-all hover:text-ink',
                     isActive(it.href) && 'neu-sm text-accent-ink',
@@ -141,7 +215,10 @@ export function Header(p: Props) {
               <li key={it.href + it.label}>
                 <Link
                   href={it.href}
-                  onClick={() => setOpen(false)}
+                  onClick={() => {
+                    pick(it.href);
+                    setOpen(false);
+                  }}
                   className={cn('neu-btn w-full justify-start', isActive(it.href) && 'is-active')}
                 >
                   {it.label}

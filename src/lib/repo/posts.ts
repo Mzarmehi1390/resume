@@ -280,8 +280,17 @@ export function savePost(id: number | null, input: PostInput, editorId: number):
 }
 
 export function setStatus(ids: number[], status: PostStatus) {
-  const s = db().prepare('UPDATE posts SET status = ?, updated_at = ? WHERE id = ?');
-  const tx = db().transaction(() => ids.forEach((id) => s.run(status, now(), id)));
+  const d = db();
+  const stamp = now();
+  // Publishing always needs a publish date, otherwise the post never shows on the site.
+  const s = d.prepare(
+    status === 'published'
+      ? 'UPDATE posts SET status = ?, updated_at = ?, published_at = COALESCE(published_at, ?) WHERE id = ?'
+      : 'UPDATE posts SET status = ?, updated_at = ? WHERE id = ?',
+  );
+  const tx = d.transaction(() =>
+    ids.forEach((id) => (status === 'published' ? s.run(status, stamp, stamp, id) : s.run(status, stamp, id))),
+  );
   tx();
 }
 

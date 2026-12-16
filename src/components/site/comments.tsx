@@ -27,7 +27,7 @@ export function Comments({ postId, comments, open, t, signedInAs }: { postId: nu
   const err = (k: string) => (state.errors?.[k] ? (t[state.errors[k] as keyof Dict] as string) ?? t.required : undefined);
 
   const Item = ({ c, depth }: { c: C; depth: number }) => (
-    <li className={depth ? 'ms-6 mt-4 sm:ms-12' : ''}>
+    <li id={`comment-${c.id}`} className={depth ? 'ms-6 mt-4 sm:ms-12' : ''}>
       <article className={depth ? 'neu-inset rounded-2xl p-5' : 'neu p-5 sm:p-6'}>
         <header className="flex items-center gap-3">
           <span className="neu-icon h-10 w-10 rounded-full text-sm font-black">{c.author_name.slice(0, 1)}</span>

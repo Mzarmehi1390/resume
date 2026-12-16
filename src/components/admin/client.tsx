@@ -16,7 +16,26 @@ export function SubmitButton({ children, className, name, value, variant = 'prim
       formAction={formAction}
       disabled={pending}
       onClick={(e) => {
-        if (confirm && !window.confirm(confirm)) e.preventDefault();
+        if (confirm && !window.confirm(confirm)) {
+          e.preventDefault();
+          return;
+        }
+        // Make sure the clicked button's name/value reaches the action even when the
+        // browser or React leaves the submitter out of FormData.
+        const form = e.currentTarget.form;
+        if (name && form) {
+          const hidden = Array.from(form.querySelectorAll<HTMLInputElement>('input[type="hidden"]')).find(
+            (i) => i.name === name && i.dataset.submitter === name,
+          );
+          const input = hidden ?? document.createElement('input');
+          if (!hidden) {
+            input.type = 'hidden';
+            input.name = name;
+            input.dataset.submitter = name;
+            form.appendChild(input);
+          }
+          input.value = value ?? '';
+        }
       }}
       className={cn(variant === 'primary' ? 'neu-btn-primary' : variant === 'danger' ? 'neu-btn-danger' : 'neu-btn', className)}
     >
