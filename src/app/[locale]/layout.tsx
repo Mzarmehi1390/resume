@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import { notFound } from 'next/navigation';
+import { headers } from 'next/headers';
 import '../globals.css';
 import { inter, vazirmatn } from '@/lib/fonts';
 import { dict, dir, href, isLocale } from '@/lib/i18n';
@@ -7,8 +8,6 @@ import { getSite, pageMeta } from '@/lib/site';
 import { ThemeScript } from '@/components/ui/theme-script';
 import { Header } from '@/components/site/header';
 import { Footer } from '@/components/site/footer';
-import { RevealObserver } from '@/components/ui/reveal';
-import { Tracker } from '@/components/site/tracker';
 import { safeHref, siteUrl } from '@/lib/utils';
 
 export const dynamic = 'force-dynamic';
@@ -50,6 +49,7 @@ export default async function LocaleLayout({ children, params }: { children: Rea
   if (!isLocale(locale)) notFound();
   const site = getSite(locale);
   const t = dict(locale);
+  const path = (await headers()).get('x-pathname') || (locale === 'en' ? '/en' : '/');
   return (
     <html
       lang={locale}
@@ -63,12 +63,13 @@ export default async function LocaleLayout({ children, params }: { children: Rea
       <head>
         <ThemeScript fallback={site.global.defaultTheme} />
       </head>
-      <body id="top">
+      <body id="top" data-analytics={site.global.analytics ? '1' : '0'}>
         <a href="#main" className="neu-btn sr-only fixed start-4 top-4 z-[100] focus:not-sr-only">
           {t.skip}
         </a>
         <Header
           locale={locale}
+          path={path}
           siteName={site.general.siteName}
           role={site.profile.role}
           avatarUrl={site.avatarUrl}
@@ -88,8 +89,7 @@ export default async function LocaleLayout({ children, params }: { children: Rea
         />
         <main id="main">{children}</main>
         <Footer site={site} />
-        <RevealObserver />
-        {site.global.analytics && <Tracker />}
+        <script src="/site.js" defer />
       </body>
     </html>
   );

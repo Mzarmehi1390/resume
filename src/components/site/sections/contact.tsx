@@ -4,7 +4,6 @@ import { CheckCircle2, AlertCircle, Send, Loader2 } from 'lucide-react';
 import { submitContact, type FormState } from '@/lib/actions/public';
 import type { Dict } from '@/lib/i18n';
 import type { Locale } from '@/lib/types';
-import { cn } from '@/lib/utils';
 
 export function ContactForm({ locale, t }: { locale: Locale; t: Pick<Dict, 'formName' | 'formEmail' | 'formSubject' | 'formMessage' | 'formSend' | 'formSending' | 'formSuccess' | 'formError' | 'formRate' | 'required' | 'invalidEmail' | 'tooShort'> }) {
   const [state, action, pending] = useActionState<FormState, FormData>(submitContact, { status: 'idle' });
@@ -48,11 +47,7 @@ export function ContactForm({ locale, t }: { locale: Locale; t: Pick<Dict, 'form
         <p
           role="status"
           aria-live="polite"
-          className={cn(
-            'inline-flex items-center gap-2 text-sm font-bold',
-            state.status === 'success' ? 'text-success' : 'text-danger',
-            state.status === 'idle' && 'sr-only',
-          )}
+          className={`inline-flex items-center gap-2 text-sm font-bold ${state.status === 'success' ? 'text-success' : 'text-danger'}${state.status === 'idle' ? ' sr-only' : ''}`}
         >
           {state.status === 'success' && (<><CheckCircle2 size={17} /> {t.formSuccess}</>)}
           {state.status === 'error' && (<><AlertCircle size={17} /> {t.formError}</>)}

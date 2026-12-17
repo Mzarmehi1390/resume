@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
 
-const PASSTHROUGH = /^\/(admin|api|uploads|_next)(\/|$)|^\/(sitemap\.xml|robots\.txt|manifest\.webmanifest|icon\.svg|icon-(?:maskable-)?(?:192|512)\.png|favicon\.ico|opengraph-image)/;
+const PASSTHROUGH = /^\/(admin|api|uploads|_next)(\/|$)|^\/(sitemap\.xml|robots\.txt|manifest\.webmanifest|site\.js|icon\.svg|icon-(?:maskable-)?(?:192|512)\.png|favicon\.ico|opengraph-image)/;
 
 /**
  * Persian is served at the root and English under /en. Internally every
@@ -24,10 +24,13 @@ export function middleware(req: NextRequest) {
     url.pathname = pathname.slice(3) || '/';
     return NextResponse.redirect(url, 308);
   }
-  if (pathname === '/en' || pathname.startsWith('/en/')) return NextResponse.next();
+  // Expose the public pathname to server components (used by the header language link).
+  const requestHeaders = new Headers(req.headers);
+  requestHeaders.set('x-pathname', pathname);
+  if (pathname === '/en' || pathname.startsWith('/en/')) return NextResponse.next({ request: { headers: requestHeaders } });
   const url = req.nextUrl.clone();
   url.pathname = `/fa${pathname === '/' ? '' : pathname}`;
-  return NextResponse.rewrite(url);
+  return NextResponse.rewrite(url, { request: { headers: requestHeaders } });
 }
 
 export const config = {
