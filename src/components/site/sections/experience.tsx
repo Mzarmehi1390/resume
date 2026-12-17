@@ -18,7 +18,7 @@ export function Timeline({ items, locale }: { items: Exp[]; locale: Locale }) {
               <span className="neu-chip-inset !text-accent-ink">{e.period}</span>
               {!!e.current && <span className="neu-badge bg-success/15 text-success">{t.present}</span>}
             </div>
-            <h4 className="mt-4 text-lg">{e.title}</h4>
+            <h3 className="mt-4 text-lg">{e.title}</h3>
             <p className="mt-1 text-sm font-bold text-muted">
               {e.organization}
               {e.location && ` · ${e.location}`}

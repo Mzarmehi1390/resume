@@ -123,7 +123,7 @@ export default async function ProjectPage({ params }: P) {
       </div>
 
       <div className="mt-14 grid gap-8 lg:grid-cols-[1fr_2.2fr]">
-        <aside className="neu-card h-fit lg:sticky lg:top-28">
+        <div className="neu-card h-fit lg:sticky lg:top-28">
           <dl className="grid gap-5 text-sm">
             {[[t.role, p.role], [t.year, p.year], [t.category, p.category]].filter(([, v]) => v).map(([k, v]) => (
               <div key={k}>
@@ -140,7 +140,7 @@ export default async function ProjectPage({ params }: P) {
               </dd>
             </div>
           </dl>
-        </aside>
+        </div>
         <div className="neu-lg p-6 sm:p-10">
           <div className="prose-neu" dangerouslySetInnerHTML={{ __html: sanitizeRich(p.content || `<p>${p.summary}</p>`) }} />
         </div>

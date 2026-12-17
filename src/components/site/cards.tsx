@@ -32,11 +32,11 @@ export function ProjectCard({ project, locale }: { project: Project; locale: Loc
           <span className="neu-chip-inset !text-accent-ink">{project.category}</span>
           <span>{project.year}</span>
         </div>
-        <h3 className="mt-3 text-xl">
+        <h2 className="mt-3 text-xl">
           <Link href={href(locale, `/projects/${project.slug}`)} className="hover:text-accent-ink">
             {project.title}
           </Link>
-        </h3>
+        </h2>
         <p className="mt-2 line-clamp-3 text-sm leading-7 text-muted">{project.summary}</p>
         <ul className="mt-4 flex flex-wrap gap-2" aria-label={t.stack}>
           {project.stack.slice(0, 4).map((s) => (
@@ -96,11 +96,11 @@ export function PostCard({ post, locale, compact = false }: { post: PostListItem
             </span>
           )}
         </div>
-        <h3 className="mt-3 text-lg leading-8">
+        <h2 className="mt-3 text-lg leading-8">
           <Link href={link} className="hover:text-accent-ink">
             {post.title}
           </Link>
-        </h3>
+        </h2>
         <p className="mt-2 line-clamp-3 text-sm leading-7 text-muted">{post.excerpt}</p>
         <Link href={link} className="mt-auto inline-flex items-center gap-1.5 pt-5 text-sm font-extrabold text-accent-ink">
           {t.readMore} <Arrow locale={locale} size={15} />
