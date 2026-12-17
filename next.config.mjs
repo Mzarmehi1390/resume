@@ -35,6 +35,8 @@ const nextConfig = {
   outputFileTracingRoot: fileURLToPath(new URL('.', import.meta.url)),
   poweredByHeader: false,
   reactStrictMode: true,
+  // Render metadata in <head> for every client instead of streaming it into <body>.
+  htmlLimitedBots: /.*/,
   serverExternalPackages: ['better-sqlite3'],
   experimental: {
     serverActions: {

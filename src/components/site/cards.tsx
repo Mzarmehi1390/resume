@@ -103,7 +103,7 @@ export function PostCard({ post, locale, compact = false }: { post: PostListItem
         </h2>
         <p className="mt-2 line-clamp-3 text-sm leading-7 text-muted">{post.excerpt}</p>
         <Link href={link} className="mt-auto inline-flex items-center gap-1.5 pt-5 text-sm font-extrabold text-accent-ink">
-          {t.readMore} <Arrow locale={locale} size={15} />
+          <span className="sr-only">{post.title}: </span>{t.readMore} <Arrow locale={locale} size={15} />
         </Link>
       </div>
     </article>

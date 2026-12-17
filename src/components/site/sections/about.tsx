@@ -17,7 +17,7 @@ export function About({ site, hasAboutPage }: { site: SiteContext; hasAboutPage:
           <p className="text-lg leading-[2.1]">{site.profile.bio}</p>
           {hasAboutPage && (
             <Link href={href(site.locale, '/about')} className="neu-btn mt-8">
-              {t.readMore} <Arrow locale={site.locale} size={16} />
+              <span className="sr-only">{t.aboutTitle}: </span>{t.readMore} <Arrow locale={site.locale} size={16} />
             </Link>
           )}
         </div>
