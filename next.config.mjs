@@ -18,7 +18,11 @@ const nextConfig = {
   reactStrictMode: true,
   serverExternalPackages: ['better-sqlite3'],
   experimental: {
-    serverActions: { bodySizeLimit: '12mb' },
+    serverActions: {
+      bodySizeLimit: '12mb',
+      // Hosts explicitly allowed to call Server Actions when deployed behind a proxy.
+      allowedOrigins: (process.env.ALLOWED_ORIGINS || '').split(',').map((s) => s.trim()).filter(Boolean),
+    },
   },
   async headers() {
     return [{ source: '/:path*', headers: securityHeaders }];
