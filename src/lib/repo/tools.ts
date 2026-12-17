@@ -9,7 +9,11 @@ const TABLES = ['settings', 'terms', 'posts', 'post_terms', 'projects', 'experie
 export function exportContent() {
   const d = db();
   const data: Record<string, unknown[]> = {};
-  for (const t of TABLES) data[t] = d.prepare(`SELECT * FROM ${t}`).all();
+  for (const t of TABLES) {
+    const rows = d.prepare(`SELECT * FROM ${t}`).all();
+    // Never export the internal HMAC secret that signs IP hashes.
+    data[t] = t === 'settings' ? rows.filter((r) => (r as { key?: string }).key !== 'secret') : rows;
+  }
   return { format: 'portfolio-cms', version: 1, exported_at: new Date().toISOString(), data };
 }
 
@@ -27,6 +31,7 @@ export function importContent(payload: unknown, fallbackAuthor: number) {
       if (!Array.isArray(rows)) continue;
       const cols = new Set((d.prepare(`PRAGMA table_info(${t})`).all() as { name: string }[]).map((c) => c.name));
       for (const raw of rows) {
+        if (t === 'settings' && (raw as { key?: string }).key === 'secret') continue;
         const row = { ...raw };
         if ('author_id' in row && !userIds.has(Number(row.author_id))) row.author_id = fallbackAuthor;
         for (const k of ['featured_media_id', 'cover_media_id']) if (k in row && !mediaIds.has(Number(row[k]))) row[k] = null;

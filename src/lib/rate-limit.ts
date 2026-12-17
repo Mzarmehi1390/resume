@@ -1,18 +1,22 @@
 import 'server-only';
+import { db } from '@/db';
 
-type Bucket = { count: number; reset: number };
-const g = globalThis as unknown as { __rl?: Map<string, Bucket> };
-const buckets = (g.__rl ??= new Map());
-
-/** Fixed-window limiter. Returns true when the request is allowed. */
+/**
+ * Fixed-window limiter stored in SQLite so limits survive restarts and are
+ * shared by every process using the same database.
+ */
 export function rateLimit(key: string, limit: number, windowMs: number): boolean {
   const t = Date.now();
-  const b = buckets.get(key);
-  if (!b || b.reset < t) {
-    buckets.set(key, { count: 1, reset: t + windowMs });
-    if (buckets.size > 5000) for (const [k, v] of buckets) if (v.reset < t) buckets.delete(k);
-    return true;
-  }
-  b.count++;
-  return b.count <= limit;
+  const row = db()
+    .prepare(
+      `INSERT INTO rate_limits (key, count, reset_at) VALUES (?, 1, ?)
+       ON CONFLICT(key) DO UPDATE SET
+         count = CASE WHEN rate_limits.reset_at < ? THEN 1 ELSE rate_limits.count + 1 END,
+         reset_at = CASE WHEN rate_limits.reset_at < ? THEN excluded.reset_at ELSE rate_limits.reset_at END
+       RETURNING count`,
+    )
+    .get(key, t + windowMs, t, t) as { count: number };
+  // Drop expired buckets now and then so the table cannot grow without bound.
+  if (Math.random() < 0.02) db().prepare('DELETE FROM rate_limits WHERE reset_at < ?').run(t);
+  return row.count <= limit;
 }

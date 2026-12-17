@@ -225,4 +225,13 @@ export const migrations: readonly string[] = [
   `,
   // 2: remember the status a post had before it was trashed, so restoring puts it back.
   `ALTER TABLE posts ADD COLUMN trashed_from TEXT;`,
+  // 3: persistent fixed-window rate limits shared across processes and restarts.
+  `
+  CREATE TABLE rate_limits (
+    key      TEXT PRIMARY KEY,
+    count    INTEGER NOT NULL,
+    reset_at INTEGER NOT NULL
+  );
+  CREATE INDEX rate_limits_reset ON rate_limits(reset_at);
+  `,
 ];

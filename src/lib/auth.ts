@@ -45,11 +45,14 @@ function secret(): string {
 /** Trust the hop the proxy added, never the first entry a client can forge. */
 const ipLike = (v: string) => /^[0-9a-fA-F:.]{2,45}$/.test(v);
 
+// A single proxy header may be trusted explicitly (for example cf-connecting-ip
+// behind Cloudflare). Other vendor headers stay ignored so clients cannot spoof them.
+const trustedHeader = process.env.TRUSTED_IP_HEADER?.trim().toLowerCase() || '';
+
 export async function clientIp(): Promise<string> {
   const h = await headers();
-  // Headers the edge/proxy sets itself; the first X-Forwarded-For entry is client-controlled.
-  for (const key of ['cf-connecting-ip', 'true-client-ip', 'x-real-ip']) {
-    const v = h.get(key)?.trim();
+  if (trustedHeader) {
+    const v = h.get(trustedHeader)?.trim();
     if (v && ipLike(v)) return v;
   }
   const chain = (h.get('x-forwarded-for') || '').split(',').map((s) => s.trim()).filter(Boolean);
