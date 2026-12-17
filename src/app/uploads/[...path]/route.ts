@@ -19,7 +19,7 @@ export async function GET(_: Request, { params }: { params: Promise<{ path: stri
         'Content-Type': TYPES[ext]!,
         'Cache-Control': 'public, max-age=31536000, immutable',
         'X-Content-Type-Options': 'nosniff',
-        ...(ext === 'pdf' ? { 'Content-Disposition': 'inline' } : {}),
+        ...(ext === 'pdf' ? { 'Content-Disposition': 'attachment' } : {}),
       },
     });
   } catch {
