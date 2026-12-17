@@ -142,7 +142,7 @@ export default async function PostPage({ params, searchParams }: P) {
 
       {img && (
         <div className="neu-lg mx-auto mt-12 max-w-5xl overflow-hidden p-3">
-          <img src={img} alt={post.featured_alt ?? ''} className="aspect-[16/8] w-full rounded-[1.5rem] object-cover" />
+          <img src={img} alt={post.featured_alt ?? ''} width={1200} height={600} loading="eager" fetchPriority="high" decoding="async" className="aspect-[16/8] w-full rounded-[1.5rem] object-cover" />
         </div>
       )}
 

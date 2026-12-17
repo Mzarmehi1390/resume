@@ -109,7 +109,7 @@ export function pageMeta(locale: Locale, path: string, opts: PageMetaOptions = {
       },
     },
     openGraph,
-    twitter: { card: 'summary_large_image', title, description },
+    twitter: { card: 'summary_large_image', title, description, images: [imageUrl] },
     pagination,
     robots: opts.noindex
       ? { index: false, follow: false }

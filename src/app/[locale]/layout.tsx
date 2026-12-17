@@ -32,7 +32,14 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
     authors: [{ name: site.profile.name, url: siteUrl() }],
     creator: site.profile.name,
     publisher: site.profile.name,
-    icons: { icon: { url: '/icon.svg', type: 'image/svg+xml', sizes: 'any' } },
+    icons: {
+      icon: [
+        { url: '/icon.svg', type: 'image/svg+xml', sizes: 'any' },
+        { url: '/icon-192.png', type: 'image/png', sizes: '192x192' },
+        { url: '/icon-512.png', type: 'image/png', sizes: '512x512' },
+      ],
+      apple: '/icon-192.png',
+    },
     manifest: '/manifest.webmanifest',
     ...pageMeta(locale, '/'),
   };

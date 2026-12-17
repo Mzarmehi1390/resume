@@ -126,7 +126,7 @@ export function Header(p: Props) {
         <Link href={p.homeHref} className="group flex min-w-0 items-center gap-3" title={p.siteName}>
           <span className="sr-only sm:hidden">{p.siteName}</span>
           <span className="neu-icon h-11 w-11 overflow-hidden rounded-2xl text-sm font-black" aria-hidden>
-            {p.avatarUrl ? <img src={p.avatarUrl} alt="" className="h-full w-full object-cover" /> : initials}
+            {p.avatarUrl ? <img src={p.avatarUrl} alt="" width={44} height={44} loading="lazy" decoding="async" className="h-full w-full object-cover" /> : initials}
           </span>
           <span className="hidden min-w-0 flex-col leading-tight sm:flex">
             <span className="truncate text-[15px] font-extrabold">{p.siteName}</span>

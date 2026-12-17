@@ -55,7 +55,7 @@ export default async function Resume({ params }: P) {
       <div className="neu-lg p-6 sm:p-12">
         <header className="flex flex-wrap items-center gap-6">
           <span className="neu-icon h-24 w-24 overflow-hidden rounded-[2rem] text-3xl font-black">
-            {site.avatarUrl ? <img src={site.avatarUrl} alt="" className="h-full w-full object-cover" /> : site.profile.name.slice(0, 1)}
+            {site.avatarUrl ? <img src={site.avatarUrl} alt="" width={256} height={256} fetchPriority="high" decoding="async" className="h-full w-full object-cover" /> : site.profile.name.slice(0, 1)}
           </span>
           <div className="min-w-0 flex-1">
             <h1 className="text-3xl sm:text-4xl">{site.profile.name}</h1>

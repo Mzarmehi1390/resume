@@ -68,7 +68,7 @@ export default async function CmsPage({ params, searchParams }: P) {
       {isPreview && <p className="neu-inset container-site mt-8 max-w-3xl rounded-2xl p-4 text-center text-sm font-bold text-warning">{dict(locale).draftPreview}</p>}
       <PageHero title={page.title} intro={page.excerpt} />
       <div className={cn('container-site pt-14', !wide && 'max-w-4xl')}>
-        {img && <img src={img} alt={page.featured_alt ?? ''} className="neu-lg mb-12 aspect-[16/7] w-full object-cover p-2" />}
+        {img && <img src={img} alt={page.featured_alt ?? ''} width={1200} height={525} loading="eager" fetchPriority="high" decoding="async" className="neu-lg mb-12 aspect-[16/7] w-full object-cover p-2" />}
         <div className="neu-lg p-6 sm:p-12">
           <div className="prose-neu" dangerouslySetInnerHTML={{ __html: sanitizeRich(page.content) }} />
         </div>

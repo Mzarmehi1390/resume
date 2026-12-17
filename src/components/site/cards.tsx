@@ -10,7 +10,7 @@ export function Arrow({ locale, size = 18 }: { locale: Locale; size?: number }) 
 
 export function ProjectCover({ project, className = '' }: { project: Project; className?: string }) {
   const url = mediaUrl(project.cover_filename);
-  if (url) return <img src={url} alt="" className={`h-full w-full object-cover ${className}`} loading="lazy" />;
+  if (url) return <img src={url} alt="" width={640} height={400} loading="lazy" decoding="async" className={`h-full w-full object-cover ${className}`} />;
   return (
     <div className={`relative grid h-full w-full place-items-center overflow-hidden ${className}`} aria-hidden>
       <div className="absolute -end-10 -top-10 h-40 w-40 rounded-full neu-convex opacity-50" />
@@ -69,7 +69,7 @@ export function PostCard({ post, locale, compact = false }: { post: PostListItem
       {!compact && (
         <Link href={link} className="relative block aspect-[16/9] overflow-hidden rounded-[1.1rem] neu-inset" tabIndex={-1} aria-hidden>
           {img ? (
-            <img src={img} alt={post.featured_alt ?? ''} className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.04]" loading="lazy" />
+            <img src={img} alt={post.featured_alt ?? ''} width={640} height={360} loading="lazy" decoding="async" className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.04]" />
           ) : (
             <div className="grid h-full place-items-center">
               <span className="text-gradient text-5xl font-black opacity-80">{post.title.slice(0, 1)}</span>

@@ -63,7 +63,7 @@ export function Hero({ site, skills }: { site: SiteContext; skills: Skill[] }) {
           </div>
           <div className="absolute inset-[17%] grid place-items-center overflow-hidden rounded-full neu-convex">
             {site.avatarUrl ? (
-              <img src={site.avatarUrl} alt="" className="h-full w-full object-cover" />
+              <img src={site.avatarUrl} alt="" width={416} height={416} fetchPriority="high" decoding="async" className="h-full w-full object-cover" />
             ) : (
               <span className="text-gradient text-7xl font-black sm:text-8xl">{initials}</span>
             )}
