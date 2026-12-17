@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
 
-const PASSTHROUGH = /^\/(admin|api|uploads|_next)(\/|$)|^\/(sitemap\.xml|robots\.txt|manifest\.webmanifest|icon\.svg|favicon\.ico|opengraph-image)/;
+const PASSTHROUGH = /^\/(admin|api|uploads|_next)(\/|$)|^\/(sitemap\.xml|robots\.txt|manifest\.webmanifest|icon\.svg|icon-(?:maskable-)?(?:192|512)\.png|favicon\.ico|opengraph-image)/;
 
 /**
  * Persian is served at the root and English under /en. Internally every
