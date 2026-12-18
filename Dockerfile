@@ -25,6 +25,7 @@ RUN groupadd --system --gid 1001 nodejs && useradd --system --uid 1001 --gid nod
 
 COPY --from=builder /app/public ./public
 COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
+COPY --from=builder --chown=nextjs:nodejs /app/server-wrapper.cjs ./server-wrapper.cjs
 COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
 
 # SQLite database, uploads and backups. The schema and sample content are
@@ -34,4 +35,4 @@ VOLUME ["/app/data"]
 
 USER nextjs
 EXPOSE 3000
-CMD ["node", "server.js"]
+CMD ["node", "server-wrapper.cjs"]
