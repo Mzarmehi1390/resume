@@ -15,7 +15,7 @@ import { JsonLd } from '@/components/site/json-ld';
 import type { Locale } from '@/lib/types';
 import { decodeSlug, formatDate, mediaUrl, ogImageUrl, readingMinutes, toDigits } from '@/lib/utils';
 
-type P = { params: Promise<{ locale: Locale; slug: string }>; searchParams: Promise<{ preview?: string }> };
+type P = { params: Promise<{ locale: Locale; slug: string }>; searchParams: Promise<{ preview?: string; comment?: string }> };
 
 async function load(locale: Locale, slug: string, preview?: string) {
   const s = decodeSlug(slug);
@@ -58,7 +58,8 @@ export async function generateMetadata({ params, searchParams }: P) {
 
 export default async function PostPage({ params, searchParams }: P) {
   const { locale, slug } = await params;
-  const r = await load(locale, slug, (await searchParams).preview);
+  const sp = await searchParams;
+  const r = await load(locale, slug, sp.preview);
   // Switching language on an untranslated post lands on that language's blog instead of a 404.
   if (!r) {
     if (getLiveBySlug('post', (locale === 'fa' ? 'en' : 'fa'), decodeSlug(slug))) redirect(href(locale, '/blog'));
@@ -180,7 +181,7 @@ export default async function PostPage({ params, searchParams }: P) {
 
       {site.global.commentsEnabled && (
         <div className="mx-auto max-w-3xl">
-          <Comments postId={post.id} comments={comments} open={!!post.comments_open && !isPreview} t={t} signedInAs={user?.name ?? null} />
+          <Comments postId={post.id} comments={comments} open={!!post.comments_open && !isPreview} t={t} signedInAs={user?.name ?? null} status={sp.comment} returnPath={href(locale, path)} />
         </div>
       )}
 
