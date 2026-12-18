@@ -165,6 +165,8 @@
       inset 1px 1px 1px rgb(255 255 255 / 0.25);
   }
   [data-theme='dark'] .neu-btn-primary { color: rgb(20 22 30); }
+  /* Amber's light accent is too light for white text; use dark ink instead. */
+  [data-accent='amber'] .neu-btn-primary { color: rgb(20 22 30); }
   .neu-btn-primary:hover { color: inherit; filter: brightness(1.05) saturate(1.05); }
   .neu-btn-primary:active {
     color: inherit;
