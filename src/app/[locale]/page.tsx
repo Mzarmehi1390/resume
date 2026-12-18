@@ -11,8 +11,9 @@ import type { Locale } from '@/lib/types';
 import { listExperience, listProjects, listServices, listSkills, listTestimonials } from '@/lib/repo/portfolio';
 import { getLiveBySlug, publicListPosts } from '@/lib/repo/posts';
 
-export default async function Home({ params }: { params: Promise<{ locale: Locale }> }) {
+export default async function Home({ params, searchParams }: { params: Promise<{ locale: Locale }>; searchParams: Promise<{ contact?: string }> }) {
   const { locale } = await params;
+  const { contact } = await searchParams;
   const site = getSite(locale);
   const s = site.global.sections;
   const skills = listSkills();
@@ -40,7 +41,7 @@ export default async function Home({ params }: { params: Promise<{ locale: Local
       {s.projects && <ProjectsSection locale={locale} projects={(featured.length ? featured : projects).slice(0, 6)} />}
       {s.testimonials && <TestimonialsSection locale={locale} items={listTestimonials(locale, true)} />}
       {s.blog && <BlogSection locale={locale} posts={publicListPosts(locale, { perPage: 3 }).rows} />}
-      {s.contact && <ContactSection site={site} />}
+      {s.contact && <ContactSection site={site} status={contact} />}
     </>
   );
 }

@@ -1,10 +1,10 @@
-'use client';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { headers } from 'next/headers';
 import { dict, href } from '@/lib/i18n';
 
-export default function NotFound() {
-  const locale = /^\/en(\/|$)/.test(usePathname() || '') ? 'en' : 'fa';
+export default async function NotFound() {
+  const path = (await headers()).get('x-pathname') || '/';
+  const locale = /^\/en(\/|$)/.test(path) ? 'en' : 'fa';
   const t = dict(locale);
   return (
     <div className="container-site grid min-h-[60vh] place-items-center pt-16">
