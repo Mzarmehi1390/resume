@@ -6,7 +6,7 @@ import { dict } from '@/lib/i18n';
 import type { SiteContext } from '@/lib/site';
 import { safeHref } from '@/lib/utils';
 
-export function ContactSection({ site }: { site: SiteContext }) {
+export function ContactSection({ site, status }: { site: SiteContext; status?: string }) {
   const t = dict(site.locale);
   return (
     <Section id="contact">
@@ -45,10 +45,10 @@ export function ContactSection({ site }: { site: SiteContext }) {
         <div className="reveal neu-lg p-6 sm:p-10">
           <ContactForm
             locale={site.locale}
+            status={status}
             t={{
               formName: t.formName, formEmail: t.formEmail, formSubject: t.formSubject, formMessage: t.formMessage,
-              formSend: t.formSend, formSending: t.formSending, formSuccess: t.formSuccess, formError: t.formError,
-              formRate: t.formRate, required: t.required, invalidEmail: t.invalidEmail, tooShort: t.tooShort,
+              formSend: t.formSend, formSuccess: t.formSuccess, formError: t.formError, formRate: t.formRate,
             }}
           />
         </div>
