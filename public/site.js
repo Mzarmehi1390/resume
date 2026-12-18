@@ -62,17 +62,31 @@
   var bar = doc.querySelector('[data-site-bar]');
   if (bar) {
     var raf = 0;
+    var hasRaf = typeof window.requestAnimationFrame === 'function';
+    var schedule = function (cb) {
+      try {
+        if (hasRaf) return window.requestAnimationFrame(cb);
+        return window.setTimeout(cb, 16);
+      } catch (err) {
+        try { return window.setTimeout(cb, 16); } catch (e) { return 0; }
+      }
+    };
     var onScroll = function () {
       if (raf) return;
-      raf = requestAnimationFrame(function () {
+      raf = schedule(function () {
         raf = 0;
-        var down = (window.scrollY || 0) > 12;
-        if (down) bar.setAttribute('data-scrolled', '');
-        else bar.removeAttribute('data-scrolled');
+        try {
+          if (!bar) return;
+          var sy = 0;
+          try { sy = window.scrollY || window.pageYOffset || 0; } catch (e) { sy = 0; }
+          var down = sy > 12;
+          if (down) bar.setAttribute('data-scrolled', '');
+          else bar.removeAttribute('data-scrolled');
+        } catch (err) {}
       });
     };
-    onScroll();
-    window.addEventListener('scroll', onScroll, { passive: true });
+    try { onScroll(); } catch (err) {}
+    try { window.addEventListener('scroll', onScroll, { passive: true }); } catch (err) {}
   }
 
   /* ---------------- nav links: active route + active section ---------------- */
