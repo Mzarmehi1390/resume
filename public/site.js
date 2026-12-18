@@ -365,4 +365,55 @@
   });
   window.addEventListener('popstate', onNavigate);
   setTimeout(onNavScroll, 250);
+
+  /* ---------------- small public page actions (no React needed) ---------------- */
+  doc.addEventListener('click', function (e) {
+    var t = e.target;
+    if (!t || !t.closest) return;
+    var reply = t.closest('[data-reply-id]');
+    if (reply) {
+      var form = doc.getElementById('comment-form');
+      if (!form) return;
+      e.preventDefault();
+      var parent = form.querySelector('input[name="parentId"]');
+      if (parent) parent.value = reply.getAttribute('data-reply-id') || '';
+      var chip = doc.getElementById('reply-chip');
+      if (chip) {
+        var target = chip.querySelector('[data-reply-target]');
+        if (target) target.textContent = reply.getAttribute('data-reply-name') || '';
+        chip.classList.remove('hidden');
+      }
+      if (form.scrollIntoView) form.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      var body = doc.getElementById('cm-body');
+      if (body && body.focus) {
+        try { body.focus({ preventScroll: true }); } catch (err) { body.focus(); }
+      }
+      return;
+    }
+    var cancel = t.closest('[data-reply-cancel]');
+    if (cancel) {
+      var form2 = doc.getElementById('comment-form');
+      if (form2) {
+        var parent2 = form2.querySelector('input[name="parentId"]');
+        if (parent2) parent2.value = '';
+      }
+      var chip2 = doc.getElementById('reply-chip');
+      if (chip2) chip2.classList.add('hidden');
+      return;
+    }
+    var copy = t.closest('[data-copy-url]');
+    if (copy && navigator.clipboard && navigator.clipboard.writeText) {
+      try {
+        navigator.clipboard.writeText(copy.getAttribute('data-copy-url') || '').then(function () {
+          var label = copy.querySelector('[data-copy-text]');
+          if (!label) return;
+          var original = copy.getAttribute('data-copy-label') || '';
+          label.textContent = copy.getAttribute('data-copied-label') || original;
+          setTimeout(function () { label.textContent = original; }, 1800);
+        }).catch(function () {});
+      } catch (err) {}
+      return;
+    }
+    if (t.closest('[data-print]') && window.print) window.print();
+  });
 })();
