@@ -15,7 +15,7 @@ export function Hero({ site, skills }: { site: SiteContext; skills: Skill[] }) {
   return (
     <section className="container-site relative pt-10 sm:pt-16">
       <div className="grid items-center gap-14 lg:grid-cols-[1.15fr_1fr]">
-        <div className="reveal">
+        <div>
           {global.showAvailability && profile.availability && (
             <span className="neu-chip !py-2 !text-[13px] !text-ink">
               <span className="pulse-dot h-2.5 w-2.5 rounded-full bg-success" aria-hidden />
@@ -55,7 +55,7 @@ export function Hero({ site, skills }: { site: SiteContext; skills: Skill[] }) {
           </div>
         </div>
 
-        <div className="reveal relative mx-auto aspect-square w-full max-w-[26rem]" aria-hidden>
+        <div className="relative mx-auto aspect-square w-full max-w-[26rem]" aria-hidden>
           <div className="absolute inset-0 rounded-full neu-lg" />
           <div className="absolute inset-[9%] rounded-full neu-inset" />
           <div className="absolute inset-[4%] overflow-hidden rounded-full">
@@ -80,7 +80,7 @@ export function Hero({ site, skills }: { site: SiteContext; skills: Skill[] }) {
       </div>
 
       {profile.stats.length > 0 && (
-        <dl className="reveal mt-16 grid gap-5 sm:grid-cols-3">
+        <dl className="mt-16 grid gap-5 sm:grid-cols-3">
           {profile.stats.map((s) => (
             <div key={s.label} className="neu flex items-center gap-5 px-6 py-5">
               <dt className="order-2 text-sm font-bold leading-6 text-muted">{s.label}</dt>
