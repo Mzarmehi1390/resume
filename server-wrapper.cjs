@@ -95,6 +95,18 @@ function proxy(req, res) {
       r.on('data', (c) => chunks.push(c));
       r.on('end', () => {
         const raw = decodeBody(Buffer.concat(chunks), r.headers['content-encoding']);
+        // Error documents (e.g. 404) are rendered by the client runtime; keep their scripts.
+        if (r.statusCode && r.statusCode >= 400) {
+          const out = raw;
+          const h = fixHeaders(r.headers);
+          delete h['content-encoding'];
+          delete h['etag'];
+          delete h['transfer-encoding'];
+          h['content-length'] = String(out.length);
+          res.writeHead(r.statusCode || 502, h);
+          res.end(out);
+          return;
+        }
         const html = stripNextScripts(raw.toString('utf8'));
         const out = Buffer.from(html, 'utf8');
         const h = fixHeaders(r.headers);
